@@ -34,7 +34,7 @@ public partial class AddChickenGingerSoup : Migration
                     (N'Rosemary', 1, N'g', N'Fresh, chopped', 10),
                     (N'Thyme', 1, N'g', N'Fresh leaves', 11),
                     (N'Salt', 3, N'g', N'Adjust to taste', 12),
-                    (N'Black pepper', NULL, NULL, N'To taste', 13),
+                    (N'Black pepper', 1, N'g', N'Approximate; adjust to taste', 13),
                     (N'Pearl couscous', 170, N'g', N'Dry', 14),
                     (N'Frozen peas', 90, N'g', N'Optional', 15);
                 INSERT INTO [Ingredient] ([Name], [DefaultUnit])
