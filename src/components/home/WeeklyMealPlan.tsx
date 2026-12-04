@@ -16,6 +16,22 @@ import {
   getMealPlanningEventKind,
 } from "@/lib/calendarEvents";
 
+const wasteTypes = {
+  organic: { label: "Organic waste (white bag)", color: "bg-white" },
+  mixed: { label: "Mixed waste (black bag)", color: "bg-black" },
+  recyclable: { label: "Recyclable waste (grey or green bag)", color: "bg-green-500" },
+};
+
+const wasteSchedule: Record<number, keyof typeof wasteTypes | undefined> = {
+  0: undefined,
+  1: "organic",
+  2: "mixed",
+  3: "organic",
+  4: "recyclable",
+  5: "organic",
+  6: "mixed",
+};
+
 const mealTypeOrder = ["Breakfast", "Lunch", "Dinner", "Snack"];
 
 function getDateKey(date: Date) {
@@ -88,6 +104,8 @@ function WeeklyMealPlan({
             {days.map((date) => {
               const dateKey = getDateKey(date);
               const isToday = dateKey === todayKey;
+              const wasteKind = wasteSchedule[date.getDay()];
+              const waste = wasteKind ? wasteTypes[wasteKind] : undefined;
               const dayMeals = sortMeals(
                 meals.filter((meal) => meal.date === dateKey),
               );
@@ -201,6 +219,15 @@ function WeeklyMealPlan({
                         )}
                       </div>
 
+                      <div className="flex shrink-0 items-center gap-2">
+                        {waste && (
+                          <span
+                            role="img"
+                            aria-label={waste.label}
+                            title={waste.label}
+                            className={`h-3 w-3 shrink-0 rounded-full border border-stone-400 dark:border-stone-300 ${waste.color}`}
+                          />
+                        )}
                       <button
                         type="button"
                         aria-label={`Add meal to ${date.toLocaleDateString()}`}
@@ -209,6 +236,7 @@ function WeeklyMealPlan({
                       >
                         <Plus size={15} />
                       </button>
+                      </div>
                     </div>
                   </header>
 
