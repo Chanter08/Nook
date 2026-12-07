@@ -36,6 +36,10 @@ const locations: PantryStorageLocation[] = [
 const units = [
   "",
   "each",
+  "can",
+  "jar",
+  "carton",
+  "tub",
   "pack",
   "box",
   "bag",
@@ -47,6 +51,9 @@ const units = [
   "l",
 ];
 
+const packageTypes = ["can", "bottle", "bag", "box", "pack", "jar", "carton", "tub"];
+const measureUnits = ["g", "kg", "ml", "l"];
+
 function PantryItemModal({
   item,
   onClose,
@@ -57,6 +64,13 @@ function PantryItemModal({
     item?.quantity?.toString() ?? (item ? "" : "1"),
   );
   const [unit, setUnit] = useState(item?.unit ?? "each");
+  const [packageType, setPackageType] = useState(item?.packageType ?? "");
+  const [packageSize, setPackageSize] = useState(item?.packageSize?.toString() ?? "");
+  const [packageCount, setPackageCount] = useState("1");
+  const isPackaged = packageType !== "";
+  const total = isPackaged && !item
+    ? Number(packageCount) * Number(packageSize)
+    : quantity === "" ? null : Number(quantity);
   const [category, setCategory] = useState(item?.category ?? "Groceries");
   const [storageLocation, setStorageLocation] =
     useState<PantryStorageLocation>(item?.storageLocation ?? "Pantry");
@@ -85,7 +99,14 @@ function PantryItemModal({
   async function submit() {
     if (!name.trim() || submitting) return;
 
-    const parsedQuantity = quantity === "" ? null : Number(quantity);
+    const parsedQuantity = total;
+    const parsedSize = isPackaged ? Number(packageSize) : null;
+    if (isPackaged && (parsedSize === null || !Number.isFinite(parsedSize) || parsedSize <= 0 ||
+        !measureUnits.includes(unit) || parsedQuantity === null ||
+        (!item && (packageCount === "" || !Number.isInteger(Number(packageCount)) || Number(packageCount) <= 0)))) {
+      setError("Enter a positive package size and a valid quantity.");
+      return;
+    }
     const parsedThreshold =
       lowStockThreshold === "" ? null : Number(lowStockThreshold);
 
@@ -114,6 +135,8 @@ function PantryItemModal({
         name: name.trim(),
         quantity: parsedQuantity,
         unit: unit || null,
+        packageType: packageType || null,
+        packageSize: parsedSize,
         category: category || null,
         storageLocation,
         expiryDate: expiryDate || null,
@@ -180,10 +203,26 @@ function PantryItemModal({
             />
           </div>
 
+          <div>
+            <label htmlFor="pantry-package-type" className="text-sm font-medium text-stone-700 dark:text-stone-300">
+              Package type (optional)
+            </label>
+            <select id="pantry-package-type" value={packageType}
+              onChange={(event) => {
+                const value = event.target.value;
+                setPackageType(value);
+                if (value && !measureUnits.includes(unit)) setUnit("g");
+              }}
+              className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100">
+              <option value="">None — track loose quantity</option>
+              {packageTypes.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="pantry-quantity" className="text-sm font-medium text-stone-700 dark:text-stone-300">
-                Quantity
+                {isPackaged && !item ? "Number of packages" : isPackaged ? "Total remaining" : "Quantity"}
               </label>
               <input
                 id="pantry-quantity"
@@ -191,8 +230,8 @@ function PantryItemModal({
                 min="0"
                 step="any"
                 inputMode="decimal"
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
+                value={isPackaged && !item ? packageCount : quantity}
+                onChange={(event) => isPackaged && !item ? setPackageCount(event.target.value) : setQuantity(event.target.value)}
                 className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100"
               />
             </div>
@@ -207,7 +246,7 @@ function PantryItemModal({
                 onChange={(event) => setUnit(event.target.value)}
                 className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
               >
-                {units.map((value) => (
+                {(isPackaged ? measureUnits : units).map((value) => (
                   <option key={value || "none"} value={value}>
                     {value || "None"}
                   </option>
@@ -215,6 +254,21 @@ function PantryItemModal({
               </select>
             </div>
           </div>
+
+          {isPackaged && (
+            <div>
+              <label htmlFor="pantry-package-size" className="text-sm font-medium text-stone-700 dark:text-stone-300">
+                Size per {packageType} ({unit})
+              </label>
+              <input id="pantry-package-size" type="number" min="0.01" step="any" inputMode="decimal"
+                value={packageSize} onChange={(event) => setPackageSize(event.target.value)}
+                placeholder="e.g. 400"
+                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100" />
+              {total !== null && Number.isFinite(total) && Number(packageSize) > 0 && (
+                <p className="mt-2 text-sm text-stone-500">Total stock: {Number(total.toFixed(2))} {unit}</p>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -269,7 +323,7 @@ function PantryItemModal({
 
             <div>
               <label htmlFor="pantry-threshold" className="text-sm font-medium text-stone-700 dark:text-stone-300">
-                Low at
+                Low at {isPackaged ? `(${unit})` : ""}
                 <span className="ml-1 font-normal text-stone-400">optional</span>
               </label>
               <input

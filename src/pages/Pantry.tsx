@@ -56,6 +56,17 @@ const locationOrder: PantryStorageLocation[] = [
 function formatQuantity(item: PantryItem) {
   if (item.quantity === null) return "In stock";
 
+  if (item.packageType && item.packageSize && item.packageSize > 0) {
+    const total = Math.round(item.quantity * 100);
+    const size = Math.round(item.packageSize * 100);
+    const count = Math.floor(total / size);
+    const remainder = (total % size) / 100;
+    const plural = item.packageType === "box" ? "boxes" : item.packageType + "s";
+    const label = count === 1 ? item.packageType : plural;
+    const packages = `${count} ${label} × ${item.packageSize} ${item.unit ?? ""}`;
+    return `${packages}${remainder > 0 ? ` + ${remainder} ${item.unit ?? ""}` : ""} · ${item.quantity} ${item.unit ?? ""} total`;
+  }
+
   if (item.unit === "g" && item.quantity >= 1000) {
     return `${item.quantity / 1000} kg`;
   }
