@@ -2,9 +2,20 @@ import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiRequest, assetUrl } from "@/api/client";
+import type { CreateRecipePayload } from "@/api/recipes";
+
+interface WebRecipe {
+  externalId: string;
+  sourceName: string;
+  sourceUrl: string;
+  license: string;
+  licenseUrl: string;
+  recipe: CreateRecipePayload;
+}
 
 interface Suggestion {
   recipeId: number;
+  webRecipe?: WebRecipe | null;
   name: string;
   imageUrl: string | null;
   servings: number;
@@ -32,6 +43,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
   const [mode, setMode] = useState("expiry");
   const [maxMissing, setMaxMissing] = useState("2");
   const [assumeStaples, setAssumeStaples] = useState(true);
+  const [external, setExternal] = useState(false);
   const [results, setResults] = useState<Suggestion[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +54,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
     setLoading(true);
     setError("");
     setResults(null);
-    const params = new URLSearchParams({ date: target, today, mode, maxMissing, assumeStaples: String(assumeStaples) });
+    const params = new URLSearchParams({ date: target, today, mode, maxMissing, assumeStaples: String(assumeStaples), external: String(external) });
     if (mealType && mealType !== "All") params.set("mealType", mealType);
     try {
       setResults(await apiRequest<Suggestion[]>("/api/meal-plan/suggestions?" + params));
@@ -58,7 +70,15 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
         <Sparkles size={19} /> Suggest a meal
       </button>
       {open && <div className="mt-3 space-y-3">
-        <p className="text-sm text-stone-500 dark:text-stone-400">Find saved recipes using your pantry for {target}. Existing planned meals are estimated at their saved serving sizes. Stock is not deducted.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Find recipes using your pantry for {target}. Existing planned meals are estimated at their saved serving sizes. Stock is not deducted.</p>
+        <div className="flex flex-wrap gap-2">
+          {[false, true].map(online => <button key={String(online)} type="button" disabled={loading}
+            aria-pressed={external === online} onClick={() => { setExternal(online); setResults(null); setError(""); }}
+            className={`rounded-xl border px-3 py-2 text-sm ${external === online ? "border-emerald-700 bg-emerald-800 text-white" : "border-stone-200 dark:border-white/10"}`}>
+            {online ? "Discover online recipes" : "My Nook recipes"}
+          </button>)}
+        </div>
+        {external && <p className="text-xs text-stone-500">Searches the public UniTools recipe catalogue. Your pantry stays on your server. Review and save only recipes you want.</p>}
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-sm">Prioritise
             <select disabled={loading} value={mode} onChange={e => { setMode(e.target.value); setResults(null); }}
@@ -91,16 +111,21 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
         <div aria-live="polite">
           {results?.length === 0 && <p className="text-sm text-stone-500">No matching recipes. Try allowing more missing ingredients or check pantry quantities and ingredient names.</p>}
         </div>
-        {results?.map(r => <article key={r.recipeId} className="flex gap-3 rounded-xl border border-stone-200 p-3 dark:border-white/10">
+        {results?.map(r => <article key={r.webRecipe?.externalId ?? r.recipeId} className="flex gap-3 rounded-xl border border-stone-200 p-3 dark:border-white/10">
           {r.imageUrl && <img src={assetUrl(r.imageUrl) ?? undefined} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
           <div className="min-w-0 flex-1 space-y-1">
-            <Link to={"/meals/" + r.recipeId} className="font-semibold hover:underline">{r.name}</Link>
+            {r.webRecipe ? <p className="font-semibold">{r.name}</p> :
+              <Link to={"/meals/" + r.recipeId} className="font-semibold hover:underline">{r.name}</Link>}
+            {r.webRecipe && <p className="text-xs text-stone-500">Online recipe · <a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a> · <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></p>}
             <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>
             {r.expiringIngredients.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">Use before expiry: {r.expiringIngredients.map(i => i.name + " (" + i.expiryDate + ")").join(", ")}</p>}
             {r.missingIngredients.length > 0 && <p className="text-xs">Missing or insufficient: {r.missingIngredients.join(", ")}</p>}
             {!!r.assumedStaples?.length && <p className="text-xs text-stone-500 dark:text-stone-400">Assumed staples: {r.assumedStaples.join(", ")}</p>}
             {r.unverifiedIngredients.length > 0 && <p className="text-xs">Check amounts or units: {r.unverifiedIngredients.join(", ")}</p>}
-            {onSelect && <button type="button" aria-pressed={selectedIds.includes(r.recipeId)} onClick={() => onSelect(r.recipeId)}
+            {r.webRecipe && <Link to="/meals/new" state={{ importedRecipe: r.webRecipe,
+              plan: onSelect && mealType ? { date: target, mealType } : undefined }}
+              className="inline-block rounded-lg border border-emerald-600 px-3 py-1 text-sm text-emerald-700 dark:text-emerald-300">Review and save recipe</Link>}
+            {!r.webRecipe && onSelect && <button type="button" aria-pressed={selectedIds.includes(r.recipeId)} onClick={() => onSelect(r.recipeId)}
               className="mt-1 rounded-lg border border-emerald-600 px-3 py-1 text-sm text-emerald-700 dark:text-emerald-300">{selectedIds.includes(r.recipeId) ? "Selected — remove" : "Select recipe"}</button>}
           </div>
         </article>)}

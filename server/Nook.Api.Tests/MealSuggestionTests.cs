@@ -128,4 +128,36 @@ public class MealSuggestionTests
         Assert.Single(result.AssumedStaples);
         Assert.Empty(result.MissingIngredients);
     }
+    [Fact]
+    public void OnlineCatalogueParsesLicensedRecipeAndUsesExistingScoring()
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse("""
+        {"license":"CC BY-SA 4.0","recipes":[{"slug":"tomato-rice","name":{"en":"Tomato rice"},
+        "category":"main","baseServings":2,"prepMinutes":5,"cookMinutes":15,
+        "nutritionPerServing":{"calories":300,"protein":5,"fat":4,"carbs":50},
+        "ingredients":[{"name":{"en":"Tomatoes"},"quantity":200,"unit":"g"},{"name":{"en":"Salt"},"unit":"toTaste"}],
+        "steps":[{"text":{"en":"Cook the tomatoes and season."}}]}]}
+        """);
+        var external = Assert.Single(WebRecipeCatalog.Parse(doc.RootElement));
+        Assert.Equal("tomato-rice", external.ExternalId);
+        Assert.Contains("Dinner", external.Recipe.MealTypes);
+        Assert.Equal(300, external.Recipe.Calories);
+        var pantry = new List<PantryItem>
+        {
+            new() { PantryItemId = 1, Name = "Tomatoes", Quantity = 200, Unit = "g", ExpiryDate = Date }
+        };
+        var match = MealSuggestionService.Evaluate(external.ToCandidate(), pantry,
+            new Dictionary<int, decimal> { [1] = 200 }, Date);
+        Assert.Equal(100, match.AvailablePercent);
+        Assert.Single(match.ExpiringIngredients);
+        Assert.Single(match.AssumedStaples);
+        Assert.Empty(match.MissingIngredients);
+    }
+
+    [Fact]
+    public void OnlineCatalogueRejectsUnlicensedData()
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse("""{"license":"unknown","recipes":[]}""");
+        Assert.Throws<InvalidDataException>(() => WebRecipeCatalog.Parse(doc.RootElement));
+    }
 }
