@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Nook.Api.Data;
 using Nook.Api.DTOs;
 using Nook.Api.Models;
+using Nook.Api.Services;
 using Nook.Api.DTOs.MealPlan;
 
 namespace Nook.Api.Endpoints;
@@ -21,12 +22,26 @@ public static class MealPlanEndpoints
         var group = app.MapGroup("/api/meal-plan");
 
         group.MapGet("/week", GetWeek);
+        group.MapGet("/suggestions", GetSuggestions);
         group.MapPost("", AddEntry);
         group.MapPost("/batch", AddEntriesBatch);
         group.MapDelete("/{id:int}", DeleteEntry);
         group.MapPatch("/{id:int}/move", MoveEntry);
 
         return app;
+    }
+
+    private static async Task<IResult> GetSuggestions(DateOnly date, DateOnly today,
+        MealSuggestionService service, CancellationToken ct, string? mealType = null,
+        string mode = "expiry", int maxMissing = 2)
+    {
+        if (today == default || date < today || date.DayNumber - today.DayNumber > 90 ||
+            Math.Abs(today.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber) > 1 ||
+            maxMissing < 0 || maxMissing > 100 ||
+            mode is not ("expiry" or "available" or "quick" or "variety") ||
+            (mealType is not null && !AllowedMealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
+            return Results.BadRequest(new { message = "Invalid suggestion date or filters." });
+        return Results.Ok(await service.SuggestAsync(date, mealType, mode, maxMissing, today, ct));
     }
 
     private static async Task<IResult> GetWeek(DateOnly start, NookDbContext db)

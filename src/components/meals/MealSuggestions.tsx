@@ -1,0 +1,99 @@
+import { useState } from "react";
+import { Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import { apiRequest, assetUrl } from "@/api/client";
+
+interface Suggestion {
+  recipeId: number;
+  name: string;
+  imageUrl: string | null;
+  servings: number;
+  totalTimeMinutes: number;
+  score: number;
+  availablePercent: number;
+  missingIngredients: string[];
+  unverifiedIngredients: string[];
+  expiringIngredients: { name: string; expiryDate: string }[];
+}
+
+function dateKey(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")].join("-");
+}
+
+export default function MealSuggestions({ date, mealType, onSelect, selectedIds = [] }: {
+  date?: Date;
+  mealType?: string;
+  onSelect?: (id: number) => void;
+  selectedIds?: number[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState("expiry");
+  const [maxMissing, setMaxMissing] = useState("2");
+  const [results, setResults] = useState<Suggestion[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const today = dateKey(new Date());
+  const target = date ? dateKey(date) : today;
+
+  async function find() {
+    setLoading(true);
+    setError("");
+    setResults(null);
+    const params = new URLSearchParams({ date: target, today, mode, maxMissing });
+    if (mealType && mealType !== "All") params.set("mealType", mealType);
+    try {
+      setResults(await apiRequest<Suggestion[]>("/api/meal-plan/suggestions?" + params));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't find meal suggestions.");
+    } finally { setLoading(false); }
+  }
+
+  return (
+    <section className="my-4 rounded-2xl border border-emerald-200 p-4 dark:border-emerald-800">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
+        <Sparkles size={19} /> Suggest a meal
+      </button>
+      {open && <div className="mt-3 space-y-3">
+        <p className="text-sm text-stone-500 dark:text-stone-400">Find saved recipes using your pantry for {target}. Existing planned meals are estimated at their saved serving sizes. Stock is not deducted.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-sm">Prioritise
+            <select disabled={loading} value={mode} onChange={e => { setMode(e.target.value); setResults(null); }}
+              className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
+              <option value="expiry">Use before expiry</option><option value="available">Cook with what I have</option>
+              <option value="quick">Something quick</option><option value="variety">Something different</option>
+            </select>
+          </label>
+          <label className="text-sm">Maximum missing / unverified
+            <select disabled={loading} value={maxMissing} onChange={e => { setMaxMissing(e.target.value); setResults(null); }}
+              className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
+              <option value="0">None</option><option value="2">2</option><option value="5">5</option><option value="100">Any</option>
+            </select>
+          </label>
+        </div>
+        <button type="button" disabled={loading || target < today} onClick={() => void find()}
+          className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+          {loading ? "Finding meals…" : "Find recipes"}
+        </button>
+        {target < today && <p className="text-sm text-stone-500">Suggestions are available for today and future dates.</p>}
+        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
+        <div aria-live="polite">
+          {results?.length === 0 && <p className="text-sm text-stone-500">No matching recipes. Try allowing more missing ingredients or check pantry quantities and ingredient names.</p>}
+        </div>
+        {results?.map(r => <article key={r.recipeId} className="flex gap-3 rounded-xl border border-stone-200 p-3 dark:border-white/10">
+          {r.imageUrl && <img src={assetUrl(r.imageUrl) ?? undefined} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
+          <div className="min-w-0 flex-1 space-y-1">
+            <Link to={"/meals/" + r.recipeId} className="font-semibold hover:underline">{r.name}</Link>
+            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>
+            {r.expiringIngredients.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">Use before expiry: {r.expiringIngredients.map(i => i.name + " (" + i.expiryDate + ")").join(", ")}</p>}
+            {r.missingIngredients.length > 0 && <p className="text-xs">Missing or insufficient: {r.missingIngredients.join(", ")}</p>}
+            {r.unverifiedIngredients.length > 0 && <p className="text-xs">Check amounts or units: {r.unverifiedIngredients.join(", ")}</p>}
+            {onSelect && <button type="button" aria-pressed={selectedIds.includes(r.recipeId)} onClick={() => onSelect(r.recipeId)}
+              className="mt-1 rounded-lg border border-emerald-600 px-3 py-1 text-sm text-emerald-700 dark:text-emerald-300">{selectedIds.includes(r.recipeId) ? "Selected — remove" : "Select recipe"}</button>}
+          </div>
+        </article>)}
+      </div>}
+    </section>
+  );
+}
