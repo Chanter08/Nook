@@ -63,4 +63,69 @@ public class MealSuggestionTests
         Assert.Single(unknown.UnverifiedIngredients);
         Assert.Equal(0, unknown.AvailablePercent);
     }
+    [Fact]
+    public void UntrackedStaplesDoNotReduceCoverageOrConsumeMissingAllowance()
+    {
+        var recipe = Recipe(600);
+        foreach (var name in new[] { "Water", "Fine sea salt", "Extra virgin olive oil", "Black pepper", "Instant dry yeast" })
+            recipe.RecipeIngredients.Add(new RecipeIngredient
+            {
+                Ingredient = new Ingredient { Name = name }, Quantity = 5, Unit = "g"
+            });
+        var pantry = new List<PantryItem>
+        {
+            new() { PantryItemId = 1, Name = "Tomatoes", Quantity = 600, Unit = "g" }
+        };
+        var result = MealSuggestionService.Evaluate(recipe, pantry,
+            new Dictionary<int, decimal> { [1] = 600 }, Date);
+        Assert.Equal(50, result.AvailablePercent);
+        Assert.Equal(4, result.AssumedStaples.Length);
+        Assert.Equal("Instant dry yeast", Assert.Single(result.MissingIngredients));
+        Assert.Empty(result.UnverifiedIngredients);
+        var strict = MealSuggestionService.Evaluate(recipe, pantry,
+            new Dictionary<int, decimal> { [1] = 600 }, Date, assumeStaples: false);
+        Assert.Equal(16, strict.AvailablePercent);
+        Assert.Equal(5, strict.MissingIngredients.Length);
+        Assert.Empty(strict.AssumedStaples);
+    }
+
+    [Fact]
+    public void ExplicitlyTrackedStaplesOverrideAssumptionEvenWhenExpired()
+    {
+        var recipe = Recipe(100);
+        recipe.RecipeIngredients.Add(new RecipeIngredient
+        {
+            Ingredient = new Ingredient { Name = "Fine sea salt" }, Quantity = 5, Unit = "g"
+        });
+        var pantry = new List<PantryItem>
+        {
+            new() { PantryItemId = 1, Name = "Tomatoes", Quantity = 100, Unit = "g" },
+            new() { PantryItemId = 2, Name = "Salt", Quantity = 10, Unit = "g", ExpiryDate = Date.AddDays(-1) }
+        };
+        var result = MealSuggestionService.Evaluate(recipe, pantry,
+            new Dictionary<int, decimal> { [1] = 100, [2] = 10 }, Date);
+        Assert.Equal(50, result.AvailablePercent);
+        Assert.Equal("Fine sea salt", Assert.Single(result.MissingIngredients));
+        Assert.Empty(result.AssumedStaples);
+        pantry[1].ExpiryDate = Date;
+        var available = MealSuggestionService.Evaluate(recipe, pantry,
+            new Dictionary<int, decimal> { [1] = 100, [2] = 10 }, Date);
+        Assert.Equal(100, available.AvailablePercent);
+        Assert.Empty(available.MissingIngredients);
+    }
+
+    [Fact]
+    public void AssumedStaplesAloneDoNotCreateArtificialPantryMatches()
+    {
+        var recipe = new Recipe { Name = "Salt water" };
+        recipe.RecipeIngredients.Add(new RecipeIngredient
+        {
+            Ingredient = new Ingredient { Name = "Water" }, Quantity = 100, Unit = "ml"
+        });
+        var result = MealSuggestionService.Evaluate(recipe, Array.Empty<PantryItem>(),
+            new Dictionary<int, decimal>(), Date);
+        Assert.Equal(0, result.AvailablePercent);
+        Assert.Single(result.AssumedStaples);
+        Assert.Empty(result.MissingIngredients);
+    }
 }
