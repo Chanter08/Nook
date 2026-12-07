@@ -202,8 +202,10 @@ function PantryPage() {
       await addShoppingItem({
         shoppingCatalogItemId: item.shoppingCatalogItemId,
         name: item.name,
-        quantity: null,
+        quantity: item.packageType && item.packageSize ? item.packageSize : null,
         unit: item.unit,
+        packageType: item.packageType ?? null,
+        packageSize: item.packageSize ?? null,
         category: item.category ?? "Groceries",
         notes: item.notes,
       });

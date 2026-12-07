@@ -7,6 +7,8 @@ export interface ShoppingListItem {
   name: string;
   quantity: number | null;
   unit: string | null;
+  packageType?: string | null;
+  packageSize?: number | null;
   notes: string | null;
   category: string | null;
   origin: ShoppingItemOrigin;
@@ -34,6 +36,8 @@ export interface AddShoppingItemPayload {
   name: string;
   quantity: number | null;
   unit: string | null;
+  packageType?: string | null;
+  packageSize?: number | null;
   category: string | null;
   notes: string | null;
 }
