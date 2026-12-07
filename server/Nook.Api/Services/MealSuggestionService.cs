@@ -77,8 +77,10 @@ public sealed class MealSuggestionService(NookDbContext db)
                 if (required is not > 0) continue;
                 hasConvertible = true;
                 if (!balance.TryGetValue(item.PantryItemId, out var available) || available <= 0) continue;
-                var fraction = Math.Min(remaining, available / required.Value);
-                balance[item.PantryItemId] = Math.Max(0, available - fraction * required.Value);
+                var needed = remaining * required.Value;
+                var used = Math.Min(available, needed);
+                var fraction = needed <= available ? remaining : used / required.Value;
+                balance[item.PantryItemId] = Math.Max(0, available - used);
                 remaining -= fraction;
                 if (item.ExpiryDate is { } expiry && expiry.DayNumber - date.DayNumber <= 7 && fraction > 0)
                 {

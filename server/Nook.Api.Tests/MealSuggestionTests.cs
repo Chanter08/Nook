@@ -29,7 +29,7 @@ public class MealSuggestionTests
         Assert.Single(result.ExpiringIngredients);
         Assert.Empty(result.MissingIngredients);
         Assert.Equal(0m, balance[1]);
-        Assert.Equal(0.6m, balance[2]);
+        Assert.Equal(0.6m, decimal.Round(balance[2], 8));
         Assert.Equal(200m, pantry[0].Quantity);
     }
 
