@@ -2,6 +2,7 @@ import { Check, Search, UtensilsCrossed, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { PlannedMeal } from "@/types/mealPlan";
 import type { RecipeSummary } from "@/types/recipe";
+import MealSuggestions from "@/components/meals/MealSuggestions";
 import { getRecipes } from "@/api/recipes";
 import { addMealPlanEntries } from "@/api/mealPlan";
 
@@ -211,6 +212,8 @@ function AddMealPlanModal({
                   </p>
                 )}
               </div>
+
+              <MealSuggestions key={mealType + getDateKey(date)} date={date} mealType={mealType} onSelect={toggleRecipe} selectedIds={selectedRecipeIds} />
 
               <div className="mt-5">
                 <label

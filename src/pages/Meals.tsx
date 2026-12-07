@@ -3,6 +3,7 @@ import { Compass, Plus, Search, UtensilsCrossed } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
 import RecipeCard from "@/components/meals/RecipeCard";
+import MealSuggestions from "@/components/meals/MealSuggestions";
 import RecipeFilters from "@/components/meals/RecipeFilters";
 import { filterRecipes, getRecipeFilterQuery } from "@/lib/recipeFilters";
 import { getRecipes } from "@/api/recipes";
@@ -120,6 +121,8 @@ function MealsPage() {
           </button>
         </div>
       </header>
+
+      <MealSuggestions key={selectedMealType} mealType={selectedMealType} />
 
       <RecipeFilters
         searchTerm={searchTerm}

@@ -25,6 +25,7 @@ builder.Services.AddScoped<ShoppingService>();
 builder.Services.AddScoped<CalendarService>();
 builder.Services.AddScoped<PantryService>();
 builder.Services.AddScoped<RecipeCookingService>();
+builder.Services.AddScoped<MealSuggestionService>();
 builder.Services.AddScoped<ReceiptScannerService>();
 builder.Services.AddScoped<PlantAnalysisService>();
 builder.Services.AddScoped<MaltaWeatherService>();
