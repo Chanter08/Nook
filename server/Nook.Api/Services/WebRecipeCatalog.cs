@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 using Nook.Api.DTOs;
@@ -62,6 +61,7 @@ public sealed class WebRecipeCatalog(IHttpClientFactory clients, IMemoryCache ca
             return recipes;
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException or InvalidOperationException ||
+            ex is InvalidDataException ||
             ex is OperationCanceledException && !ct.IsCancellationRequested)
         {
             logger.LogWarning("Online recipe catalogue unavailable: {FailureType}", ex.GetType().Name);
