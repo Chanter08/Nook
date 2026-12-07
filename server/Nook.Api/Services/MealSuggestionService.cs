@@ -1,0 +1,116 @@
+using Microsoft.EntityFrameworkCore;
+using Nook.Api.Data;
+using Nook.Api.Models;
+
+namespace Nook.Api.Services;
+
+public sealed record ExpiringIngredient(string Name, DateOnly ExpiryDate);
+public sealed record MealSuggestion(int RecipeId, string Name, string? ImageUrl,
+    int Servings, int TotalTimeMinutes, int Score, int AvailablePercent,
+    string[] MissingIngredients, string[] UnverifiedIngredients, ExpiringIngredient[] ExpiringIngredients);
+
+/// <summary>Read-only ranking of saved recipes against current pantry stock.</summary>
+public sealed class MealSuggestionService(NookDbContext db)
+{
+    public async Task<MealSuggestion[]> SuggestAsync(DateOnly date, string? mealType,
+        string mode, int maxMissing, DateOnly today, CancellationToken ct = default)
+    {
+        var pantry = await db.PantryItems.AsNoTracking().ToListAsync(ct);
+        var recipes = await db.Recipes.AsNoTracking().Where(r => !r.IsArchived)
+            .Include(r => r.RecipeIngredients).ThenInclude(i => i.Ingredient)
+            .Include(r => r.RecipeRecipeTypes).ThenInclude(t => t.RecipeType)
+            .AsSplitQuery().ToListAsync(ct);
+        var recipeById = recipes.ToDictionary(r => r.RecipeId);
+        // Reserve known stock for existing uncooked meals in the planning window.
+        var horizon = date > today.AddDays(7) ? date : today.AddDays(7);
+        var planned = await db.MealPlanEntries.AsNoTracking()
+            .Where(p => p.PlanDate >= today && p.PlanDate <= horizon &&
+                !db.CookedRecipes.Any(c => c.MealPlanEntryId == p.MealPlanEntryId && c.UndoneAtUtc == null))
+            .OrderBy(p => p.PlanDate).ThenBy(p => p.MealPlanEntryId).ToListAsync(ct);
+        var stock = pantry.Where(p => p.Quantity > 0)
+            .ToDictionary(p => p.PantryItemId, p => p.Quantity!.Value);
+        foreach (var entry in planned)
+            if (recipeById.TryGetValue(entry.RecipeId, out var recipe))
+                Evaluate(recipe, pantry, stock, entry.PlanDate, mode);
+
+        var cutoff = DateTime.UtcNow.AddDays(-14);
+        var recent = (await db.CookedRecipes.AsNoTracking()
+            .Where(c => c.UndoneAtUtc == null && c.CookedAtUtc >= cutoff)
+            .Select(c => c.RecipeId).Distinct().ToListAsync(ct)).ToHashSet();
+        // Include already planned recipes when preventing duplicates, even if cooked.
+        var existing = await db.MealPlanEntries.AsNoTracking()
+            .Where(p => p.PlanDate == date && p.MealType == mealType)
+            .Select(p => p.RecipeId).ToListAsync(ct);
+
+        return recipes.Where(r => !existing.Contains(r.RecipeId) &&
+                (string.IsNullOrEmpty(mealType) ||
+                 r.RecipeRecipeTypes.Any(t => t.RecipeType.Name.Equals(mealType, StringComparison.OrdinalIgnoreCase))))
+            .Select(r => Evaluate(r, pantry, new Dictionary<int, decimal>(stock), date, mode, recent.Contains(r.RecipeId)))
+            .Where(r => r.AvailablePercent > 0 && r.MissingIngredients.Length + r.UnverifiedIngredients.Length <= maxMissing)
+            .OrderByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
+            .ThenBy(r => r.Name).ThenBy(r => r.RecipeId).Take(12).ToArray();
+    }
+
+    // Mutates only the supplied in-memory balance, never the EF entities.
+    public static MealSuggestion Evaluate(Recipe recipe, IReadOnlyList<PantryItem> pantry,
+        IDictionary<int, decimal> balance, DateOnly date, string mode = "expiry", bool recentlyCooked = false)
+    {
+        var missing = new List<string>();
+        var unknown = new List<string>();
+        var expiring = new HashSet<ExpiringIngredient>();
+        decimal coverage = 0, urgency = 0;
+        var count = recipe.RecipeIngredients.Count;
+        foreach (var ingredient in recipe.RecipeIngredients.OrderBy(i => i.SortOrder))
+        {
+            var name = ingredient.Ingredient.Name;
+            var candidates = pantry.Where(p => RecipeCookingService.NormalizeName(p.Name) ==
+                RecipeCookingService.NormalizeName(name) &&
+                (p.ExpiryDate is null || p.ExpiryDate >= date))
+                .OrderBy(p => p.ExpiryDate ?? DateOnly.MaxValue).ThenBy(p => p.PantryItemId).ToList();
+            var remaining = 1m;
+            var hasConvertible = false;
+            decimal ingredientUrgency = 0;
+            foreach (var item in candidates)
+            {
+                if (ingredient.Quantity is not > 0) break;
+                var required = RecipeCookingService.ConvertForPantry(ingredient.Quantity, ingredient.Unit, item);
+                if (required is not > 0) continue;
+                hasConvertible = true;
+                if (!balance.TryGetValue(item.PantryItemId, out var available) || available <= 0) continue;
+                var fraction = Math.Min(remaining, available / required.Value);
+                balance[item.PantryItemId] = Math.Max(0, available - fraction * required.Value);
+                remaining -= fraction;
+                if (item.ExpiryDate is { } expiry && expiry.DayNumber - date.DayNumber <= 7 && fraction > 0)
+                {
+                    expiring.Add(new ExpiringIngredient(name, expiry));
+                    var days = expiry.DayNumber - date.DayNumber;
+                    ingredientUrgency += fraction * (days <= 1 ? 1m : days <= 3 ? 0.7m : 0.3m);
+                }
+                if (remaining <= 0.0000001m) { remaining = 0; break; }
+            }
+            coverage += 1 - remaining;
+            urgency += ingredientUrgency;
+            if (remaining > 0)
+            {
+                if (candidates.Count > 0 && (ingredient.Quantity is not > 0 || !hasConvertible ||
+                    candidates.Any(p => p.Quantity is null))) unknown.Add(name);
+                else missing.Add(name);
+            }
+        }
+        var availablePercent = count == 0 ? 0 : (int)Math.Floor(100 * coverage / count);
+        var time = (recipe.PrepTimeMinutes ?? 0) + (recipe.CookTimeMinutes ?? 0);
+        var availability = count == 0 ? 0 : coverage / count;
+        var expiryWeight = mode == "expiry" ? 35m : mode == "available" ? 10m : 20m;
+        var availabilityWeight = mode == "available" ? 80m : mode == "quick" ? 50m : mode == "variety" ? 50m : 55m;
+        var varietyWeight = mode == "variety" ? 25m : 5m;
+        var timeWeight = 100m - expiryWeight - availabilityWeight - varietyWeight;
+        // A single urgent ingredient can matter, but partial usage earns partial credit.
+        var score = availability * availabilityWeight + Math.Min(1, urgency) * expiryWeight +
+            (recentlyCooked ? 0 : varietyWeight) +
+            (time > 0 ? Math.Max(0, 1m - time / 120m) * timeWeight : 0);
+        return new MealSuggestion(recipe.RecipeId, recipe.Name, recipe.ImageUrl,
+            recipe.Servings is > 0 ? recipe.Servings.Value : 1, time, (int)Math.Round(score),
+            availablePercent, missing.ToArray(), unknown.ToArray(),
+            expiring.OrderBy(e => e.ExpiryDate).ThenBy(e => e.Name).ToArray());
+    }
+}

@@ -228,12 +228,12 @@ public sealed class RecipeCookingService(NookDbContext db)
             throw new CookingException("Servings must be between 0.01 and 100.", 400);
     }
 
-    private static string NormalizeName(string value) =>
+    internal static string NormalizeName(string value) =>
         string.Join(" ", value.Trim().ToLowerInvariant()
             .Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     // Only convert a package count when an explicit matching package size is known.
-    private static decimal? ConvertForPantry(decimal? quantity, string? fromUnit, PantryItem pantry)
+    internal static decimal? ConvertForPantry(decimal? quantity, string? fromUnit, PantryItem pantry)
     {
         if (pantry.PackageSize is > 0 && pantry.PackageType is not null &&
             fromUnit is not null &&
