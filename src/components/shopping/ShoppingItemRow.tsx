@@ -1,3 +1,4 @@
+import { formatShoppingAmount } from "@/lib/shoppingAmount";
 import { Check, RotateCcw } from "lucide-react";
 import type { ShoppingListItem } from "@/types/shopping";
 
@@ -9,24 +10,8 @@ interface ShoppingItemRowProps {
   onRestore?: () => void;
 }
 
-function formatQuantity(quantity: number) {
-  return Number.isInteger(quantity)
-    ? quantity.toString()
-    : quantity.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
-}
-
-function formatAmount(item: ShoppingListItem) {
-  if (item.quantity === null) return "";
-
-  const quantity = formatQuantity(item.quantity);
-
-  if (!item.unit || item.unit.toLowerCase() === "each") return quantity;
-
-  return `${quantity} ${item.unit}`;
-}
-
 function ShoppingItemRow({ item, completed = false, busy = false, onComplete, onRestore }: ShoppingItemRowProps) {
-  const amount = formatAmount(item);
+  const amount = formatShoppingAmount(item);
 
   return (
     <div className={`flex items-center gap-4 px-4 py-4 transition-all duration-200 ${busy ? "opacity-50" : "opacity-100"}`}>

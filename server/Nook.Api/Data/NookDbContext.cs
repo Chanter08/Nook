@@ -176,6 +176,9 @@ public class NookDbContext : DbContext
             entity.Property(x => x.Unit)
                 .HasMaxLength(50);
 
+            entity.Property(x => x.PackageType).HasMaxLength(50);
+            entity.Property(x => x.PackageSize).HasPrecision(10, 2);
+
             entity.Property(x => x.Notes)
                 .HasMaxLength(250);
 

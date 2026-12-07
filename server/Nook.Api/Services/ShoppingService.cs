@@ -46,6 +46,8 @@ public class ShoppingService
                 Name = x.Name,
                 Quantity = x.Quantity,
                 Unit = x.Unit,
+                PackageType = x.PackageType,
+                PackageSize = x.PackageSize,
                 Notes = x.Notes,
                 Category = x.Category,
                 Origin = x.IngredientId != null ? "recipe" : "manual"
@@ -66,6 +68,8 @@ public class ShoppingService
                 Name = x.Name,
                 Quantity = x.Quantity,
                 Unit = x.Unit,
+                PackageType = x.PackageType,
+                PackageSize = x.PackageSize,
                 Notes = x.Notes,
                 Category = x.Category,
                 Origin = x.IngredientId != null ? "recipe" : "manual"
@@ -127,9 +131,24 @@ public class ShoppingService
                 "Quantity must be greater than zero.");
         }
 
-        var shoppingList = await GetOrCreateShoppingListAsync();
         var unit = NormalizeShoppingUnit(request.Unit);
         var quantity = NormalizeShoppingQuantity(request.Quantity, request.Unit);
+        var packageType = string.IsNullOrWhiteSpace(request.PackageType) ? null : request.PackageType.Trim().ToLowerInvariant();
+        var packageSize = NormalizeShoppingQuantity(request.PackageSize, request.Unit);
+
+        if (packageType is not null || packageSize.HasValue)
+        {
+            if (packageType is not ("can" or "bottle" or "bag" or "box" or "pack" or "jar" or "carton" or "tub") ||
+                packageSize is null or <= 0 or > 99999999.99m ||
+                decimal.Round(packageSize.Value, 2) != packageSize.Value ||
+                unit is not ("g" or "ml") ||
+                quantity is null or <= 0 or > 99999999.99m ||
+                decimal.Round(quantity.Value, 2) != quantity.Value ||
+                quantity.Value % packageSize.Value != 0)
+                return AddManualShoppingItemResult.Invalid("Enter a positive whole package count and valid package size in weight or volume.");
+        }
+
+        var shoppingList = await GetOrCreateShoppingListAsync();
 
         var category = string.IsNullOrWhiteSpace(request.Category)
             ? null
@@ -177,7 +196,9 @@ public class ShoppingService
                 x.ShoppingListId == shoppingList.ShoppingListId &&
                 !x.IsCompleted &&
                 x.ShoppingCatalogItemId == catalogItem.ShoppingCatalogItemId &&
-                x.Unit == unit);
+                x.Unit == unit &&
+                x.PackageType == packageType &&
+                x.PackageSize == packageSize);
 
         if (existing is not null)
         {
@@ -221,6 +242,8 @@ public class ShoppingService
             Name = catalogItem.Name,
             Quantity = quantity,
             Unit = unit,
+            PackageType = packageType,
+            PackageSize = packageSize,
             Notes = notes,
             Category = category,
             IsCompleted = false,
@@ -317,13 +340,15 @@ public class ShoppingService
                 "Groceries",
                 null);
 
-            var existing = existingItems.FirstOrDefault(x =>
-            x.ShoppingCatalogItemId == catalogItem.ShoppingCatalogItemId &&
-            NormalizeShoppingUnit(x.Unit) == normalizedUnit);
+            var compatible = existingItems.Where(x =>
+                (x.ShoppingCatalogItemId == catalogItem.ShoppingCatalogItemId ||
+                 x.IngredientId == ingredient.IngredientId) &&
+                NormalizeShoppingUnit(x.Unit) == normalizedUnit).ToList();
 
-            existing ??= existingItems.FirstOrDefault(x =>
-                x.IngredientId == ingredient.IngredientId &&
-                NormalizeShoppingUnit(x.Unit) == normalizedUnit);
+            // Prefer a loose entry. Only reuse package metadata if there is one
+            // unambiguous compatible shopping row; never guess between sizes.
+            var existing = compatible.FirstOrDefault(x => x.PackageType == null)
+                ?? (compatible.Count == 1 ? compatible[0] : null);
 
             if (existing is not null)
             {

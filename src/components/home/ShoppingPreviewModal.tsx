@@ -1,7 +1,8 @@
+import { formatShoppingAmount } from "@/lib/shoppingAmount";
 import { useEffect } from "react";
 import { Check, ShoppingBasket, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import type { ShoppingListItem, ShoppingListResponse } from "@/types/shopping";
+import type { ShoppingListResponse } from "@/types/shopping";
 
 interface ShoppingPreviewModalProps {
   open: boolean;
@@ -13,18 +14,6 @@ interface ShoppingPreviewModalProps {
   onClose: () => void;
   onRetry: () => void;
   onComplete: (itemId: number) => void;
-}
-
-function formatQuantity(quantity: number | null) {
-  if (quantity === null) return "";
-  return Number.isInteger(quantity) ? quantity.toString() : quantity.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
-}
-
-function formatAmount(item: ShoppingListItem) {
-  const quantity = formatQuantity(item.quantity);
-  if (!quantity) return "";
-  if (!item.unit || item.unit.toLowerCase() === "each") return quantity;
-  return `${quantity} ${item.unit}`;
 }
 
 function ShoppingPreviewModal({
@@ -116,7 +105,7 @@ function ShoppingPreviewModal({
                       {item.notes && <p className="mt-0.5 truncate text-xs text-stone-400 dark:text-stone-500">{item.notes}</p>}
                     </div>
 
-                    <p className={`shrink-0 text-sm text-stone-500 transition dark:text-stone-400 ${isCompleting ? "line-through" : ""}`}>{formatAmount(item)}</p>
+                    <p className={`shrink-0 text-sm text-stone-500 transition dark:text-stone-400 ${isCompleting ? "line-through" : ""}`}>{formatShoppingAmount(item)}</p>
                   </div>
                 );
               })}
