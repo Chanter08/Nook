@@ -74,6 +74,8 @@ public class PantryService
 
         var name = request.Name.Trim();
         var unit = NormalizeUnit(request.Unit);
+        var packageType = Clean(request.PackageType)?.ToLowerInvariant();
+        var packageSize = NormalizeQuantity(request.PackageSize, request.Unit);
         var quantity = NormalizeQuantity(request.Quantity, request.Unit);
         var threshold =
             NormalizeQuantity(request.LowStockThreshold, request.Unit);
@@ -92,6 +94,8 @@ public class PantryService
         entity.NormalizedName = NormalizeName(catalogItem.Name);
         entity.Quantity = quantity;
         entity.Unit = unit;
+        entity.PackageType = packageType;
+        entity.PackageSize = packageSize;
         entity.Category = Clean(request.Category) ?? catalogItem.Category;
         entity.StorageLocation = storageLocation;
         entity.ExpiryDate = request.ExpiryDate;
@@ -192,6 +196,8 @@ public class PantryService
 
         var name = request.Name.Trim();
         var unit = NormalizeUnit(request.Unit);
+        var packageType = Clean(request.PackageType)?.ToLowerInvariant();
+        var packageSize = NormalizeQuantity(request.PackageSize, request.Unit);
         var quantity = NormalizeQuantity(request.Quantity, request.Unit);
         var threshold =
             NormalizeQuantity(request.LowStockThreshold, request.Unit);
@@ -213,6 +219,8 @@ public class PantryService
             .FirstOrDefaultAsync(x =>
                 x.NormalizedName == normalizedName &&
                 x.Unit == unit &&
+                x.PackageType == packageType &&
+                x.PackageSize == packageSize &&
                 x.StorageLocation == storageLocation &&
                 x.ExpiryDate == request.ExpiryDate);
 
@@ -251,6 +259,8 @@ public class PantryService
             NormalizedName = normalizedName,
             Quantity = quantity,
             Unit = unit,
+            PackageType = packageType,
+            PackageSize = packageSize,
             Category = category ?? catalogItem.Category,
             StorageLocation = storageLocation,
             ExpiryDate = request.ExpiryDate,
@@ -387,6 +397,8 @@ public class PantryService
             Name = entity.Name,
             Quantity = entity.Quantity,
             Unit = entity.Unit,
+            PackageType = entity.PackageType,
+            PackageSize = entity.PackageSize,
             Category = entity.Category,
             StorageLocation = entity.StorageLocation,
             ExpiryDate = entity.ExpiryDate,
@@ -416,6 +428,22 @@ public class PantryService
         {
             throw new PantryValidationException(
                 "Quantity cannot be negative.");
+        }
+
+        var packageType = Clean(request.PackageType)?.ToLowerInvariant();
+        var packageSize = NormalizeQuantity(request.PackageSize, request.Unit);
+        if (packageType is not null || packageSize.HasValue)
+        {
+            if (packageType is not ("can" or "bottle" or "bag" or "box" or "pack" or "jar" or "carton" or "tub") ||
+                packageSize is null or <= 0 or > 99999999.99m ||
+                decimal.Round(packageSize.Value, 2) != packageSize.Value ||
+                NormalizeUnit(request.Unit) is not ("g" or "ml") ||
+                request.Quantity is null)
+                throw new PantryValidationException("Choose a package type, positive size and tracked weight or volume.");
+
+            var total = NormalizeQuantity(request.Quantity, request.Unit)!.Value;
+            if (total > 99999999.99m || decimal.Round(total, 2) != total)
+                throw new PantryValidationException("Total stock must fit within two decimal places in grams or millilitres.");
         }
 
         if (request.LowStockThreshold.HasValue &&
