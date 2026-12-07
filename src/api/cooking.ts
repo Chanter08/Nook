@@ -5,6 +5,8 @@ export interface CookingPantryItem {
   name: string;
   quantity: number | null;
   unit: string | null;
+  packageType?: string | null;
+  packageSize?: number | null;
   storageLocation: string;
 }
 

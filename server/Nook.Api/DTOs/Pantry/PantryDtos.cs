@@ -15,6 +15,8 @@ public class PantryItemResponse
     public string Name { get; set; } = string.Empty;
     public decimal? Quantity { get; set; }
     public string? Unit { get; set; }
+    public string? PackageType { get; set; }
+    public decimal? PackageSize { get; set; }
     public string? Category { get; set; }
     public string StorageLocation { get; set; } = "Pantry";
     public DateOnly? ExpiryDate { get; set; }
@@ -32,6 +34,8 @@ public class UpsertPantryItemRequest
     public string Name { get; set; } = string.Empty;
     public decimal? Quantity { get; set; }
     public string? Unit { get; set; }
+    public string? PackageType { get; set; }
+    public decimal? PackageSize { get; set; }
     public string? Category { get; set; }
     public string StorageLocation { get; set; } = "Pantry";
     public DateOnly? ExpiryDate { get; set; }

@@ -193,7 +193,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, onClose, onCooked }
                           <option value="">Skip — do not deduct</option>
                           {preview.pantryItems.filter((item) => item.quantity !== null && item.quantity > 0)
                             .map((item) => <option value={item.id} key={item.id}>
-                              {item.name} · {item.quantity} {item.unit ?? ""} ({item.storageLocation})
+                              {item.name} · {item.quantity} {item.unit ?? ""}{item.packageType && item.packageSize ? ` · ${item.packageSize} ${item.unit ?? ""}/${item.packageType}` : ""} ({item.storageLocation})
                             </option>)}
                         </select>
                       </label>

@@ -14,6 +14,8 @@ export interface PantryItem {
   name: string;
   quantity: number | null;
   unit: string | null;
+  packageType?: string | null;
+  packageSize?: number | null;
   category: string | null;
   storageLocation: PantryStorageLocation;
   expiryDate: string | null;
@@ -37,6 +39,8 @@ export interface PantryItemPayload {
   name: string;
   quantity: number | null;
   unit: string | null;
+  packageType?: string | null;
+  packageSize?: number | null;
   category: string | null;
   storageLocation: PantryStorageLocation;
   expiryDate: string | null;

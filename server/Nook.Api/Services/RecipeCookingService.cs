@@ -30,14 +30,14 @@ public sealed class RecipeCookingService(NookDbContext db)
             var candidates = pantry.Where(p =>
                 NormalizeName(p.Name) == NormalizeName(ingredient.Ingredient.Name)
                 && p.Quantity is > 0
-                && ConvertQuantity(ingredient.Quantity, ingredient.Unit, p.Unit) is not null)
+                && ConvertForPantry(ingredient.Quantity, ingredient.Unit, p) is not null)
                 .ToList();
 
             // A single exact name/unit match is safe to propose. Ambiguous or missing
             // items must be selected by the cook, never silently deducted.
             var match = candidates.Count == 1 ? candidates[0] : null;
             var suggested = match is null ? null :
-                ConvertQuantity(ingredient.Quantity, ingredient.Unit, match.Unit) * ratio;
+                ConvertForPantry(ingredient.Quantity, ingredient.Unit, match) * ratio;
             suggested = suggested.HasValue ? decimal.Round(suggested.Value, 2) : null;
 
             return new
@@ -67,6 +67,8 @@ public sealed class RecipeCookingService(NookDbContext db)
                 name = p.Name,
                 quantity = p.Quantity,
                 unit = p.Unit,
+                packageType = p.PackageType,
+                packageSize = p.PackageSize,
                 storageLocation = p.StorageLocation
             }).ToList()
         };
@@ -208,6 +210,9 @@ public sealed class RecipeCookingService(NookDbContext db)
                 throw new CookingException(
                     "Cannot undo because one of the pantry entries was removed or changed to an untracked quantity.", 409);
 
+            if (group.Any(x => x.Unit != item.Unit))
+                throw new CookingException("Cannot undo because the pantry item's measurement unit changed.", 409);
+
             item.Quantity += group.Sum(x => x.Quantity);
             item.UpdatedDate = DateTime.UtcNow;
         }
@@ -227,8 +232,20 @@ public sealed class RecipeCookingService(NookDbContext db)
         string.Join(" ", value.Trim().ToLowerInvariant()
             .Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    // Recipe and pantry quantities are compared only when units are compatible.
-    // We never convert a pack to grams or guess the size of an onion.
+    // Only convert a package count when an explicit matching package size is known.
+    private static decimal? ConvertForPantry(decimal? quantity, string? fromUnit, PantryItem pantry)
+    {
+        if (pantry.PackageSize is > 0 && pantry.PackageType is not null &&
+            fromUnit is not null &&
+            (fromUnit.Trim().Equals(pantry.PackageType, StringComparison.OrdinalIgnoreCase) ||
+             fromUnit.Trim().Equals(pantry.PackageType + "s", StringComparison.OrdinalIgnoreCase) ||
+             (pantry.PackageType == "box" && fromUnit.Trim().Equals("boxes", StringComparison.OrdinalIgnoreCase))))
+            return quantity * pantry.PackageSize;
+
+        return ConvertQuantity(quantity, fromUnit, pantry.Unit);
+    }
+
+    // Never infer density or package sizes that were not supplied.
     private static decimal? ConvertQuantity(decimal? quantity, string? fromUnit, string? toUnit)
     {
         if (quantity is null) return null;
