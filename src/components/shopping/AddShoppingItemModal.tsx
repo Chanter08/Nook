@@ -24,6 +24,10 @@ const categories = [
 const units = [
   { value: "", label: "None" },
   { value: "each", label: "Each" },
+  { value: "can", label: "Can" },
+  { value: "jar", label: "Jar" },
+  { value: "carton", label: "Carton" },
+  { value: "tub", label: "Tub" },
   { value: "pack", label: "Pack" },
   { value: "box", label: "Box" },
   { value: "bag", label: "Bag" },
@@ -35,6 +39,9 @@ const units = [
   { value: "l", label: "L" },
 ];
 
+const packageTypes = ["can", "bottle", "bag", "box", "pack", "jar", "carton", "tub"];
+const measureUnits = ["g", "kg", "ml", "l"];
+
 function AddShoppingItemModal({
   onClose,
   onSubmit,
@@ -42,6 +49,11 @@ function AddShoppingItemModal({
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
   const [unit, setUnit] = useState("");
+  const [packageType, setPackageType] = useState("");
+  const [packageSize, setPackageSize] = useState("");
+  const [packageCount, setPackageCount] = useState("1");
+  const isPackaged = packageType !== "";
+  const packageTotal = Number(packageCount) * Number(packageSize);
   const [category, setCategory] = useState("Household");
   const [notes, setNotes] = useState("");
   const [selectedCatalogItemId, setSelectedCatalogItemId] = useState<
@@ -105,7 +117,7 @@ function AddShoppingItemModal({
   function selectSuggestion(item: ShoppingCatalogSuggestion) {
     setSelectedCatalogItemId(item.id);
     setName(item.name);
-    setUnit(item.unit ?? "");
+    setUnit(isPackaged && !measureUnits.includes(item.unit ?? "") ? "g" : item.unit ?? "");
     setCategory(item.category ?? "Household");
     setNotes(item.notes ?? "");
     setSuggestions([]);
@@ -116,7 +128,17 @@ function AddShoppingItemModal({
 
     if (!trimmedName || submitting) return;
 
-    const parsedQuantity = quantity.trim() === "" ? null : Number(quantity);
+    const parsedQuantity = isPackaged
+      ? Number(packageTotal.toFixed(8))
+      : quantity.trim() === "" ? null : Number(quantity);
+    const parsedSize = isPackaged ? Number(packageSize) : null;
+
+    if (isPackaged && (!Number.isInteger(Number(packageCount)) || Number(packageCount) <= 0 ||
+        parsedSize === null || !Number.isFinite(parsedSize) || parsedSize <= 0 ||
+        !measureUnits.includes(unit))) {
+      setError("Enter a positive whole package count and a valid package size.");
+      return;
+    }
 
     if (
       parsedQuantity !== null &&
@@ -135,6 +157,8 @@ function AddShoppingItemModal({
         name: trimmedName,
         quantity: parsedQuantity,
         unit: unit || null,
+        packageType: packageType || null,
+        packageSize: parsedSize,
         category: category || null,
         notes: notes.trim() || null,
       });
@@ -142,7 +166,7 @@ function AddShoppingItemModal({
       onClose();
     } catch (error) {
       console.error(error);
-      setError("Couldn't add the item.");
+      setError(error instanceof Error ? error.message : "Couldn't add the item.");
     } finally {
       setSubmitting(false);
     }
@@ -244,13 +268,29 @@ function AddShoppingItemModal({
             )}
           </div>
 
+          <div>
+            <label htmlFor="shopping-package-type" className="text-sm font-medium text-stone-700 dark:text-stone-300">
+              Package type (optional)
+            </label>
+            <select id="shopping-package-type" value={packageType}
+              onChange={(event) => {
+                const value = event.target.value;
+                setPackageType(value);
+                if (value && !measureUnits.includes(unit)) setUnit("g");
+              }}
+              className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100">
+              <option value="">None — track loose quantity</option>
+              {packageTypes.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="shopping-item-quantity"
                 className="text-sm font-medium text-stone-700 dark:text-stone-300"
               >
-                Quantity
+                {isPackaged ? "Number of packages" : "Quantity"}
               </label>
 
               <input
@@ -259,8 +299,8 @@ function AddShoppingItemModal({
                 min="0"
                 step="any"
                 inputMode="decimal"
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
+                value={isPackaged ? packageCount : quantity}
+                onChange={(event) => isPackaged ? setPackageCount(event.target.value) : setQuantity(event.target.value)}
                 placeholder="1"
                 className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500"
               />
@@ -280,7 +320,7 @@ function AddShoppingItemModal({
                 onChange={(event) => setUnit(event.target.value)}
                 className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
               >
-                {units.map((item) => (
+                {(isPackaged ? units.filter((item) => measureUnits.includes(item.value)) : units).map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
                   </option>
@@ -288,6 +328,21 @@ function AddShoppingItemModal({
               </select>
             </div>
           </div>
+
+          {isPackaged && (
+            <div>
+              <label htmlFor="shopping-package-size" className="text-sm font-medium text-stone-700 dark:text-stone-300">
+                Size per {packageType} ({unit})
+              </label>
+              <input id="shopping-package-size" type="number" min="0.001" step="any" inputMode="decimal"
+                value={packageSize} onChange={(event) => setPackageSize(event.target.value)}
+                placeholder="e.g. 400"
+                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100" />
+              {Number.isFinite(packageTotal) && packageTotal > 0 && (
+                <p className="mt-2 text-sm text-stone-500">Total to buy: {Number(packageTotal.toFixed(5))} {unit}</p>
+              )}
+            </div>
+          )}
 
           <div>
             <label
