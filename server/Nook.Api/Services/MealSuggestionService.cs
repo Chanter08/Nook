@@ -7,13 +7,14 @@ namespace Nook.Api.Services;
 public sealed record ExpiringIngredient(string Name, DateOnly ExpiryDate);
 public sealed record MealSuggestion(int RecipeId, string Name, string? ImageUrl,
     int Servings, int TotalTimeMinutes, int Score, int AvailablePercent,
-    string[] MissingIngredients, string[] UnverifiedIngredients, ExpiringIngredient[] ExpiringIngredients);
+    string[] MissingIngredients, string[] UnverifiedIngredients, ExpiringIngredient[] ExpiringIngredients,
+    string[] AssumedStaples);
 
 /// <summary>Read-only ranking of saved recipes against current pantry stock.</summary>
 public sealed class MealSuggestionService(NookDbContext db)
 {
     public async Task<MealSuggestion[]> SuggestAsync(DateOnly date, string? mealType,
-        string mode, int maxMissing, DateOnly today, CancellationToken ct = default)
+        string mode, int maxMissing, DateOnly today, CancellationToken ct = default, bool assumeStaples = true)
     {
         var pantry = await db.PantryItems.AsNoTracking().ToListAsync(ct);
         var recipes = await db.Recipes.AsNoTracking().Where(r => !r.IsArchived)
@@ -31,7 +32,7 @@ public sealed class MealSuggestionService(NookDbContext db)
             .ToDictionary(p => p.PantryItemId, p => p.Quantity!.Value);
         foreach (var entry in planned)
             if (recipeById.TryGetValue(entry.RecipeId, out var recipe))
-                Evaluate(recipe, pantry, stock, entry.PlanDate, mode);
+                Evaluate(recipe, pantry, stock, entry.PlanDate, mode, assumeStaples: assumeStaples);
 
         var cutoff = DateTime.UtcNow.AddDays(-14);
         var recent = (await db.CookedRecipes.AsNoTracking()
@@ -45,7 +46,7 @@ public sealed class MealSuggestionService(NookDbContext db)
         return recipes.Where(r => !existing.Contains(r.RecipeId) &&
                 (string.IsNullOrEmpty(mealType) ||
                  r.RecipeRecipeTypes.Any(t => t.RecipeType.Name.Equals(mealType, StringComparison.OrdinalIgnoreCase))))
-            .Select(r => Evaluate(r, pantry, new Dictionary<int, decimal>(stock), date, mode, recent.Contains(r.RecipeId)))
+            .Select(r => Evaluate(r, pantry, new Dictionary<int, decimal>(stock), date, mode, recent.Contains(r.RecipeId), assumeStaples))
             .Where(r => r.AvailablePercent > 0 && r.MissingIngredients.Length + r.UnverifiedIngredients.Length <= maxMissing)
             .OrderByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
             .ThenBy(r => r.Name).ThenBy(r => r.RecipeId).Take(12).ToArray();
@@ -53,19 +54,35 @@ public sealed class MealSuggestionService(NookDbContext db)
 
     // Mutates only the supplied in-memory balance, never the EF entities.
     public static MealSuggestion Evaluate(Recipe recipe, IReadOnlyList<PantryItem> pantry,
-        IDictionary<int, decimal> balance, DateOnly date, string mode = "expiry", bool recentlyCooked = false)
+        IDictionary<int, decimal> balance, DateOnly date, string mode = "expiry", bool recentlyCooked = false, bool assumeStaples = true)
     {
         var missing = new List<string>();
         var unknown = new List<string>();
         var expiring = new HashSet<ExpiringIngredient>();
+        var assumed = new List<string>();
         decimal coverage = 0, urgency = 0;
-        var count = recipe.RecipeIngredients.Count;
+        var count = 0;
         foreach (var ingredient in recipe.RecipeIngredients.OrderBy(i => i.SortOrder))
         {
             var name = ingredient.Ingredient.Name;
-            var candidates = pantry.Where(p => RecipeCookingService.NormalizeName(p.Name) ==
-                RecipeCookingService.NormalizeName(name) &&
-                (p.ExpiryDate is null || p.ExpiryDate >= date))
+            var normalizedName = RecipeCookingService.NormalizeName(name);
+            var staple = StapleGroup(normalizedName);
+            // Only assume untracked staples. Explicit stock, including expired or empty
+            // rows and common aliases, overrides the assumption.
+            var matchingStock = pantry.Where(p =>
+            {
+                var pantryName = RecipeCookingService.NormalizeName(p.Name);
+                return pantryName == normalizedName ||
+                    (assumeStaples && staple is not null && StapleGroup(pantryName) == staple);
+            }).ToList();
+            if (assumeStaples && staple is not null && matchingStock.Count == 0)
+            {
+                assumed.Add(name);
+                continue;
+            }
+
+            count++;
+            var candidates = matchingStock.Where(p => p.ExpiryDate is null || p.ExpiryDate >= date)
                 .OrderBy(p => p.ExpiryDate ?? DateOnly.MaxValue).ThenBy(p => p.PantryItemId).ToList();
             var remaining = 1m;
             var hasConvertible = false;
@@ -113,6 +130,17 @@ public sealed class MealSuggestionService(NookDbContext db)
         return new MealSuggestion(recipe.RecipeId, recipe.Name, recipe.ImageUrl,
             recipe.Servings is > 0 ? recipe.Servings.Value : 1, time, (int)Math.Round(score),
             availablePercent, missing.ToArray(), unknown.ToArray(),
-            expiring.OrderBy(e => e.ExpiryDate).ThenBy(e => e.Name).ToArray());
+            expiring.OrderBy(e => e.ExpiryDate).ThenBy(e => e.Name).ToArray(),
+            assumed.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
     }
+    // Deliberately narrow defaults: no yeast, flour, butter, eggs or specialty oils.
+    private static string? StapleGroup(string name) => name switch
+    {
+        "water" or "tap water" or "cold water" or "warm water" or "hot water" or
+            "lukewarm water" or "boiling water" or "room temperature water" => "water",
+        "salt" or "table salt" or "fine salt" or "sea salt" or "fine sea salt" => "salt",
+        "olive oil" or "extra virgin olive oil" or "extra-virgin olive oil" or "evoo" => "olive oil",
+        "black pepper" or "ground black pepper" or "freshly ground black pepper" => "black pepper",
+        _ => null
+    };
 }
