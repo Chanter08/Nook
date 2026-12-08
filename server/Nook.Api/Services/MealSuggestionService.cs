@@ -8,13 +8,13 @@ public sealed record ExpiringIngredient(string Name, DateOnly ExpiryDate);
 public sealed record MealSuggestion(int RecipeId, string Name, string? ImageUrl,
     int Servings, int TotalTimeMinutes, int Score, int AvailablePercent,
     string[] MissingIngredients, string[] UnverifiedIngredients, ExpiringIngredient[] ExpiringIngredients,
-    string[] AssumedStaples);
+    string[] AssumedStaples, WebRecipe? WebRecipe = null);
 
 /// <summary>Read-only ranking of saved recipes against current pantry stock.</summary>
 public sealed class MealSuggestionService(NookDbContext db)
 {
     public async Task<MealSuggestion[]> SuggestAsync(DateOnly date, string? mealType,
-        string mode, int maxMissing, DateOnly today, CancellationToken ct = default, bool assumeStaples = true)
+        string mode, int maxMissing, DateOnly today, CancellationToken ct = default, bool assumeStaples = true, IReadOnlyList<WebRecipe>? external = null)
     {
         var pantry = await db.PantryItems.AsNoTracking().ToListAsync(ct);
         var recipes = await db.Recipes.AsNoTracking().Where(r => !r.IsArchived)
@@ -42,6 +42,18 @@ public sealed class MealSuggestionService(NookDbContext db)
         var existing = await db.MealPlanEntries.AsNoTracking()
             .Where(p => p.PlanDate == date && p.MealType == mealType)
             .Select(p => p.RecipeId).ToListAsync(ct);
+
+        if (external is not null)
+        {
+            var savedNames = recipes.Select(r => RecipeCookingService.NormalizeName(r.Name)).ToHashSet();
+            return external.Where(r => !savedNames.Contains(RecipeCookingService.NormalizeName(r.Recipe.Name)) &&
+                    (string.IsNullOrEmpty(mealType) || r.Recipe.MealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
+                .Select(r => Evaluate(r.ToCandidate(), pantry, new Dictionary<int, decimal>(stock),
+                    date, mode, assumeStaples: assumeStaples) with { WebRecipe = r })
+                .Where(r => r.AvailablePercent > 0 && r.MissingIngredients.Length + r.UnverifiedIngredients.Length <= maxMissing)
+                .OrderByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
+                .ThenBy(r => r.Name).Take(12).ToArray();
+        }
 
         return recipes.Where(r => !existing.Contains(r.RecipeId) &&
                 (string.IsNullOrEmpty(mealType) ||
@@ -138,7 +150,7 @@ public sealed class MealSuggestionService(NookDbContext db)
     {
         "water" or "tap water" or "cold water" or "warm water" or "hot water" or
             "lukewarm water" or "boiling water" or "room temperature water" => "water",
-        "salt" or "table salt" or "fine salt" or "sea salt" or "fine sea salt" => "salt",
+        "salt" or "table salt" or "fine salt" or "sea salt" or "fine sea salt" or "salt for the water" => "salt",
         "olive oil" or "extra virgin olive oil" or "extra-virgin olive oil" or "evoo" => "olive oil",
         "black pepper" or "ground black pepper" or "freshly ground black pepper" => "black pepper",
         _ => null

@@ -1,6 +1,8 @@
 import { ArrowLeft, ChevronDown, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { addMealPlanEntry } from "@/api/mealPlan";
+import type { CreateRecipePayload } from "@/api/recipes";
 import ThemeToggle from "@/components/ThemeToggle";
 import type { NewRecipeIngredient, NewRecipeStep, RecipeOptions } from "@/types/recipe";
 import { createRecipe, getRecipeOptions } from "@/api/recipes";
@@ -9,30 +11,36 @@ const units = ["", "each", "g", "kg", "ml", "l", "tbsp", "tsp", "cloves", "pack"
 
 function AddRecipePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const imported = (location.state as { importedRecipe?: { externalId: string; recipe: CreateRecipePayload; sourceName: string; sourceUrl: string; license: string; licenseUrl: string }; plan?: { date: string; mealType: string } } | null);
+  const draft = imported?.importedRecipe?.recipe;
+  const source = imported?.importedRecipe;
+  const plan = imported?.plan;
+  const [addToPlan, setAddToPlan] = useState(!!plan);
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const toText = (value: number | null | undefined) => value == null ? "" : String(value);
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [prepTime, setPrepTime] = useState("");
-  const [cookTime, setCookTime] = useState("");
-  const [servings, setServings] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [name, setName] = useState(draft?.name ?? "");
+  const [description, setDescription] = useState(draft?.description ?? "");
+  const [prepTime, setPrepTime] = useState(toText(draft?.prepTimeMinutes));
+  const [cookTime, setCookTime] = useState(toText(draft?.cookTimeMinutes));
+  const [servings, setServings] = useState(toText(draft?.servings));
+  const [imageUrl, setImageUrl] = useState(draft?.imageUrl ?? "");
 
-  const [calories, setCalories] = useState("");
-  const [protein, setProtein] = useState("");
-  const [carbs, setCarbs] = useState("");
-  const [fat, setFat] = useState("");
+  const [calories, setCalories] = useState(toText(draft?.calories));
+  const [protein, setProtein] = useState(toText(draft?.proteinGrams));
+  const [carbs, setCarbs] = useState(toText(draft?.carbohydrateGrams));
+  const [fat, setFat] = useState(toText(draft?.fatGrams));
 
   const [options, setOptions] = useState<RecipeOptions>({ mealTypes: [], cuisines: [] });
-  const [selectedMealTypes, setSelectedMealTypes] = useState<string[]>([]);
-  const [selectedCuisines, setSelectedCuisines] = useState<string[]>([]);
+  const [selectedMealTypes, setSelectedMealTypes] = useState<string[]>(draft?.mealTypes ?? []);
+  const [selectedCuisines, setSelectedCuisines] = useState<string[]>(draft?.cuisines ?? []);
 
-  const [ingredients, setIngredients] = useState<NewRecipeIngredient[]>([
-    { name: "", quantity: "", unit: "", notes: "" }
-  ]);
+  const [ingredients, setIngredients] = useState<NewRecipeIngredient[]>(draft?.ingredients.map(i => ({
+    name: i.name, quantity: toText(i.quantity), unit: i.unit ?? "", notes: i.notes ?? ""
+  })) ?? [{ name: "", quantity: "", unit: "", notes: "" }]);
 
-  const [steps, setSteps] = useState<NewRecipeStep[]>([
-    { instruction: "" }
-  ]);
+  const [steps, setSteps] = useState<NewRecipeStep[]>(draft?.steps ?? [{ instruction: "" }]);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,9 +142,9 @@ function AddRecipePage() {
       setSaving(true);
       setError(null);
 
-      const result = await createRecipe({
+      const result = savedId !== null ? { id: savedId } : await createRecipe({
         name: name.trim(),
-        description: description.trim() || null,
+        description: [description.trim(), source ? "Recipe data: " + source.sourceName + " — " + source.sourceUrl + " · " + source.license + " (" + source.licenseUrl + "). Adapted/reviewed in Nook; source recipe: " + source.externalId : ""].filter(Boolean).join("\n\n") || null,
         prepTimeMinutes: numberOrNull(prepTime),
         cookTimeMinutes: numberOrNull(cookTime),
         servings: numberOrNull(servings),
@@ -158,6 +166,15 @@ function AddRecipePage() {
         }))
       });
       
+      setSavedId(result.id);
+      if (plan && addToPlan) {
+        try {
+          await addMealPlanEntry({ date: plan.date, mealType: plan.mealType, recipeId: result.id });
+        } catch (e) {
+          setError("Recipe saved, but adding it to the plan failed. " + (e instanceof Error ? e.message : "") + " You can retry or open the saved recipe.");
+          return;
+        }
+      }
       navigate(`/meals/${result.id}`);
     } catch (error) {
       console.error("Save recipe error:", error);
@@ -183,7 +200,10 @@ function AddRecipePage() {
       <div className="mb-8">
         <p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">Your kitchen</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">Add recipe</h1>
-        <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Add something you cook at home.</p>
+        <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">{source ? "Review the imported recipe, quantities and method before saving." : "Add something you cook at home."}</p>
+        {source && <p className="mt-2 text-sm">Source: <a className="underline" href={source.sourceUrl} target="_blank" rel="noreferrer">{source.sourceName}</a> · <a className="underline" href={source.licenseUrl} target="_blank" rel="noreferrer">{source.license}</a>. Attribution is retained when saved. Nutrition is estimated.</p>}
+        {plan && <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={addToPlan} onChange={e => setAddToPlan(e.target.checked)} /> Add to {plan.mealType} on {plan.date} after saving</label>}
+        {savedId !== null && <button type="button" className="mt-2 text-sm underline" onClick={() => navigate("/meals/" + savedId)}>Open saved recipe</button>}
       </div>
 
       <div className="space-y-10">
@@ -315,7 +335,7 @@ function AddRecipePage() {
 
                   <div className="relative">
                     <select value={ingredient.unit} onChange={(event) => updateIngredient(index, "unit", event.target.value)} className="h-12 w-full appearance-none rounded-2xl border border-stone-200 bg-stone-50 px-4 pr-10 text-sm outline-none dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100">
-                      {units.map((unit) => (
+                      {Array.from(new Set([...units, ingredient.unit])).map((unit) => (
                         <option key={unit} value={unit}>{unit || "Unit"}</option>
                       ))}
                     </select>
