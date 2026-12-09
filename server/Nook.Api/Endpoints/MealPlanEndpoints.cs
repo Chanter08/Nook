@@ -32,8 +32,8 @@ public static class MealPlanEndpoints
     }
 
     private static async Task<IResult> GetSuggestions(DateOnly date, DateOnly today,
-        MealSuggestionService service, CancellationToken ct, string? mealType = null,
-        string mode = "expiry", int maxMissing = 2, bool assumeStaples = true)
+        MealSuggestionService service, WebRecipeCatalog catalog, CancellationToken ct, string? mealType = null,
+        string mode = "expiry", int maxMissing = 2, bool assumeStaples = true, bool external = false)
     {
         if (today == default || date < today || date.DayNumber - today.DayNumber > 90 ||
             Math.Abs(today.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber) > 1 ||
@@ -41,7 +41,16 @@ public static class MealPlanEndpoints
             mode is not ("expiry" or "available" or "quick" or "variety") ||
             (mealType is not null && !AllowedMealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
             return Results.BadRequest(new { message = "Invalid suggestion date or filters." });
-        return Results.Ok(await service.SuggestAsync(date, mealType, mode, maxMissing, today, ct, assumeStaples));
+        try
+        {
+            var candidates = external ? await catalog.GetAsync(ct) : null;
+            return Results.Ok(await service.SuggestAsync(date, mealType, mode, maxMissing, today, ct, assumeStaples, candidates));
+        }
+        catch (WebRecipeUnavailableException)
+        {
+            return Results.Json(new { message = "Online recipe catalogue is temporarily unavailable. Saved recipes still work." },
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
     }
 
     private static async Task<IResult> GetWeek(DateOnly start, NookDbContext db)

@@ -26,6 +26,16 @@ builder.Services.AddScoped<CalendarService>();
 builder.Services.AddScoped<PantryService>();
 builder.Services.AddScoped<RecipeCookingService>();
 builder.Services.AddScoped<MealSuggestionService>();
+builder.Services.AddScoped<WebRecipeCatalog>();
+builder.Services.AddHttpClient("web-recipes", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Nook/1.0");
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false,
+    AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
+});
 builder.Services.AddScoped<ReceiptScannerService>();
 builder.Services.AddScoped<PlantAnalysisService>();
 builder.Services.AddScoped<MaltaWeatherService>();
