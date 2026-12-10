@@ -29,8 +29,52 @@ public class NookDbContext : DbContext
     public DbSet<CookedRecipe> CookedRecipes => Set<CookedRecipe>();
     public DbSet<CookedIngredientUsage> CookedIngredientUsages => Set<CookedIngredientUsage>();
 
+    public DbSet<MaintenanceTask> MaintenanceTasks => Set<MaintenanceTask>();
+    public DbSet<MaintenanceLog> MaintenanceLogs => Set<MaintenanceLog>();
+    public DbSet<HouseholdExpense> HouseholdExpenses => Set<HouseholdExpense>();
+    public DbSet<UtilityReading> UtilityReadings => Set<UtilityReading>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<MaintenanceTask>(entity =>
+        {
+            entity.ToTable("MaintenanceTask");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Title).HasMaxLength(150).IsRequired();
+            entity.Property(x => x.Asset).HasMaxLength(150).IsRequired();
+            entity.Property(x => x.ModelNumber).HasMaxLength(150);
+            entity.Property(x => x.ManualUrl).HasMaxLength(1000);
+            entity.Property(x => x.Notes).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<MaintenanceLog>(entity =>
+        {
+            entity.ToTable("MaintenanceLog");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Notes).HasMaxLength(1000);
+            entity.HasOne<MaintenanceTask>().WithMany().HasForeignKey(x => x.MaintenanceTaskId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<HouseholdExpense>(entity =>
+        {
+            entity.ToTable("HouseholdExpense");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Description).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Category).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Amount).HasPrecision(12, 2);
+            entity.Property(x => x.Notes).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<UtilityReading>(entity =>
+        {
+            entity.ToTable("UtilityReading");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.UtilityType).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.MeterName).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Reading).HasPrecision(18, 3);
+            entity.Property(x => x.Notes).HasMaxLength(500);
+        });
+
         modelBuilder.Entity<PushSubscription>(entity => {
             entity.ToTable("PushSubscription");
             entity.HasKey(x => x.Id);
