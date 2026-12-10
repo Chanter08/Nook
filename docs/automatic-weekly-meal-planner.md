@@ -1,0 +1,16 @@
+# Automatic weekly meal planner
+
+Home → meal plan → Auto-plan a week. Choose any seven-day window starting today through 84 days ahead; the initial suggestion starts tomorrow, with dinner only selected. Choose breakfast, lunch, dinner or snack, exclude dates, and optionally set maximum total cooking time, calories per serving, minimum protein per serving and missing/unverified ingredient limits. Known duty days use the existing calendar markers and a configurable time limit (default 30 minutes). Calendar data covers approximately 30 days; dates beyond that may not have duty information. Optional nutrition and time filters exclude recipes lacking usable metadata.
+
+The draft uses saved, active recipes and the existing MealSuggestionService recipe retrieval and pantry evaluator. It reserves stock for already planned uncooked meals through the end of the draft, then simulates allocations across the seven days in chronological meal order. No real inventory is deducted. It favours expiring stock, available ingredients and less recently cooked recipes, avoids repeated recipe IDs by default, and uses a small seeded variation on regeneration. This is a greedy heuristic, not a globally optimal meal or nutrition plan. When no recipe meets the filters, the slot remains unfilled. Missing ingredient lists are names, not purchase quantities; a deselected draft meal can free stock for other days, so the preview is conservative. The planner uses saved recipe serving sizes and recorded nutrition values. It does not import online recipes, calculate a daily diet, or add ingredients to shopping automatically.
+
+Review the draft and uncheck unwanted meals, or regenerate. Saving is atomic, verifies the active recipe and correct meal type, and refuses the entire request if another user filled a selected slot. Existing meal slots, including two dinners, are never overwritten. Actual inventory is updated only by the existing cooking flow. The calendar navigates forward/back through seven-day windows without changing the upcoming meal card's current-day basis.
+
+## Checks
+- Generate with only one portion of chicken and confirm two meals cannot both claim it.
+- Create a manual dinner before drafting; ensure the planner leaves it untouched.
+- Check duty date, skip date, nutrition and missing-ingredient constraints.
+- Generate again; review the variety and deselect unwanted items.
+- Save and confirm that the selected dates are visible and the pantry remains unchanged.
+- Have a second device fill a selected slot before save; confirm no partial additions.
+- Run weekly planner and existing suggestion/recurrence regression tests and EF snapshot validation. No database migration is needed.
