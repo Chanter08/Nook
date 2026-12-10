@@ -66,8 +66,8 @@ function Maintenance() {
     {tasks.map(t=><article key={t.id} className={panel+" space-y-2"}>
       <div className="flex justify-between gap-2"><div><h2 className="font-semibold">{t.title}</h2><p className="text-sm text-stone-500">{t.asset}{t.modelNumber?" · "+t.modelNumber:""}</p></div><p className={"text-sm "+(t.dueDate&&t.dueDate<=localDate()?"text-amber-700 dark:text-amber-300":"text-stone-500")}>{t.dueDate?"Due "+t.dueDate:"No next due date"}</p></div>
       <p className="text-xs text-stone-500">{t.intervalDays?"Every "+t.intervalDays+" days · ":""}{t.lastCompletedDate?"Last completed "+t.lastCompletedDate:"Not yet completed"}{t.warrantyUntil?" · Warranty "+t.warrantyUntil:""}</p>
-      {t.notes&&<p className="text-sm whitespace-pre-wrap">{t.notes}</p>}{t.manualUrl&&/^https?:\/\//i.test(t.manualUrl)&&<a className="text-sm underline" href={t.manualUrl} target="_blank" rel="noreferrer">Manual</a>}
-      <div className="flex flex-wrap gap-2"><button className={primary} disabled={busy} onClick={()=>setCompletion({id:t.id,date:localDate(),notes:""})}>Complete</button>
+      {t.notes&&<p className="text-sm whitespace-pre-wrap">{t.notes}</p>}{t.manualUrl&&/^https?:\/\//i.test(t.manualUrl)&&<a className="block w-fit text-sm underline" href={t.manualUrl} target="_blank" rel="noreferrer">Manual</a>}
+      <div className="flex flex-wrap gap-2 pt-2"><button className={primary} disabled={busy} onClick={()=>setCompletion({id:t.id,date:localDate(),notes:""})}>Complete</button>
         <button className={secondary} disabled={busy} onClick={()=>{setEditing(t.id);setDraft({...t});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button>
         <button className={secondary} onClick={()=>history?.id===t.id?setHistory(null):void showHistory(t.id)}>History</button>
         <button className={secondary} disabled={busy} onClick={()=>void remove(t.id)}>Delete</button></div>
