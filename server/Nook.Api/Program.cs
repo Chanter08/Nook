@@ -30,6 +30,12 @@ builder.Services.AddScoped<RecipeCookingService>();
 builder.Services.AddScoped<MealSuggestionService>();
 builder.Services.AddScoped<WeeklyMealPlanner>();
 builder.Services.AddScoped<WebRecipeCatalog>();
+builder.Services.AddScoped<RecipeSourceDownload>();
+builder.Services.AddScoped<IOnlineRecipeProvider, UniToolsRecipeProvider>();
+builder.Services.AddScoped<IOnlineRecipeProvider, OpenCorpusRecipeProvider>();
+builder.Services.AddScoped<IOnlineRecipeProvider, ForkueRecipeProvider>();
+builder.Services.AddScoped<IOnlineRecipeProvider, PublisherFeedRecipeProvider>();
+builder.Services.AddScoped<RecipeDiscoveryCatalog>();
 builder.Services.AddHttpClient("web-recipes", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);

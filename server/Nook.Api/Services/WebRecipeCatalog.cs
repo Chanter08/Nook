@@ -6,7 +6,8 @@ using Nook.Api.Models;
 namespace Nook.Api.Services;
 
 public sealed record WebRecipe(string ExternalId, string SourceName, string SourceUrl,
-    string License, string LicenseUrl, CreateRecipeRequest Recipe)
+    string License, string LicenseUrl, CreateRecipeRequest Recipe,
+    bool CanImport = true, string? Attribution = null, bool HasIngredientData = true)
 {
     public Recipe ToCandidate() => new()
     {
