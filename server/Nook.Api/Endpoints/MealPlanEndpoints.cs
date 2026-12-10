@@ -34,18 +34,18 @@ public static class MealPlanEndpoints
     private static async Task<IResult> GetSuggestions(DateOnly date, DateOnly today,
         MealSuggestionService service, WebRecipeCatalog catalog, CancellationToken ct, string? mealType = null,
         string mode = "expiry", int maxMissing = 2, bool assumeStaples = true, bool external = false,
-        int offset = 0, bool includeNearMatches = false)
+        int offset = 0, bool includeNearMatches = false, string? q = null)
     {
         if (today == default || date < today || date.DayNumber - today.DayNumber > 90 ||
             Math.Abs(today.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber) > 1 ||
             maxMissing < 0 || maxMissing > 100 || offset < 0 || offset > 10000 ||
-            mode is not ("expiry" or "available" or "quick" or "variety") ||
+            (q?.Length ?? 0) > 200 || mode is not ("expiry" or "available" or "quick" or "variety" or "discover") ||
             (mealType is not null && !AllowedMealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
             return Results.BadRequest(new { message = "Invalid suggestion date or filters." });
         try
         {
             var candidates = external ? await catalog.GetAsync(ct) : null;
-            return Results.Ok(await service.SuggestAsync(date, mealType, mode, maxMissing, today, ct, assumeStaples, candidates, offset, includeNearMatches));
+            return Results.Ok(await service.SuggestAsync(date, mealType, mode, maxMissing, today, ct, assumeStaples, candidates, offset, includeNearMatches, q));
         }
         catch (WebRecipeUnavailableException)
         {
