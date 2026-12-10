@@ -31,6 +31,7 @@ public class NookDbContext : DbContext
 
     public DbSet<MaintenanceTask> MaintenanceTasks => Set<MaintenanceTask>();
     public DbSet<MaintenanceLog> MaintenanceLogs => Set<MaintenanceLog>();
+    public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
     public DbSet<HouseholdExpense> HouseholdExpenses => Set<HouseholdExpense>();
     public DbSet<UtilityReading> UtilityReadings => Set<UtilityReading>();
 
@@ -55,9 +56,19 @@ public class NookDbContext : DbContext
             entity.HasOne<MaintenanceTask>().WithMany().HasForeignKey(x => x.MaintenanceTaskId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<RecurringExpense>(entity =>
+        {
+            entity.ToTable("RecurringExpense");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Description).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Category).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Amount).HasPrecision(12, 2);
+        });
         modelBuilder.Entity<HouseholdExpense>(entity =>
         {
             entity.ToTable("HouseholdExpense");
+            entity.HasOne<RecurringExpense>().WithMany().HasForeignKey(x => x.RecurringExpenseId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasIndex(x => new { x.RecurringExpenseId, x.OccurrenceMonth }).IsUnique().HasFilter("[RecurringExpenseId] IS NOT NULL AND [OccurrenceMonth] IS NOT NULL");
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Description).HasMaxLength(200).IsRequired();
             entity.Property(x => x.Category).HasMaxLength(80).IsRequired();
