@@ -35,6 +35,7 @@ function HomePage() {
 
   const {
     shoppingList,
+    offline: shoppingOffline, pendingCount: shoppingPending, savedAt: shoppingSavedAt,
     loading: shoppingLoading,
     error: shoppingError,
     actionError: shoppingActionError,
@@ -110,6 +111,7 @@ function HomePage() {
       />
 
       <ShoppingPreviewModal
+        offline={shoppingOffline} pendingCount={shoppingPending} savedAt={shoppingSavedAt}
         open={shoppingOpen}
         loading={shoppingLoading}
         error={shoppingError}
