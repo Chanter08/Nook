@@ -96,7 +96,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
     <section className="my-4 rounded-2xl border border-emerald-200 p-4 dark:border-emerald-800">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
         className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
-        <Sparkles size={19} /> Find recipes
+        <Sparkles size={19} /> Discover & suggest recipes
       </button>
       {open && <div className="mt-3 space-y-3">
         <p className="text-sm text-stone-500 dark:text-stone-400">Search by dish or ingredient, or let Nook suggest meals from your pantry for {target}. Stock is not deducted.</p>
