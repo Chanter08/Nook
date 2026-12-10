@@ -14,7 +14,7 @@ public sealed record MealSuggestion(int RecipeId, string Name, string? ImageUrl,
 public sealed class MealSuggestionService(NookDbContext db)
 {
     public async Task<MealSuggestion[]> SuggestAsync(DateOnly date, string? mealType,
-        string mode, int maxMissing, DateOnly today, CancellationToken ct = default, bool assumeStaples = true, IReadOnlyList<WebRecipe>? external = null)
+        string mode, int maxMissing, DateOnly today, CancellationToken ct = default, bool assumeStaples = true, IReadOnlyList<WebRecipe>? external = null, int offset = 0, bool includeNearMatches = false)
     {
         var pantry = await db.PantryItems.AsNoTracking().ToListAsync(ct);
         var recipes = await db.Recipes.AsNoTracking().Where(r => !r.IsArchived)
@@ -46,13 +46,11 @@ public sealed class MealSuggestionService(NookDbContext db)
         if (external is not null)
         {
             var savedNames = recipes.Select(r => RecipeCookingService.NormalizeName(r.Name)).ToHashSet();
-            return external.Where(r => !savedNames.Contains(RecipeCookingService.NormalizeName(r.Recipe.Name)) &&
+            var evaluated = external.Where(r => !savedNames.Contains(RecipeCookingService.NormalizeName(r.Recipe.Name)) &&
                     (string.IsNullOrEmpty(mealType) || r.Recipe.MealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
                 .Select(r => Evaluate(r.ToCandidate(), pantry, new Dictionary<int, decimal>(stock),
-                    date, mode, assumeStaples: assumeStaples) with { WebRecipe = r })
-                .Where(r => r.AvailablePercent > 0 && r.MissingIngredients.Length + r.UnverifiedIngredients.Length <= maxMissing)
-                .OrderByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
-                .ThenBy(r => r.Name).Take(12).ToArray();
+                    date, mode, assumeStaples: assumeStaples) with { WebRecipe = r });
+            return RankOnline(evaluated, maxMissing, includeNearMatches, offset);
         }
 
         return recipes.Where(r => !existing.Contains(r.RecipeId) &&
@@ -61,8 +59,24 @@ public sealed class MealSuggestionService(NookDbContext db)
             .Select(r => Evaluate(r, pantry, new Dictionary<int, decimal>(stock), date, mode, recent.Contains(r.RecipeId), assumeStaples))
             .Where(r => r.AvailablePercent > 0 && r.MissingIngredients.Length + r.UnverifiedIngredients.Length <= maxMissing)
             .OrderByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
-            .ThenBy(r => r.Name).ThenBy(r => r.RecipeId).Take(12).ToArray();
+            .ThenBy(r => r.Name).ThenBy(r => r.RecipeId).Skip(offset).Take(12).ToArray();
     }
+
+    public static MealSuggestion[] RankOnline(IEnumerable<MealSuggestion> evaluated, int maxMissing,
+        bool includeNearMatches, int offset = 0) =>
+        evaluated.Where(r => r.AvailablePercent > 0 && (includeNearMatches || MissingCount(r) <= maxMissing))
+            .GroupBy(r => RecipeCookingService.NormalizeName(r.Name))
+            .Select(g => g.OrderBy(r => MissingCount(r) > maxMissing)
+                .ThenByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
+                .ThenBy(r => r.WebRecipe?.ExternalId, StringComparer.Ordinal).First())
+            .OrderBy(r => MissingCount(r) > maxMissing)
+            .ThenByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
+            .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(r => r.WebRecipe?.ExternalId, StringComparer.Ordinal)
+            .Skip(offset).Take(12).ToArray();
+
+    private static int MissingCount(MealSuggestion suggestion) =>
+        suggestion.MissingIngredients.Length + suggestion.UnverifiedIngredients.Length;
 
     // Mutates only the supplied in-memory balance, never the EF entities.
     public static MealSuggestion Evaluate(Recipe recipe, IReadOnlyList<PantryItem> pantry,

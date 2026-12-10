@@ -44,20 +44,43 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
   const [maxMissing, setMaxMissing] = useState("2");
   const [assumeStaples, setAssumeStaples] = useState(true);
   const [external, setExternal] = useState(false);
+  const [includeNearMatches, setIncludeNearMatches] = useState(true);
+  const [offset, setOffset] = useState(0);
+  const [exhausted, setExhausted] = useState(false);
+  const [searchKey, setSearchKey] = useState("");
   const [results, setResults] = useState<Suggestion[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const today = dateKey(new Date());
   const target = date ? dateKey(date) : today;
 
-  async function find() {
+  const currentKey = JSON.stringify([target, today, mealType, mode, maxMissing, assumeStaples, external, includeNearMatches]);
+  const visibleResults = searchKey === currentKey ? results : null;
+  const hasMore = searchKey === currentKey && !exhausted;
+
+  async function find(append = false) {
+    const nextOffset = append && visibleResults ? offset : 0;
     setLoading(true);
     setError("");
-    setResults(null);
-    const params = new URLSearchParams({ date: target, today, mode, maxMissing, assumeStaples: String(assumeStaples), external: String(external) });
+    if (!append) { setResults(null); setOffset(0); setExhausted(false); }
+    setSearchKey(currentKey);
+    const params = new URLSearchParams({ date: target, today, mode, maxMissing, assumeStaples: String(assumeStaples), external: String(external),
+      offset: String(nextOffset), includeNearMatches: String(external && includeNearMatches && maxMissing !== "0") });
     if (mealType && mealType !== "All") params.set("mealType", mealType);
     try {
-      setResults(await apiRequest<Suggestion[]>("/api/meal-plan/suggestions?" + params));
+      const page = await apiRequest<Suggestion[]>("/api/meal-plan/suggestions?" + params);
+      setResults(previous => {
+        const combined = append ? [...(previous ?? []), ...page] : page;
+        const seen = new Set<string>();
+        return combined.filter(r => {
+          const key = r.webRecipe ? "web:" + r.webRecipe.externalId : "saved:" + r.recipeId;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      });
+      setOffset(nextOffset + page.length);
+      setExhausted(page.length < 12);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't find meal suggestions.");
     } finally { setLoading(false); }
@@ -102,22 +125,33 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
             <span className="block text-xs text-stone-500 dark:text-stone-400">Water, salt, olive oil and black pepper are ignored if not tracked. Tracked stock still counts.</span>
           </span>
         </label>
-        <button type="button" disabled={loading || target < today} onClick={() => void find()}
+        {external && maxMissing !== "0" && maxMissing !== "100" && <label className="flex items-start gap-2 text-sm text-stone-700 dark:text-stone-300">
+          <input type="checkbox" checked={includeNearMatches} disabled={loading}
+            onChange={event => { setIncludeNearMatches(event.target.checked); setResults(null); }}
+            className="mt-1 accent-emerald-700" />
+          <span>Include near matches
+            <span className="block text-xs text-stone-500 dark:text-stone-400">Show recipes using some of your pantry even if they exceed your missing ingredient limit. Strict matches come first; near matches are labelled.</span>
+          </span>
+        </label>}
+        <button type="button" disabled={loading || target < today || (!!visibleResults && !hasMore)} onClick={() => void find(!!visibleResults)}
           className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-          {loading ? "Finding meals…" : "Find recipes"}
+          {loading ? "Finding meals…" : visibleResults ? hasMore ? "Find more recipes" : "All matches shown" : "Find recipes"}
         </button>
         {target < today && <p className="text-sm text-stone-500">Suggestions are available for today and future dates.</p>}
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
         <div aria-live="polite">
-          {results?.length === 0 && <p className="text-sm text-stone-500">No matching recipes. Try allowing more missing ingredients or check pantry quantities and ingredient names.</p>}
+          {visibleResults?.length === 0 && <p className="text-sm text-stone-500">No matching recipes. Try allowing more missing ingredients or check pantry quantities and ingredient names.</p>}
         </div>
-        {results?.map(r => <article key={r.webRecipe?.externalId ?? r.recipeId} className="flex gap-3 rounded-xl border border-stone-200 p-3 dark:border-white/10">
+        {visibleResults && visibleResults.length > 0 && <p className="text-sm text-stone-500" aria-live="polite">{visibleResults.length} unique recipes shown{!hasMore ? " · No more matches with these settings." : ""}</p>}
+        {visibleResults?.map(r => <article key={r.webRecipe?.externalId ?? r.recipeId} className="flex gap-3 rounded-xl border border-stone-200 p-3 dark:border-white/10">
           {r.imageUrl && <img src={assetUrl(r.imageUrl) ?? undefined} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
           <div className="min-w-0 flex-1 space-y-1">
             {r.webRecipe ? <p className="font-semibold">{r.name}</p> :
               <Link to={"/meals/" + r.recipeId} className="font-semibold hover:underline">{r.name}</Link>}
             {r.webRecipe && <p className="text-xs text-stone-500">Online recipe · <a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a> · <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></p>}
             <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>
+            {r.webRecipe && r.missingIngredients.length + r.unverifiedIngredients.length > Number(maxMissing) &&
+              <p className="text-xs text-amber-700 dark:text-amber-300">Near match · {r.missingIngredients.length + r.unverifiedIngredients.length} missing or unverified ingredients</p>}
             {r.expiringIngredients.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">Use before expiry: {r.expiringIngredients.map(i => i.name + " (" + i.expiryDate + ")").join(", ")}</p>}
             {r.missingIngredients.length > 0 && <p className="text-xs">Missing or insufficient: {r.missingIngredients.join(", ")}</p>}
             {!!r.assumedStaples?.length && <p className="text-xs text-stone-500 dark:text-stone-400">Assumed staples: {r.assumedStaples.join(", ")}</p>}
