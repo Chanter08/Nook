@@ -160,4 +160,34 @@ public class MealSuggestionTests
         using var doc = System.Text.Json.JsonDocument.Parse("""{"license":"unknown","recipes":[]}""");
         Assert.Throws<InvalidDataException>(() => WebRecipeCatalog.Parse(doc.RootElement));
     }
+
+    private static MealSuggestion Candidate(string name, int score, int missing, int coverage = 50) =>
+        new(0, name, null, 2, 20, score, coverage,
+            Enumerable.Repeat("Missing", missing).ToArray(), [], [], []);
+
+    [Fact]
+    public void OnlineRankingKeepsStrictMatchesFirstAndLabelsNearMatchesByMissingCount()
+    {
+        var strict = Candidate("Tomato rice", 40, 2);
+        var duplicate = Candidate("Tomato rice", 90, 4);
+        var near = Candidate("Tomato pasta", 80, 3);
+        var noMatch = Candidate("Unrelated recipe", 100, 4, 0);
+        var input = new[] { duplicate, near, strict, noMatch };
+        Assert.Equal(strict, Assert.Single(MealSuggestionService.RankOnline(input, 2, false)));
+        Assert.Equal(new[] { strict, near }, MealSuggestionService.RankOnline(input, 2, true));
+    }
+
+    [Fact]
+    public void OnlineRankingPagesWithoutRepeatingRecipesAndStopsAtEnd()
+    {
+        var input = Enumerable.Range(1, 25).Select(i => Candidate("Recipe " + i, 50, 1)).ToArray();
+        var first = MealSuggestionService.RankOnline(input, 2, false);
+        var second = MealSuggestionService.RankOnline(input, 2, false, 12);
+        var third = MealSuggestionService.RankOnline(input, 2, false, 24);
+        Assert.Equal(12, first.Length);
+        Assert.Equal(12, second.Length);
+        Assert.Single(third);
+        Assert.Equal(25, first.Concat(second).Concat(third).Select(r => r.Name).Distinct().Count());
+        Assert.Empty(MealSuggestionService.RankOnline(input, 2, false, 25));
+    }
 }
