@@ -4,13 +4,24 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { getMaintenance, getExpenses, getReadings, saveMaintenance, saveExpense, saveReading,
   completeMaintenance, getMaintenanceHistory, deleteHouseholdItem, localDate, euro,
   type MaintenanceTask, type MaintenanceLog, type HouseholdExpense, type UtilityReading,
-  type MaintenanceInput, type ExpenseInput, type ReadingInput } from "@/api/household";
+  type MaintenanceInput, type ExpenseInput, type ReadingInput,
+  getRecurringExpenses, saveRecurringExpense, type RecurringExpense, type RecurringInput } from "@/api/household";
 
 const field = "mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 text-sm dark:border-white/15";
 const primary = "rounded-xl bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-40";
 const secondary = "rounded-xl border border-stone-200 px-3 py-2 text-sm dark:border-white/15 disabled:opacity-40";
 const panel = "rounded-2xl border border-stone-200 p-4 dark:border-white/10";
 const categories = ["Groceries", "Electricity & water", "Internet & subscriptions", "Home maintenance", "Pets", "Household", "Other"];
+const expenseColors: Record<string,string> = {
+  "Groceries":"#15803d", "Electricity & water":"#2563eb", "Internet & subscriptions":"#9333ea",
+  "Home maintenance":"#c2410c", "Pets":"#db2777", "Household":"#0d9488", "Other":"#64748b"
+};
+function expenseColor(category: string) {
+  if (Object.hasOwn(expenseColors, category)) return expenseColors[category];
+  const palette = ["#4f46e5","#a16207","#be123c","#0369a1","#7e22ce"];
+  return palette[Array.from(category).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)%palette.length];
+}
+function nextMonthStart() { const d = new Date(); return localDate(new Date(d.getFullYear(), d.getMonth()+1, 1)); }
 const message = (e: unknown) => e instanceof Error ? e.message : "Something went wrong.";
 function Field({label, children}: {label:string;children:ReactNode}) {return <label className="block text-sm font-medium">{label}{children}</label>;}
 function FormActions({busy,onCancel}: {busy:boolean;onCancel:()=>void}) {return <div className="flex gap-2"><button className={primary} disabled={busy} type="submit">{busy?"Saving…":"Save"}</button><button className={secondary} disabled={busy} type="button" onClick={onCancel}>Cancel</button></div>;}
@@ -79,13 +90,16 @@ function Maintenance() {
 
 function Finances() {
   const [expenses,setExpenses] = useState<HouseholdExpense[]>([]);
+  const [recurring,setRecurring] = useState<RecurringExpense[]>([]);
+  const [recurringDraft,setRecurringDraft] = useState<RecurringInput|null>(null);
+  const [recurringEditing,setRecurringEditing] = useState<number|undefined>();
   const [draft,setDraft] = useState<ExpenseInput|null>(null);
   const [editing,setEditing] = useState<number|undefined>();
   const [month,setMonth] = useState(localDate().slice(0,7));
   const [busy,setBusy] = useState(false);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
-  const refresh = useCallback(async()=>{try{setExpenses(await getExpenses());setError("");}catch(e){setError(message(e));}finally{setLoading(false);}},[]);
+  const refresh = useCallback(async()=>{try{const expenses=await getExpenses();setExpenses(expenses);setRecurring(await getRecurringExpenses());setError("");}catch(e){setError(message(e));}finally{setLoading(false);}},[]);
   useEffect(()=>{void refresh();},[refresh]);
   const patch=(x:Partial<ExpenseInput>)=>setDraft(old=>old?{...old,...x}:old);
   const visible=expenses.filter(e=>e.expenseDate.startsWith(month+"-"));
@@ -93,20 +107,40 @@ function Finances() {
   const outstanding=expenses.filter(e=>!e.paidDate).reduce((a,e)=>a+e.amount,0);
   const grouped=Object.entries(visible.reduce<Record<string,number>>((a,e)=>{a[e.category]=(a[e.category]??0)+e.amount;return a;},Object.create(null) as Record<string,number>)).sort((a,b)=>b[1]-a[1]);
   async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!draft||busy)return;setBusy(true);setError("");try{await saveExpense(draft,editing);setDraft(null);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
+  async function submitRecurring(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!recurringDraft||busy)return;setBusy(true);setError("");try{await saveRecurringExpense(recurringDraft,recurringEditing);setRecurringDraft(null);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
+  const patchRecurring=(x:Partial<RecurringInput>)=>setRecurringDraft(old=>old?{...old,...x}:old);
   async function markPaid(e:HouseholdExpense){setBusy(true);try{await saveExpense({...e,paidDate:localDate()},e.id);await refresh();}catch(err){setError(message(err));}finally{setBusy(false);}}
   async function remove(id:number){if(!window.confirm("Delete this expense?"))return;setBusy(true);try{await deleteHouseholdItem("expenses",id);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
   return <section className="space-y-4">
-    <p className="text-sm text-stone-500">Shared EUR expense and bill ledger. No bank connection; enter records manually.</p>
+    <p className="text-sm text-stone-500">Shared EUR expense and bill ledger. Recurring bills are created automatically; no bank connection or payment processing.</p>
     <div className={panel+" space-y-3"}><div className="flex items-center justify-between gap-2"><Field label="Month"><input type="month" className={field} value={month} onChange={e=>setMonth(e.target.value||localDate().slice(0,7))}/></Field><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyExpense());}}>Add expense</button></div>
       {!loading&&<><div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-stone-500">Recorded this month</p><p className="text-2xl font-semibold">{euro(total)}</p></div><div><p className="text-xs text-stone-500">Outstanding (all months)</p><p className="text-2xl font-semibold">{euro(outstanding)}</p></div></div>
-      {grouped.map(([name,value])=><div key={name}><div className="flex justify-between text-sm"><span>{name}</span><span>{euro(value)}</span></div><div className="mt-1 h-2 rounded-full bg-stone-100 dark:bg-white/10"><div className="h-full rounded-full bg-emerald-700" style={{width:100*value/total+"%"}}/></div></div>)}</>}
+      {grouped.map(([name,value])=><div key={name}><div className="flex justify-between text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:expenseColor(name)}}/>{name}</span><span>{euro(value)}</span></div><div className="mt-1 h-2 rounded-full bg-stone-100 dark:bg-white/10"><div className="h-full rounded-full" style={{backgroundColor:expenseColor(name),width:(total>0?100*value/total:0)+"%"}}/></div></div>)}</>}
     </div>
     {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error} <button className="underline" onClick={()=>void refresh()}>Retry</button></p>}
+    <section className={panel+" space-y-3"}>
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Recurring expenses</h2><p className="text-xs text-stone-500">Monthly on the first. Edit the default for future bills.</p></div>
+        <button className={primary} disabled={busy} onClick={()=>{setRecurringEditing(undefined);setRecurringDraft({description:"",category:"Internet & subscriptions",amount:0,nextDate:nextMonthStart(),isActive:true});}}>Add recurring</button></div>
+      {recurringDraft&&<form className="space-y-3 rounded-xl border border-stone-200 p-3 dark:border-white/10" onSubmit={submitRecurring}>
+        <Field label="Description"><input className={field} required maxLength={200} value={recurringDraft.description} onChange={e=>patchRecurring({description:e.target.value})}/></Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Category"><select className={field} value={recurringDraft.category} onChange={e=>patchRecurring({category:e.target.value})}>{[...new Set([...categories,recurringDraft.category])].map(c=><option key={c}>{c}</option>)}</select></Field>
+          <Field label="Default monthly amount (€)"><input className={field} required type="number" min="0" step="0.01" value={recurringDraft.amount} onChange={e=>patchRecurring({amount:Number(e.target.value)})}/></Field>
+          {recurringEditing===undefined&&<Field label="First billing month"><input className={field} type="month" required min={localDate().slice(0,7)} value={recurringDraft.nextDate.slice(0,7)} onChange={e=>patchRecurring({nextDate:e.target.value+"-01"})}/></Field>}
+        </div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={recurringDraft.isActive} onChange={e=>patchRecurring({isActive:e.target.checked})}/>Active schedule</label>
+        <p className="text-xs text-stone-500">Editing the default does not change existing monthly bills. Paused months are skipped when reactivated.</p>
+        <FormActions busy={busy} onCancel={()=>setRecurringDraft(null)}/>
+      </form>}
+      {!loading&&!recurring.length&&<p className="text-sm text-stone-500">No recurring expenses yet.</p>}
+      {recurring.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 dark:border-white/10"><div className="min-w-0 flex-1"><p className="font-medium">{item.description}</p><p className="flex items-center gap-2 text-xs text-stone-500"><span className="h-2 w-2 rounded-full" style={{backgroundColor:expenseColor(item.category)}}/>{item.category} · {item.isActive?"Next "+item.nextDate:"Paused"}</p></div><div className="text-right"><p className="font-semibold">{euro(item.amount)}<span className="text-xs font-normal text-stone-500"> / month</span></p><button className={secondary+" mt-1"} disabled={busy} onClick={()=>{setRecurringEditing(item.id);setRecurringDraft({...item});}}>Edit schedule</button></div></div>)}
+    </section>
     {draft&&<form className={panel+" space-y-3"} onSubmit={submit}>
+      {editing!==undefined&&expenses.some(item=>item.id===editing&&item.recurringExpenseId)&&<p className="rounded-xl bg-stone-100 p-3 text-xs dark:bg-white/10">Editing this month's bill only. A credit or discount here will not change future recurring amounts.</p>}
       <Field label="Description"><input className={field} required maxLength={200} value={draft.description} onChange={e=>patch({description:e.target.value})}/></Field>
       <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Category"><select className={field} value={draft.category} onChange={e=>patch({category:e.target.value})}>{[...new Set([...categories,draft.category])].map(c=><option key={c}>{c}</option>)}</select></Field>
-      <Field label="Amount (€)"><input className={field} required type="number" min="0.01" step="0.01" value={draft.amount||""} onChange={e=>patch({amount:Number(e.target.value)})}/></Field>
+      <Field label="Amount (€)"><input className={field} required type="number" min="0" step="0.01" value={draft.amount} onChange={e=>patch({amount:Number(e.target.value)})}/></Field>
       <Field label="Expense date"><input className={field} required type="date" value={draft.expenseDate} onChange={e=>patch({expenseDate:e.target.value})}/></Field>
       <Field label="Bill due date (optional)"><input className={field} type="date" value={draft.dueDate??""} onChange={e=>patch({dueDate:e.target.value||null})}/></Field>
       <Field label="Paid date (blank = unpaid)"><input className={field} type="date" value={draft.paidDate??""} onChange={e=>patch({paidDate:e.target.value||null})}/></Field></div>
@@ -115,7 +149,7 @@ function Finances() {
     </form>}
     {loading&&<p>Loading expenses…</p>}
     {!loading&&!visible.length&&<p className="text-sm text-stone-500">No expenses recorded this month.</p>}
-    {visible.map(e=><article key={e.id} className={panel+" space-y-2"}><div className="flex justify-between gap-2"><div><h2 className="font-semibold">{e.description}</h2><p className="text-sm text-stone-500">{e.category} · {e.expenseDate}</p></div><strong>{euro(e.amount)}</strong></div>
+    {visible.map(e=><article key={e.id} className={panel+" space-y-2"}><div className="flex justify-between gap-2"><div><h2 className="font-semibold">{e.description}</h2><p className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:expenseColor(e.category)}}/>{e.category} · {e.expenseDate}{e.recurringExpenseId&&<span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-white/10">Recurring</span>}</p></div><strong>{euro(e.amount)}</strong></div>
       <p className={"text-xs "+(!e.paidDate?"text-amber-700 dark:text-amber-300":"text-stone-500")}>{e.paidDate?"Paid "+e.paidDate:e.dueDate?"Unpaid · Due "+e.dueDate:"Unpaid"}</p>{e.notes&&<p className="text-sm">{e.notes}</p>}
       <div className="flex flex-wrap gap-2">{!e.paidDate&&<button className={primary} disabled={busy} onClick={()=>void markPaid(e)}>Mark paid</button>}<button className={secondary} disabled={busy} onClick={()=>{setEditing(e.id);setDraft({...e});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(e.id)}>Delete</button></div></article>)}
   </section>;

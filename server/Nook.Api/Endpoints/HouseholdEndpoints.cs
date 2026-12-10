@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Nook.Api.Data;
 using Nook.Api.Models;
+using Nook.Api.Services;
 
 namespace Nook.Api.Endpoints;
 
@@ -20,8 +21,15 @@ public static class HouseholdEndpoints
                 .OrderByDescending(x => x.CompletedDate).ThenByDescending(x => x.Id).ToListAsync(ct));
         g.MapDelete("/maintenance/{id:int}", DeleteMaintenance);
 
-        g.MapGet("/expenses", async (NookDbContext db, CancellationToken ct) =>
-            await db.HouseholdExpenses.AsNoTracking().OrderByDescending(x => x.ExpenseDate).ThenByDescending(x => x.Id).ToListAsync(ct));
+        g.MapGet("/expenses", async (NookDbContext db, RecurringExpenseService recurring, CancellationToken ct) =>
+        {
+            await recurring.GenerateAsync(ct);
+            return await db.HouseholdExpenses.AsNoTracking().OrderByDescending(x => x.ExpenseDate).ThenByDescending(x => x.Id).ToListAsync(ct);
+        });
+        g.MapGet("/recurring-expenses", async (NookDbContext db, CancellationToken ct) =>
+            await db.RecurringExpenses.AsNoTracking().OrderBy(x => x.Description).ToListAsync(ct));
+        g.MapPost("/recurring-expenses", SaveRecurring);
+        g.MapPut("/recurring-expenses/{id:int}", UpdateRecurring);
         g.MapPost("/expenses", SaveExpense);
         g.MapPut("/expenses/{id:int}", UpdateExpense);
         g.MapDelete("/expenses/{id:int}", DeleteExpense);
@@ -96,9 +104,51 @@ public static class HouseholdEndpoints
         db.MaintenanceTasks.Remove(item); await db.SaveChangesAsync(ct); return Results.NoContent();
     }
 
+    public sealed record RecurringInput(string Description, string Category, decimal Amount, DateOnly NextDate, bool IsActive);
+
+    private static bool Valid(RecurringInput x) =>
+        Text(x.Description, 200) && Text(x.Category, 80) && x.Amount >= 0 &&
+        x.Amount <= 9999999999.99m && decimal.Round(x.Amount, 2) == x.Amount &&
+        ValidDate(x.NextDate) && x.NextDate.Day == 1;
+
+    private static async Task<IResult> SaveRecurring(RecurringInput x, NookDbContext db, CancellationToken ct)
+    {
+        if (!Valid(x) || x.NextDate < RecurringExpenseService.MonthStart(RecurringExpenseService.Today))
+            return Invalid("Enter a valid monthly schedule starting this month or later.");
+        var schedule = new RecurringExpense { Description = x.Description.Trim(), Category = x.Category.Trim(),
+            Amount = x.Amount, NextDate = x.NextDate, IsActive = x.IsActive };
+        db.RecurringExpenses.Add(schedule);
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(schedule);
+    }
+
+    private static async Task<IResult> UpdateRecurring(int id, RecurringInput x, NookDbContext db,
+        RecurringExpenseService recurring, CancellationToken ct)
+    {
+        if (!Valid(x)) return Invalid("Enter a valid recurring expense.");
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        // Materialise already-due months using the old terms before editing future defaults.
+        await recurring.GenerateInsideTransactionAsync(ct);
+        var schedule = await db.RecurringExpenses.FindAsync([id], ct);
+        if (schedule is null) return Results.NotFound();
+        schedule.Description = x.Description.Trim();
+        schedule.Category = x.Category.Trim();
+        schedule.Amount = x.Amount;
+        if (!schedule.IsActive && x.IsActive)
+        {
+            var thisMonth = RecurringExpenseService.MonthStart(RecurringExpenseService.Today);
+            var first = RecurringExpenseService.Today.Day == 1 ? thisMonth : thisMonth.AddMonths(1);
+            if (schedule.NextDate < first) schedule.NextDate = first;
+        }
+        schedule.IsActive = x.IsActive;
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Results.Ok(schedule);
+    }
+
     private static bool Valid(ExpenseInput x) =>
         Text(x.Description, 200) && Text(x.Category, 80) && Optional(x.Notes, 1000) &&
-        x.Amount > 0 && x.Amount <= 9999999999.99m && decimal.Round(x.Amount, 2) == x.Amount &&
+        x.Amount >= 0 && x.Amount <= 9999999999.99m && decimal.Round(x.Amount, 2) == x.Amount &&
         ValidDate(x.ExpenseDate) && ValidDate(x.DueDate) && ValidDate(x.PaidDate);
     private static void Apply(HouseholdExpense target, ExpenseInput x)
     {

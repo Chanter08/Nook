@@ -39,8 +39,8 @@ jobs:
 
       - name: Build backend
         run: dotnet build ./server/Nook.Api/Nook.Api.csproj --configuration Release --no-restore
-      - name: Test meal suggestions
-        run: dotnet test ./server/Nook.Api.Tests/Nook.Api.Tests.csproj -c Release --filter FullyQualifiedName~MealSuggestionTests
+      - name: Test meal suggestions and recurring expenses
+        run: dotnet test ./server/Nook.Api.Tests/Nook.Api.Tests.csproj -c Release --filter 'FullyQualifiedName~MealSuggestionTests|FullyQualifiedName~RecurringExpenseTests'
       - name: Verify EF Core migration snapshot
         run: dotnet run --project ./server/Nook.Api/Nook.Api.csproj -c Release --no-build -- --verify-migrations
         env:

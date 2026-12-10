@@ -51,6 +51,19 @@ namespace Nook.Api.Data.Migrations
                     b.ToTable("MaintenanceLog", (string)null);
                 });
 
+            modelBuilder.Entity("Nook.Api.Models.RecurringExpense", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Description").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Category").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
+                    b.Property<decimal>("Amount").HasPrecision(12, 2).HasColumnType("decimal(12,2)");
+                    b.Property<DateOnly>("NextDate").HasColumnType("date");
+                    b.Property<bool>("IsActive").HasColumnType("bit");
+                    b.HasKey("Id");
+                    b.ToTable("RecurringExpense", (string)null);
+                });
+
             modelBuilder.Entity("Nook.Api.Models.HouseholdExpense", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
@@ -63,6 +76,9 @@ namespace Nook.Api.Data.Migrations
                     b.Property<DateOnly?>("PaidDate").HasColumnType("date");
                     b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
                     b.HasKey("Id");
+                    b.Property<int?>("RecurringExpenseId").HasColumnType("int");
+                    b.Property<DateOnly?>("OccurrenceMonth").HasColumnType("date");
+                    b.HasIndex("RecurringExpenseId", "OccurrenceMonth").IsUnique().HasFilter("[RecurringExpenseId] IS NOT NULL AND [OccurrenceMonth] IS NOT NULL");
                     b.ToTable("HouseholdExpense", (string)null);
                 });
 
@@ -799,6 +815,11 @@ namespace Nook.Api.Data.Migrations
             modelBuilder.Entity("Nook.Api.Models.MaintenanceLog", b =>
                 {
                     b.HasOne("Nook.Api.Models.MaintenanceTask", null).WithMany().HasForeignKey("MaintenanceTaskId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.HouseholdExpense", b =>
+                {
+                    b.HasOne("Nook.Api.Models.RecurringExpense", null).WithMany().HasForeignKey("RecurringExpenseId").OnDelete(DeleteBehavior.NoAction);
                 });
 
 #pragma warning restore 612, 618

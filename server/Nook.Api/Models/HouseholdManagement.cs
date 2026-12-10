@@ -24,6 +24,8 @@ public sealed class MaintenanceLog
 
 public sealed class HouseholdExpense
 {
+    public int? RecurringExpenseId { get; set; }
+    public DateOnly? OccurrenceMonth { get; set; }
     public int Id { get; set; }
     public string Description { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
@@ -42,4 +44,14 @@ public sealed class UtilityReading
     public decimal Reading { get; set; }
     public DateOnly ReadingDate { get; set; }
     public string? Notes { get; set; }
+}
+
+public sealed class RecurringExpense
+{
+    public int Id { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public DateOnly NextDate { get; set; }
+    public bool IsActive { get; set; }
 }
