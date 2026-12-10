@@ -7,6 +7,7 @@ export interface MaintenanceTask {
 }
 export interface MaintenanceLog { id: number; maintenanceTaskId: number; completedDate: string; notes: string | null }
 export interface HouseholdExpense {
+  recurringExpenseId?: number | null; occurrenceMonth?: string | null;
   id: number; description: string; category: string; amount: number; expenseDate: string;
   dueDate: string | null; paidDate: string | null; notes: string | null;
 }
@@ -15,7 +16,9 @@ export interface UtilityReading {
   readingDate: string; notes: string | null;
 }
 export type MaintenanceInput = Omit<MaintenanceTask, "id" | "lastCompletedDate">;
-export type ExpenseInput = Omit<HouseholdExpense, "id">;
+export type ExpenseInput = Omit<HouseholdExpense, "id" | "recurringExpenseId" | "occurrenceMonth">;
+export interface RecurringExpense { id: number; description: string; category: string; amount: number; nextDate: string; isActive: boolean }
+export type RecurringInput = Omit<RecurringExpense, "id">;
 export type ReadingInput = Omit<UtilityReading, "id">;
 export function localDate(d = new Date()) {
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
@@ -37,3 +40,6 @@ export const completeMaintenance = (id: number, completedDate: string, notes: st
 export const getMaintenanceHistory = (id: number) => apiRequest<MaintenanceLog[]>(base+"/maintenance/"+id+"/history");
 export const deleteHouseholdItem = (type: "maintenance" | "expenses" | "readings", id: number) =>
   apiRequest<void>(base+"/"+type+"/"+id,{method:"DELETE"});
+
+export const getRecurringExpenses = () => apiRequest<RecurringExpense[]>(base+"/recurring-expenses");
+export const saveRecurringExpense = (value: RecurringInput, id?: number) => save<RecurringExpense>("/recurring-expenses",value,id);
