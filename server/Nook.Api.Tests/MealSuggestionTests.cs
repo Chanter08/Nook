@@ -190,4 +190,22 @@ public class MealSuggestionTests
         Assert.Equal(25, first.Concat(second).Concat(third).Select(r => r.Name).Distinct().Count());
         Assert.Empty(MealSuggestionService.RankOnline(input, 2, false, 25));
     }
+
+    [Fact]
+    public void DiscoverySearchMatchesNameAndIngredientTerms()
+    {
+        var recipe = Recipe(100);
+        Assert.True(MealSuggestionService.MatchesQuery(recipe, "TOMATO recipe"));
+        Assert.True(MealSuggestionService.MatchesQuery(recipe, "tomatoes"));
+        Assert.False(MealSuggestionService.MatchesQuery(recipe, "chicken"));
+        Assert.True(MealSuggestionService.MatchesQuery(recipe, null));
+    }
+
+    [Fact]
+    public void DiscoveryIncludesRecipesWithoutPantryMatches()
+    {
+        var zero = Candidate("Curry", 10, 4, 0);
+        Assert.Empty(MealSuggestionService.RankOnline(new[] { zero }, 2, false));
+        Assert.Equal(zero, Assert.Single(MealSuggestionService.RankOnline(new[] { zero }, 2, false, browse: true)));
+    }
 }
