@@ -8,6 +8,7 @@ import RecipePage from "@/pages/Recipe";
 import ShoppingPage from "./pages/Shopping";
 import AddRecipePage from "@/pages/AddRecipe";
 import UsPage from "@/pages/Us";
+import HouseholdPage from "@/pages/Household";
 import DiscoverPage from "@/pages/Discover";
 import DiscoverRecipePage from "@/pages/DiscoverRecipe";
 import PantryPage from "@/pages/Pantry";
@@ -31,6 +32,9 @@ function App() {
           <Route path="/discover/:externalId" element={<DiscoverRecipePage />} />
           <Route path="/meals/new" element={<AddRecipePage />} />
           <Route path="/us" element={<UsPage />} />
+          <Route path="/maintenance" element={<HouseholdPage section="maintenance" />} />
+          <Route path="/finances" element={<HouseholdPage section="finances" />} />
+          <Route path="/utilities" element={<HouseholdPage section="utilities" />} />
         </Routes>
         <BottomNavigation />
       </div>

@@ -1,4 +1,5 @@
 import { CheckSquare, ShoppingBasket } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { ShoppingListResponse } from "@/types/shopping";
 
 interface HomeQuickActionsProps {
@@ -25,11 +26,11 @@ function HomeQuickActions({ shoppingList, shoppingLoading, onShoppingOpen }: Hom
           </p>
         </button>
 
-        <button type="button" className="flex flex-col rounded-3xl bg-stone-100 p-5 text-left text-stone-900 transition hover:bg-stone-200 dark:bg-white/[0.055] dark:text-stone-100 dark:ring-1 dark:ring-white/[0.06] dark:hover:bg-white/[0.08]">
+        <Link to="/us" className="flex flex-col rounded-3xl bg-stone-100 p-5 text-left text-stone-900 transition hover:bg-stone-200 dark:bg-white/[0.055] dark:text-stone-100 dark:ring-1 dark:ring-white/[0.06] dark:hover:bg-white/[0.08]">
           <CheckSquare size={24} className="mb-auto text-stone-700 dark:text-emerald-400" />
           <p className="mt-8 font-medium">Chores</p>
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">All caught up</p>
-        </button>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">View chores</p>
+        </Link>
       </div>
     </section>
   );

@@ -33,17 +33,22 @@ function dateKey(date: Date) {
     String(date.getDate()).padStart(2, "0")].join("-");
 }
 
-export default function MealSuggestions({ date, mealType, onSelect, selectedIds = [] }: {
+export default function MealSuggestions({ date, mealType, onSelect, selectedIds = [], initiallyOpen = false, initialQuery = "", initialExternal = false, initialMode = "expiry" }: {
   date?: Date;
   mealType?: string;
   onSelect?: (id: number) => void;
   selectedIds?: number[];
+  initiallyOpen?: boolean;
+  initialQuery?: string;
+  initialExternal?: boolean;
+  initialMode?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState("expiry");
+  const [open, setOpen] = useState(initiallyOpen);
+  const [mode, setMode] = useState(initialMode);
+  const [query, setQuery] = useState(initialQuery);
   const [maxMissing, setMaxMissing] = useState("2");
   const [assumeStaples, setAssumeStaples] = useState(true);
-  const [external, setExternal] = useState(false);
+  const [external, setExternal] = useState(initialExternal);
   const [includeNearMatches, setIncludeNearMatches] = useState(true);
   const [offset, setOffset] = useState(0);
   const [exhausted, setExhausted] = useState(false);
@@ -54,7 +59,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
   const today = dateKey(new Date());
   const target = date ? dateKey(date) : today;
 
-  const currentKey = JSON.stringify([target, today, mealType, mode, maxMissing, assumeStaples, external, includeNearMatches]);
+  const currentKey = JSON.stringify([target, today, mealType, mode, query.trim(), maxMissing, assumeStaples, external, includeNearMatches]);
   const visibleResults = searchKey === currentKey ? results : null;
   const hasMore = searchKey === currentKey && !exhausted;
 
@@ -66,6 +71,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
     setSearchKey(currentKey);
     const params = new URLSearchParams({ date: target, today, mode, maxMissing, assumeStaples: String(assumeStaples), external: String(external),
       offset: String(nextOffset), includeNearMatches: String(external && includeNearMatches && maxMissing !== "0") });
+    if (query.trim()) params.set("q", query.trim());
     if (mealType && mealType !== "All") params.set("mealType", mealType);
     try {
       const page = await apiRequest<Suggestion[]>("/api/meal-plan/suggestions?" + params);
@@ -90,10 +96,10 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
     <section className="my-4 rounded-2xl border border-emerald-200 p-4 dark:border-emerald-800">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
         className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
-        <Sparkles size={19} /> Suggest a meal
+        <Sparkles size={19} /> Discover & suggest recipes
       </button>
       {open && <div className="mt-3 space-y-3">
-        <p className="text-sm text-stone-500 dark:text-stone-400">Find recipes using your pantry for {target}. Existing planned meals are estimated at their saved serving sizes. Stock is not deducted.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Search by dish or ingredient, or let Nook suggest meals from your pantry for {target}. Stock is not deducted.</p>
         <div className="flex flex-wrap gap-2">
           {[false, true].map(online => <button key={String(online)} type="button" disabled={loading}
             aria-pressed={external === online} onClick={() => { setExternal(online); setResults(null); setError(""); }}
@@ -102,20 +108,24 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
           </button>)}
         </div>
         {external && <p className="text-xs text-stone-500">Searches the public UniTools recipe catalogue. Your pantry stays on your server. Review and save only recipes you want.</p>}
+        <label className="block text-sm">Dish or ingredient (optional)
+          <input type="search" maxLength={200} disabled={loading} value={query} onChange={e => setQuery(e.target.value)}
+            placeholder="Chicken, pasta, curry…" className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10" />
+        </label>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-sm">Prioritise
             <select disabled={loading} value={mode} onChange={e => { setMode(e.target.value); setResults(null); }}
               className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
-              <option value="expiry">Use before expiry</option><option value="available">Cook with what I have</option>
+              <option value="discover">Search without pantry restrictions</option><option value="expiry">Use before expiry</option><option value="available">Cook with what I have</option>
               <option value="quick">Something quick</option><option value="variety">Something different</option>
             </select>
           </label>
-          <label className="text-sm">Maximum missing / unverified
+          {mode !== "discover" && <label className="text-sm">Maximum missing / unverified
             <select disabled={loading} value={maxMissing} onChange={e => { setMaxMissing(e.target.value); setResults(null); }}
               className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
               <option value="0">None</option><option value="2">2</option><option value="5">5</option><option value="100">Any</option>
             </select>
-          </label>
+          </label>}
         </div>
         <label className="flex items-start gap-2 text-sm text-stone-700 dark:text-stone-300">
           <input type="checkbox" checked={assumeStaples} disabled={loading}
@@ -125,7 +135,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
             <span className="block text-xs text-stone-500 dark:text-stone-400">Water, salt, olive oil and black pepper are ignored if not tracked. Tracked stock still counts.</span>
           </span>
         </label>
-        {external && maxMissing !== "0" && maxMissing !== "100" && <label className="flex items-start gap-2 text-sm text-stone-700 dark:text-stone-300">
+        {mode !== "discover" && external && maxMissing !== "0" && maxMissing !== "100" && <label className="flex items-start gap-2 text-sm text-stone-700 dark:text-stone-300">
           <input type="checkbox" checked={includeNearMatches} disabled={loading}
             onChange={event => { setIncludeNearMatches(event.target.checked); setResults(null); }}
             className="mt-1 accent-emerald-700" />
@@ -140,7 +150,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
         {target < today && <p className="text-sm text-stone-500">Suggestions are available for today and future dates.</p>}
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
         <div aria-live="polite">
-          {visibleResults?.length === 0 && <p className="text-sm text-stone-500">No matching recipes. Try allowing more missing ingredients or check pantry quantities and ingredient names.</p>}
+          {visibleResults?.length === 0 && <p className="text-sm text-stone-500">No matching recipes. Try a different search, source or pantry filter.</p>}
         </div>
         {visibleResults && visibleResults.length > 0 && <p className="text-sm text-stone-500" aria-live="polite">{visibleResults.length} unique recipes shown{!hasMore ? " · No more matches with these settings." : ""}</p>}
         {visibleResults?.map(r => <article key={r.webRecipe?.externalId ?? r.recipeId} className="flex gap-3 rounded-xl border border-stone-200 p-3 dark:border-white/10">
@@ -150,7 +160,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
               <Link to={"/meals/" + r.recipeId} className="font-semibold hover:underline">{r.name}</Link>}
             {r.webRecipe && <p className="text-xs text-stone-500">Online recipe · <a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a> · <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></p>}
             <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>
-            {r.webRecipe && r.missingIngredients.length + r.unverifiedIngredients.length > Number(maxMissing) &&
+            {mode !== "discover" && r.webRecipe && r.missingIngredients.length + r.unverifiedIngredients.length > Number(maxMissing) &&
               <p className="text-xs text-amber-700 dark:text-amber-300">Near match · {r.missingIngredients.length + r.unverifiedIngredients.length} missing or unverified ingredients</p>}
             {r.expiringIngredients.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">Use before expiry: {r.expiringIngredients.map(i => i.name + " (" + i.expiryDate + ")").join(", ")}</p>}
             {r.missingIngredients.length > 0 && <p className="text-xs">Missing or insufficient: {r.missingIngredients.join(", ")}</p>}

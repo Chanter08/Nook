@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { CheckCircle2, Plus, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationSettings from "@/components/NotificationSettings";
@@ -26,6 +27,7 @@ function UsPage() {
         <ThemeToggle />
       </header>
 
+      <nav className="mt-6 grid grid-cols-3 gap-2">{[["/maintenance","Maintenance"],["/finances","Finances"],["/utilities","Utilities"]].map(([to,label])=><Link to={to} key={to} className="rounded-2xl bg-stone-100 p-4 text-center text-sm font-medium dark:bg-white/10">{label}</Link>)}</nav>
       <section className="mt-8">
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>

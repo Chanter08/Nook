@@ -1,3 +1,41 @@
+// The production build injects the exact hashed assets for this app shell.
+const shell = self.__NOOK_SHELL;
+const cacheName = shell ? "nook-shell-" + shell.version : null;
+self.addEventListener("install", event => {
+ if (!shell) return;
+ event.waitUntil((async () => {
+   const cache = await caches.open(cacheName);
+   await cache.addAll(shell.assets.map(url => new Request(url, { cache: "reload" })));
+   await self.skipWaiting();
+ })());
+});
+self.addEventListener("activate", event => {
+ if (!shell) return;
+ event.waitUntil((async () => {
+   for (const key of await caches.keys()) {
+     if (key.startsWith("nook-shell-") && key !== cacheName) await caches.delete(key);
+   }
+   await self.clients.claim();
+ })());
+});
+self.addEventListener("fetch", event => {
+ if (!shell || event.request.method !== "GET") return;
+ const url = new URL(event.request.url);
+ if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") ||
+     url.pathname === "/api" || url.pathname.startsWith("/images/") || url.pathname === "/health") return;
+ if (event.request.mode === "navigate") {
+   event.respondWith((async () => {
+     const cache = await caches.open(cacheName);
+     return await cache.match("/index.html") || fetch(event.request);
+   })());
+ } else if (shell.assets.includes(url.pathname) && !url.search) {
+   event.respondWith((async () => {
+     const cache = await caches.open(cacheName);
+     return await cache.match(event.request) || fetch(event.request);
+   })());
+ }
+});
+
 self.addEventListener("push", event => {
  if (!event.data) return;
  let msg; try { msg = event.data.json(); } catch { return; }

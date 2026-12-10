@@ -14,7 +14,7 @@ public sealed record MealSuggestion(int RecipeId, string Name, string? ImageUrl,
 public sealed class MealSuggestionService(NookDbContext db)
 {
     public async Task<MealSuggestion[]> SuggestAsync(DateOnly date, string? mealType,
-        string mode, int maxMissing, DateOnly today, CancellationToken ct = default, bool assumeStaples = true, IReadOnlyList<WebRecipe>? external = null, int offset = 0, bool includeNearMatches = false)
+        string mode, int maxMissing, DateOnly today, CancellationToken ct = default, bool assumeStaples = true, IReadOnlyList<WebRecipe>? external = null, int offset = 0, bool includeNearMatches = false, string? query = null)
     {
         var pantry = await db.PantryItems.AsNoTracking().ToListAsync(ct);
         var recipes = await db.Recipes.AsNoTracking().Where(r => !r.IsArchived)
@@ -43,37 +43,57 @@ public sealed class MealSuggestionService(NookDbContext db)
             .Where(p => p.PlanDate == date && p.MealType == mealType)
             .Select(p => p.RecipeId).ToListAsync(ct);
 
+        var browse = mode == "discover";
         if (external is not null)
         {
             var savedNames = recipes.Select(r => RecipeCookingService.NormalizeName(r.Name)).ToHashSet();
             var evaluated = external.Where(r => !savedNames.Contains(RecipeCookingService.NormalizeName(r.Recipe.Name)) &&
                     (string.IsNullOrEmpty(mealType) || r.Recipe.MealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
-                .Select(r => Evaluate(r.ToCandidate(), pantry, new Dictionary<int, decimal>(stock),
-                    date, mode, assumeStaples: assumeStaples) with { WebRecipe = r });
-            return RankOnline(evaluated, maxMissing, includeNearMatches, offset);
+                .Select(r => (Web: r, Candidate: r.ToCandidate()))
+                .Where(r => MatchesQuery(r.Candidate, query))
+                .Select(r => {
+                    var match = Evaluate(r.Candidate, pantry, new Dictionary<int, decimal>(stock),
+                        date, mode, assumeStaples: assumeStaples) with { WebRecipe = r.Web };
+                    return browse ? match with { Score = SearchScore(r.Candidate, query) } : match;
+                });
+            return RankOnline(evaluated, maxMissing, includeNearMatches, offset, browse);
         }
 
-        return recipes.Where(r => !existing.Contains(r.RecipeId) &&
+        return recipes.Where(r => (browse || !existing.Contains(r.RecipeId)) &&
                 (string.IsNullOrEmpty(mealType) ||
                  r.RecipeRecipeTypes.Any(t => t.RecipeType.Name.Equals(mealType, StringComparison.OrdinalIgnoreCase))))
-            .Select(r => Evaluate(r, pantry, new Dictionary<int, decimal>(stock), date, mode, recent.Contains(r.RecipeId), assumeStaples))
-            .Where(r => r.AvailablePercent > 0 && r.MissingIngredients.Length + r.UnverifiedIngredients.Length <= maxMissing)
+            .Where(r => MatchesQuery(r, query))
+            .Select(r => {
+                var match = Evaluate(r, pantry, new Dictionary<int, decimal>(stock), date, mode, recent.Contains(r.RecipeId), assumeStaples);
+                return browse ? match with { Score = SearchScore(r, query) } : match;
+            })
+            .Where(r => browse || (r.AvailablePercent > 0 && MissingCount(r) <= maxMissing))
             .OrderByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
             .ThenBy(r => r.Name).ThenBy(r => r.RecipeId).Skip(offset).Take(12).ToArray();
     }
 
     public static MealSuggestion[] RankOnline(IEnumerable<MealSuggestion> evaluated, int maxMissing,
-        bool includeNearMatches, int offset = 0) =>
-        evaluated.Where(r => r.AvailablePercent > 0 && (includeNearMatches || MissingCount(r) <= maxMissing))
+        bool includeNearMatches, int offset = 0, bool browse = false) =>
+        evaluated.Where(r => browse || (r.AvailablePercent > 0 && (includeNearMatches || MissingCount(r) <= maxMissing)))
             .GroupBy(r => RecipeCookingService.NormalizeName(r.Name))
-            .Select(g => g.OrderBy(r => MissingCount(r) > maxMissing)
+            .Select(g => g.OrderBy(r => !browse && MissingCount(r) > maxMissing)
                 .ThenByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
                 .ThenBy(r => r.WebRecipe?.ExternalId, StringComparer.Ordinal).First())
-            .OrderBy(r => MissingCount(r) > maxMissing)
+            .OrderBy(r => !browse && MissingCount(r) > maxMissing)
             .ThenByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(r => r.WebRecipe?.ExternalId, StringComparer.Ordinal)
             .Skip(offset).Take(12).ToArray();
+
+    private static string[] SearchTerms(string? query) =>
+        (query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    public static bool MatchesQuery(Recipe recipe, string? query) =>
+        SearchTerms(query).All(term => recipe.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            recipe.RecipeIngredients.Any(i => i.Ingredient.Name.Contains(term, StringComparison.OrdinalIgnoreCase)));
+
+    private static int SearchScore(Recipe recipe, string? query) =>
+        SearchTerms(query).Count(term => recipe.Name.Contains(term, StringComparison.OrdinalIgnoreCase)) * 10;
 
     private static int MissingCount(MealSuggestion suggestion) =>
         suggestion.MissingIngredients.Length + suggestion.UnverifiedIngredients.Length;

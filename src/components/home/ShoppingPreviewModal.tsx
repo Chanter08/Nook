@@ -6,6 +6,9 @@ import type { ShoppingListResponse } from "@/types/shopping";
 
 interface ShoppingPreviewModalProps {
   open: boolean;
+  offline: boolean;
+  pendingCount: number;
+  savedAt: string | null;
   loading: boolean;
   error: boolean;
   actionError: string | null;
@@ -18,6 +21,7 @@ interface ShoppingPreviewModalProps {
 
 function ShoppingPreviewModal({
   open,
+  offline, pendingCount, savedAt,
   loading,
   error,
   actionError,
@@ -66,6 +70,11 @@ function ShoppingPreviewModal({
         </div>
 
         <div className="max-h-[55dvh] overflow-y-auto px-5 py-3">
+          {shoppingList && (offline || pendingCount > 0) && <div role="status" className="my-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+            {offline ? "Offline · saved list" : "Syncing"} · {pendingCount} pending changes
+            {savedAt && <p>Last synced: {new Date(savedAt).toLocaleString()}</p>}
+            <button type="button" className="mt-1 underline" onClick={onRetry}>Sync now</button>
+          </div>}
           {loading && <div className="py-8 text-center text-sm text-stone-500 dark:text-stone-400">Loading shopping list...</div>}
 
           {!loading && error && (

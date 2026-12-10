@@ -15,11 +15,12 @@ interface Selection {
 interface Props {
   recipeId: number;
   mealPlanEntryId?: number | null;
+  initialServings?: number;
   onClose: () => void;
   onCooked: () => void;
 }
 
-function CookRecipeModal({ recipeId, mealPlanEntryId = null, onClose, onCooked }: Props) {
+function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, onClose, onCooked }: Props) {
   const [preview, setPreview] = useState<CookingPreview | null>(null);
   const [selections, setSelections] = useState<Selection[]>([]);
   const [servings, setServings] = useState("");
@@ -29,7 +30,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, onClose, onCooked }
 
   useEffect(() => {
     let active = true;
-    getCookingPreview(recipeId)
+    getCookingPreview(recipeId, initialServings)
       .then((result) => {
         if (!active) return;
         applyPreview(result);
@@ -39,7 +40,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, onClose, onCooked }
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [recipeId]);
+  }, [recipeId, initialServings]);
 
   function applyPreview(result: CookingPreview) {
     setPreview(result);

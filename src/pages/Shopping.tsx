@@ -55,6 +55,7 @@ function ShoppingPage() {
 
   const {
     shoppingList,
+    offline, savedAt, pendingCount,
     loading,
     error,
     actionError,
@@ -111,6 +112,7 @@ function ShoppingPage() {
 
             <button
               type="button"
+              disabled={offline || pendingCount > 0}
               onClick={() => setAddItemOpen(true)}
               className="flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-4 text-sm font-medium text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
             >
@@ -121,6 +123,14 @@ function ShoppingPage() {
         </div>
       </header>
 
+      {shoppingList && (offline || pendingCount > 0) && (
+        <div role="status" className="mb-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+          <p className="font-semibold">{offline ? "Offline shopping — saved on this device" : "Synchronising shopping changes"}</p>
+          <p>{savedAt ? "Last synced: " + new Date(savedAt).toLocaleString() : "No sync timestamp"} · {pendingCount} pending changes</p>
+          <p>You can tick and undo items. Adding or clearing items requires the server.</p>
+          <button type="button" className="mt-2 font-semibold underline" onClick={() => void refresh()}>Sync now</button>
+        </div>
+      )}
       {actionError && (
         <div className="mb-5 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">
           {actionError}
@@ -227,7 +237,7 @@ function ShoppingPage() {
 
                 <button
                   type="button"
-                  disabled={clearingCompleted}
+                  disabled={clearingCompleted || offline || pendingCount > 0}
                   onClick={() => void clearCompleted()}
                   className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-400/10"
                 >

@@ -12,3 +12,8 @@ createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+// Offline shell is installed independently of notification permission.
+if (import.meta.env.PROD && "serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) {
+  void navigator.serviceWorker.register("/push-sw.js", { scope: "/" })
+    .catch(error => console.warn("Nook offline shell could not be installed", error));
+}

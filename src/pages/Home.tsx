@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { UserRound } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import HomeAttention from "@/components/home/HomeAttention";
 import HomeQuickActions from "@/components/home/HomeQuickActions";
 import NextMealCard from "@/components/home/NextMealCard";
 import ShoppingPreviewModal from "@/components/home/ShoppingPreviewModal";
@@ -35,6 +36,7 @@ function HomePage() {
 
   const {
     shoppingList,
+    offline: shoppingOffline, pendingCount: shoppingPending, savedAt: shoppingSavedAt,
     loading: shoppingLoading,
     error: shoppingError,
     actionError: shoppingActionError,
@@ -90,6 +92,8 @@ function HomePage() {
         />
       </div>
 
+      <HomeAttention />
+
       <WeeklyMealPlan
         startDate={planStart}
         meals={meals}
@@ -110,6 +114,7 @@ function HomePage() {
       />
 
       <ShoppingPreviewModal
+        offline={shoppingOffline} pendingCount={shoppingPending} savedAt={shoppingSavedAt}
         open={shoppingOpen}
         loading={shoppingLoading}
         error={shoppingError}

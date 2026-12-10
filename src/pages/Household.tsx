@@ -1,0 +1,168 @@
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import ThemeToggle from "@/components/ThemeToggle";
+import { getMaintenance, getExpenses, getReadings, saveMaintenance, saveExpense, saveReading,
+  completeMaintenance, getMaintenanceHistory, deleteHouseholdItem, localDate, euro,
+  type MaintenanceTask, type MaintenanceLog, type HouseholdExpense, type UtilityReading,
+  type MaintenanceInput, type ExpenseInput, type ReadingInput } from "@/api/household";
+
+const field = "mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 text-sm dark:border-white/15";
+const primary = "rounded-xl bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-40";
+const secondary = "rounded-xl border border-stone-200 px-3 py-2 text-sm dark:border-white/15 disabled:opacity-40";
+const panel = "rounded-2xl border border-stone-200 p-4 dark:border-white/10";
+const categories = ["Groceries", "Electricity & water", "Internet & subscriptions", "Home maintenance", "Pets", "Household", "Other"];
+const message = (e: unknown) => e instanceof Error ? e.message : "Something went wrong.";
+function Field({label, children}: {label:string;children:ReactNode}) {return <label className="block text-sm font-medium">{label}{children}</label>;}
+function FormActions({busy,onCancel}: {busy:boolean;onCancel:()=>void}) {return <div className="flex gap-2"><button className={primary} disabled={busy} type="submit">{busy?"Saving…":"Save"}</button><button className={secondary} disabled={busy} type="button" onClick={onCancel}>Cancel</button></div>;}
+const emptyTask = (): MaintenanceInput => ({title:"",asset:"",modelNumber:null,warrantyUntil:null,manualUrl:null,notes:null,dueDate:localDate(),intervalDays:null});
+const emptyExpense = (): ExpenseInput => ({description:"",category:"Groceries",amount:0,expenseDate:localDate(),dueDate:null,paidDate:localDate(),notes:null});
+const emptyReading = (): ReadingInput => ({utilityType:"Electricity",meterName:"Main",reading:0,readingDate:localDate(),notes:null});
+
+function Maintenance() {
+  const [tasks,setTasks] = useState<MaintenanceTask[]>([]);
+  const [draft,setDraft] = useState<MaintenanceInput|null>(null);
+  const [editing,setEditing] = useState<number|undefined>();
+  const [busy,setBusy] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
+  const [history,setHistory] = useState<{id:number;rows:MaintenanceLog[]}|null>(null);
+  const [completion,setCompletion] = useState<{id:number;date:string;notes:string}|null>(null);
+  const refresh = useCallback(async () => {
+    try { setTasks(await getMaintenance()); setError(""); }
+    catch(e){setError(message(e));} finally{setLoading(false);}
+  },[]);
+  useEffect(()=>{void refresh();},[refresh]);
+  const patch = (x:Partial<MaintenanceInput>) => setDraft(old=>old?{...old,...x}:old);
+  async function submit(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (!draft || busy) return; setBusy(true);setError("");
+    try {await saveMaintenance(draft,editing);setDraft(null);await refresh();}
+    catch(e){setError(message(e));}finally{setBusy(false);}
+  }
+  async function finish(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault();if(!completion||busy)return;setBusy(true);setError("");
+    try{await completeMaintenance(completion.id,completion.date,completion.notes||null);setCompletion(null);setHistory(null);await refresh();}
+    catch(e){setError(message(e));}finally{setBusy(false);}
+  }
+  async function remove(id:number){if(!window.confirm("Delete this task and its maintenance history?"))return;setBusy(true);try{await deleteHouseholdItem("maintenance",id);setHistory(null);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
+  async function showHistory(id:number){try{setHistory({id,rows:await getMaintenanceHistory(id)});}catch(e){setError(message(e));}}
+  return <section className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-stone-500">Recurring jobs, appliances, manuals and service history.</p><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyTask());}}>Add task</button></div>
+    {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-400/10 dark:text-red-300">{error} <button className="underline" onClick={()=>void refresh()}>Retry</button></p>}
+    {draft&&<form className={panel+" space-y-3"} onSubmit={submit}>
+      <Field label="Task"><input className={field} required maxLength={150} value={draft.title} onChange={e=>patch({title:e.target.value})} placeholder="Clean AC filters"/></Field>
+      <Field label="Appliance / asset"><input className={field} required maxLength={150} value={draft.asset} onChange={e=>patch({asset:e.target.value})} placeholder="Bedroom AC"/></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Next due"><input className={field} type="date" value={draft.dueDate??""} onChange={e=>patch({dueDate:e.target.value||null})}/></Field>
+        <Field label="Repeat every (days; blank for once)"><input className={field} type="number" min={1} max={3650} value={draft.intervalDays??""} onChange={e=>patch({intervalDays:e.target.value?Number(e.target.value):null})}/></Field>
+        <Field label="Model number"><input className={field} maxLength={150} value={draft.modelNumber??""} onChange={e=>patch({modelNumber:e.target.value||null})}/></Field>
+        <Field label="Warranty expiry"><input className={field} type="date" value={draft.warrantyUntil??""} onChange={e=>patch({warrantyUntil:e.target.value||null})}/></Field>
+      </div>
+      <Field label="Manual URL"><input className={field} type="url" maxLength={1000} value={draft.manualUrl??""} onChange={e=>patch({manualUrl:e.target.value||null})}/></Field>
+      <Field label="Notes / replacement parts"><textarea className={field} maxLength={1000} value={draft.notes??""} onChange={e=>patch({notes:e.target.value||null})}/></Field>
+      <FormActions busy={busy} onCancel={()=>setDraft(null)}/>
+    </form>}
+    {loading&&<p>Loading maintenance…</p>}
+    {!loading&&!tasks.length&&<p className="text-sm text-stone-500">No maintenance tasks yet.</p>}
+    {tasks.map(t=><article key={t.id} className={panel+" space-y-2"}>
+      <div className="flex justify-between gap-2"><div><h2 className="font-semibold">{t.title}</h2><p className="text-sm text-stone-500">{t.asset}{t.modelNumber?" · "+t.modelNumber:""}</p></div><p className={"text-sm "+(t.dueDate&&t.dueDate<=localDate()?"text-amber-700 dark:text-amber-300":"text-stone-500")}>{t.dueDate?"Due "+t.dueDate:"No next due date"}</p></div>
+      <p className="text-xs text-stone-500">{t.intervalDays?"Every "+t.intervalDays+" days · ":""}{t.lastCompletedDate?"Last completed "+t.lastCompletedDate:"Not yet completed"}{t.warrantyUntil?" · Warranty "+t.warrantyUntil:""}</p>
+      {t.notes&&<p className="text-sm whitespace-pre-wrap">{t.notes}</p>}{t.manualUrl&&/^https?:\/\//i.test(t.manualUrl)&&<a className="text-sm underline" href={t.manualUrl} target="_blank" rel="noreferrer">Manual</a>}
+      <div className="flex flex-wrap gap-2"><button className={primary} disabled={busy} onClick={()=>setCompletion({id:t.id,date:localDate(),notes:""})}>Complete</button>
+        <button className={secondary} disabled={busy} onClick={()=>{setEditing(t.id);setDraft({...t});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button>
+        <button className={secondary} onClick={()=>history?.id===t.id?setHistory(null):void showHistory(t.id)}>History</button>
+        <button className={secondary} disabled={busy} onClick={()=>void remove(t.id)}>Delete</button></div>
+      {completion?.id===t.id&&<form onSubmit={finish} className="space-y-2"><Field label="Completed on"><input className={field} type="date" max={localDate()} required value={completion.date} onChange={e=>setCompletion({...completion,date:e.target.value})}/></Field><Field label="Service notes"><textarea className={field} maxLength={1000} value={completion.notes} onChange={e=>setCompletion({...completion,notes:e.target.value})}/></Field><FormActions busy={busy} onCancel={()=>setCompletion(null)}/></form>}
+      {history?.id===t.id&&<div className="border-t pt-2 text-sm dark:border-white/10">{history.rows.length===0?"No completion history.":history.rows.map(h=><p key={h.id}>{h.completedDate}{h.notes?" — "+h.notes:""}</p>)}</div>}
+    </article>)}
+  </section>;
+}
+
+function Finances() {
+  const [expenses,setExpenses] = useState<HouseholdExpense[]>([]);
+  const [draft,setDraft] = useState<ExpenseInput|null>(null);
+  const [editing,setEditing] = useState<number|undefined>();
+  const [month,setMonth] = useState(localDate().slice(0,7));
+  const [busy,setBusy] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
+  const refresh = useCallback(async()=>{try{setExpenses(await getExpenses());setError("");}catch(e){setError(message(e));}finally{setLoading(false);}},[]);
+  useEffect(()=>{void refresh();},[refresh]);
+  const patch=(x:Partial<ExpenseInput>)=>setDraft(old=>old?{...old,...x}:old);
+  const visible=expenses.filter(e=>e.expenseDate.startsWith(month+"-"));
+  const total=visible.reduce((a,e)=>a+e.amount,0);
+  const outstanding=expenses.filter(e=>!e.paidDate).reduce((a,e)=>a+e.amount,0);
+  const grouped=Object.entries(visible.reduce<Record<string,number>>((a,e)=>{a[e.category]=(a[e.category]??0)+e.amount;return a;},Object.create(null) as Record<string,number>)).sort((a,b)=>b[1]-a[1]);
+  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!draft||busy)return;setBusy(true);setError("");try{await saveExpense(draft,editing);setDraft(null);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
+  async function markPaid(e:HouseholdExpense){setBusy(true);try{await saveExpense({...e,paidDate:localDate()},e.id);await refresh();}catch(err){setError(message(err));}finally{setBusy(false);}}
+  async function remove(id:number){if(!window.confirm("Delete this expense?"))return;setBusy(true);try{await deleteHouseholdItem("expenses",id);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
+  return <section className="space-y-4">
+    <p className="text-sm text-stone-500">Shared EUR expense and bill ledger. No bank connection; enter records manually.</p>
+    <div className={panel+" space-y-3"}><div className="flex items-center justify-between gap-2"><Field label="Month"><input type="month" className={field} value={month} onChange={e=>setMonth(e.target.value||localDate().slice(0,7))}/></Field><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyExpense());}}>Add expense</button></div>
+      {!loading&&<><div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-stone-500">Recorded this month</p><p className="text-2xl font-semibold">{euro(total)}</p></div><div><p className="text-xs text-stone-500">Outstanding (all months)</p><p className="text-2xl font-semibold">{euro(outstanding)}</p></div></div>
+      {grouped.map(([name,value])=><div key={name}><div className="flex justify-between text-sm"><span>{name}</span><span>{euro(value)}</span></div><div className="mt-1 h-2 rounded-full bg-stone-100 dark:bg-white/10"><div className="h-full rounded-full bg-emerald-700" style={{width:100*value/total+"%"}}/></div></div>)}</>}
+    </div>
+    {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error} <button className="underline" onClick={()=>void refresh()}>Retry</button></p>}
+    {draft&&<form className={panel+" space-y-3"} onSubmit={submit}>
+      <Field label="Description"><input className={field} required maxLength={200} value={draft.description} onChange={e=>patch({description:e.target.value})}/></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="Category"><select className={field} value={draft.category} onChange={e=>patch({category:e.target.value})}>{[...new Set([...categories,draft.category])].map(c=><option key={c}>{c}</option>)}</select></Field>
+      <Field label="Amount (€)"><input className={field} required type="number" min="0.01" step="0.01" value={draft.amount||""} onChange={e=>patch({amount:Number(e.target.value)})}/></Field>
+      <Field label="Expense date"><input className={field} required type="date" value={draft.expenseDate} onChange={e=>patch({expenseDate:e.target.value})}/></Field>
+      <Field label="Bill due date (optional)"><input className={field} type="date" value={draft.dueDate??""} onChange={e=>patch({dueDate:e.target.value||null})}/></Field>
+      <Field label="Paid date (blank = unpaid)"><input className={field} type="date" value={draft.paidDate??""} onChange={e=>patch({paidDate:e.target.value||null})}/></Field></div>
+      <Field label="Notes"><textarea className={field} maxLength={1000} value={draft.notes??""} onChange={e=>patch({notes:e.target.value||null})}/></Field>
+      <FormActions busy={busy} onCancel={()=>setDraft(null)}/>
+    </form>}
+    {loading&&<p>Loading expenses…</p>}
+    {!loading&&!visible.length&&<p className="text-sm text-stone-500">No expenses recorded this month.</p>}
+    {visible.map(e=><article key={e.id} className={panel+" space-y-2"}><div className="flex justify-between gap-2"><div><h2 className="font-semibold">{e.description}</h2><p className="text-sm text-stone-500">{e.category} · {e.expenseDate}</p></div><strong>{euro(e.amount)}</strong></div>
+      <p className={"text-xs "+(!e.paidDate?"text-amber-700 dark:text-amber-300":"text-stone-500")}>{e.paidDate?"Paid "+e.paidDate:e.dueDate?"Unpaid · Due "+e.dueDate:"Unpaid"}</p>{e.notes&&<p className="text-sm">{e.notes}</p>}
+      <div className="flex flex-wrap gap-2">{!e.paidDate&&<button className={primary} disabled={busy} onClick={()=>void markPaid(e)}>Mark paid</button>}<button className={secondary} disabled={busy} onClick={()=>{setEditing(e.id);setDraft({...e});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(e.id)}>Delete</button></div></article>)}
+  </section>;
+}
+
+function Utilities() {
+  const [readings,setReadings] = useState<UtilityReading[]>([]);
+  const [draft,setDraft] = useState<ReadingInput|null>(null);
+  const [editing,setEditing] = useState<number|undefined>();
+  const [busy,setBusy] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
+  const refresh=useCallback(async()=>{try{setReadings(await getReadings());setError("");}catch(e){setError(message(e));}finally{setLoading(false);}},[]);
+  useEffect(()=>{void refresh();},[refresh]);
+  const patch=(x:Partial<ReadingInput>)=>setDraft(old=>old?{...old,...x}:old);
+  const groups = new Map<string,UtilityReading[]>();
+  for (const r of readings) {const key=r.utilityType+" · "+r.meterName.toLowerCase();groups.set(key,[...(groups.get(key)??[]),r]);}
+  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!draft||busy)return;setBusy(true);setError("");try{await saveReading(draft,editing);setDraft(null);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
+  async function remove(id:number){if(!window.confirm("Delete this meter reading?"))return;setBusy(true);try{await deleteHouseholdItem("readings",id);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
+  return <section className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-stone-500">Log cumulative meter readings. Consumption is the difference between readings for the same meter.</p><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyReading());}}>Add reading</button></div>
+    {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error} <button className="underline" onClick={()=>void refresh()}>Retry</button></p>}
+    {draft&&<form className={panel+" space-y-3"} onSubmit={submit}>
+      <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="Utility"><select className={field} value={draft.utilityType} onChange={e=>patch({utilityType:e.target.value as UtilityReading["utilityType"]})}><option>Electricity</option><option>Water</option></select></Field>
+      <Field label="Meter name"><input className={field} required maxLength={100} value={draft.meterName} onChange={e=>patch({meterName:e.target.value})}/></Field>
+      <Field label={draft.utilityType==="Electricity"?"Cumulative reading (kWh)":"Cumulative reading (m³)"}><input className={field} type="number" min={0} step="0.001" required value={draft.reading} onChange={e=>patch({reading:Number(e.target.value)})}/></Field>
+      <Field label="Date"><input className={field} required type="date" max={localDate()} value={draft.readingDate} onChange={e=>patch({readingDate:e.target.value})}/></Field></div>
+      <Field label="Notes"><textarea className={field} maxLength={500} value={draft.notes??""} onChange={e=>patch({notes:e.target.value||null})}/></Field>
+      <FormActions busy={busy} onCancel={()=>setDraft(null)}/>
+    </form>}
+    {loading&&<p>Loading readings…</p>}
+    {!loading&&!readings.length&&<p className="text-sm text-stone-500">No readings yet. Add two readings for a meter to calculate usage.</p>}
+    {[...groups.entries()].map(([key,rows])=>{const [latest,previous]=rows;const units=latest.utilityType==="Electricity"?"kWh":"m³";const difference=previous?latest.reading-previous.reading:null;const days=previous?(Date.parse(latest.readingDate)-Date.parse(previous.readingDate))/86400000:0;return <article key={key} className={panel+" space-y-3"}>
+      <h2 className="font-semibold">{latest.utilityType} · {latest.meterName}</h2>
+      <div className="grid grid-cols-2 gap-2"><div><p className="text-xs text-stone-500">Latest reading</p><p className="text-xl font-semibold">{latest.reading.toLocaleString()} {units}</p></div><div><p className="text-xs text-stone-500">Usage since previous</p><p className="text-xl font-semibold">{difference===null||difference<0||days<=0?"—":Number(difference.toFixed(3))+" "+units}</p>{difference!==null&&difference>=0&&days>0&&<p className="text-xs text-stone-500">{(difference/days).toFixed(2)} {units}/day over {days} days</p>}</div></div>
+      {difference!==null&&(difference<0||days<=0)&&<p className="text-xs text-amber-700 dark:text-amber-300">Meter reset, replacement or same-day reading: review before interpreting usage.</p>}
+      {rows.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm dark:border-white/10"><div><p>{r.readingDate} · {r.reading.toLocaleString()} {units}</p>{r.notes&&<p className="text-xs text-stone-500">{r.notes}</p>}</div><div className="flex gap-1"><button className={secondary} disabled={busy} onClick={()=>{setEditing(r.id);setDraft({...r});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(r.id)}>Delete</button></div></div>)}
+    </article>;})}
+    <p className="text-xs text-stone-500">Usage is measured, not a tariff or bill estimate. Record actual bills in Finances.</p>
+  </section>;
+}
+
+export default function HouseholdPage({section}: {section:"maintenance"|"finances"|"utilities"}) {
+  return <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-28 pt-8 sm:px-6">
+    <header className="mb-5 flex items-center justify-between gap-3"><div><Link to="/us" className="text-sm text-emerald-700 dark:text-emerald-300">← Our home</Link><h1 className="mt-1 text-3xl font-semibold">{section==="maintenance"?"Home maintenance":section==="finances"?"Household finances":"Utilities"}</h1></div><ThemeToggle/></header>
+    <nav className="mb-6 flex flex-wrap gap-2">{(["maintenance","finances","utilities"] as const).map(s=><Link className={section===s?primary:secondary} aria-current={section===s?"page":undefined} key={s} to={"/"+s}>{s==="maintenance"?"Maintenance":s==="finances"?"Finances":"Utilities"}</Link>)}</nav>
+    {section==="maintenance"?<Maintenance/>:section==="finances"?<Finances/>:<Utilities/>}
+  </main>;
+}

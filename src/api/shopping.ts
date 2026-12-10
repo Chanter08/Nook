@@ -1,8 +1,8 @@
 import { apiRequest } from "@/api/client";
 import type { AddShoppingItemPayload, ShoppingCatalogSuggestion, ShoppingListResponse } from "@/types/shopping";
 
-export function getShoppingList() {
-  return apiRequest<ShoppingListResponse>("/api/shopping");
+export function getShoppingList(signal?: AbortSignal) {
+  return apiRequest<ShoppingListResponse>("/api/shopping", { signal });
 }
 
 export function searchShoppingCatalog(query: string, signal?: AbortSignal) {
@@ -25,15 +25,15 @@ export function addRecipeIngredientsToShopping(recipeId: number, recipeIngredien
   });
 }
 
-export function completeShoppingItem(id: number) {
+export function completeShoppingItem(id: number, signal?: AbortSignal) {
   return apiRequest<void>(`/api/shopping/items/${id}/complete`, {
-    method: "PATCH"
+    method: "PATCH", signal
   });
 }
 
-export function restoreShoppingItem(id: number) {
+export function restoreShoppingItem(id: number, signal?: AbortSignal) {
   return apiRequest<void>(`/api/shopping/items/${id}/uncomplete`, {
-    method: "PATCH"
+    method: "PATCH", signal
   });
 }
 
