@@ -205,6 +205,7 @@ app.MapChoreEndpoints();
 app.MapPantryEndpoints();
 app.MapCookingEndpoints();
 app.MapPlantEndpoints();
+app.MapHouseholdEndpoints();
 
 app.MapGet("/health", async (NookDbContext db) =>
 {
