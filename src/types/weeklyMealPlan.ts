@@ -3,6 +3,8 @@ import type { PlannedMeal } from "@/types/mealPlan";
 
 export interface WeeklyMealPlanProps {
   startDate: Date;
+  onWeekChange: (date: Date) => void;
+  onAutoSaved: (start: string) => Promise<void>;
   meals: PlannedMeal[];
   events: CalendarEvent[];
   loading: boolean;
