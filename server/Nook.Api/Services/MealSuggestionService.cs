@@ -59,7 +59,7 @@ public sealed class MealSuggestionService(NookDbContext db)
             return RankOnline(evaluated, maxMissing, includeNearMatches, offset, browse);
         }
 
-        return recipes.Where(r => !existing.Contains(r.RecipeId) &&
+        return recipes.Where(r => (browse || !existing.Contains(r.RecipeId)) &&
                 (string.IsNullOrEmpty(mealType) ||
                  r.RecipeRecipeTypes.Any(t => t.RecipeType.Name.Equals(mealType, StringComparison.OrdinalIgnoreCase))))
             .Where(r => MatchesQuery(r, query))
