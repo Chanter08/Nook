@@ -91,7 +91,7 @@ function Finances() {
   const visible=expenses.filter(e=>e.expenseDate.startsWith(month+"-"));
   const total=visible.reduce((a,e)=>a+e.amount,0);
   const outstanding=expenses.filter(e=>!e.paidDate).reduce((a,e)=>a+e.amount,0);
-  const grouped=Object.entries(visible.reduce<Record<string,number>>((a,e)=>({...a,[e.category]:(a[e.category]??0)+e.amount}),{})).sort((a,b)=>b[1]-a[1]);
+  const grouped=Object.entries(visible.reduce<Record<string,number>>((a,e)=>{a[e.category]=(a[e.category]??0)+e.amount;return a;},Object.create(null) as Record<string,number>)).sort((a,b)=>b[1]-a[1]);
   async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!draft||busy)return;setBusy(true);setError("");try{await saveExpense(draft,editing);setDraft(null);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
   async function markPaid(e:HouseholdExpense){setBusy(true);try{await saveExpense({...e,paidDate:localDate()},e.id);await refresh();}catch(err){setError(message(err));}finally{setBusy(false);}}
   async function remove(id:number){if(!window.confirm("Delete this expense?"))return;setBusy(true);try{await deleteHouseholdItem("expenses",id);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
