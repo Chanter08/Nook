@@ -10,6 +10,9 @@ interface WebRecipe {
   sourceUrl: string;
   license: string;
   licenseUrl: string;
+  canImport?: boolean;
+  hasIngredientData?: boolean;
+  attribution?: string | null;
   recipe: CreateRecipePayload;
 }
 
@@ -49,6 +52,8 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
   const [maxMissing, setMaxMissing] = useState("2");
   const [assumeStaples, setAssumeStaples] = useState(true);
   const [external, setExternal] = useState(initialExternal);
+  const [source, setSource] = useState("all");
+  const [unavailable, setUnavailable] = useState<string[]>([]);
   const [includeNearMatches, setIncludeNearMatches] = useState(true);
   const [offset, setOffset] = useState(0);
   const [exhausted, setExhausted] = useState(false);
@@ -59,7 +64,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
   const today = dateKey(new Date());
   const target = date ? dateKey(date) : today;
 
-  const currentKey = JSON.stringify([target, today, mealType, mode, query.trim(), maxMissing, assumeStaples, external, includeNearMatches]);
+  const currentKey = JSON.stringify([target, today, mealType, mode, query.trim(), maxMissing, assumeStaples, external, includeNearMatches, source]);
   const visibleResults = searchKey === currentKey ? results : null;
   const hasMore = searchKey === currentKey && !exhausted;
 
@@ -70,11 +75,13 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
     if (!append) { setResults(null); setOffset(0); setExhausted(false); }
     setSearchKey(currentKey);
     const params = new URLSearchParams({ date: target, today, mode, maxMissing, assumeStaples: String(assumeStaples), external: String(external),
-      offset: String(nextOffset), includeNearMatches: String(external && includeNearMatches && maxMissing !== "0") });
+      offset: String(nextOffset), source, withSources: "true", includeNearMatches: String(external && includeNearMatches && maxMissing !== "0") });
     if (query.trim()) params.set("q", query.trim());
     if (mealType && mealType !== "All") params.set("mealType", mealType);
     try {
-      const page = await apiRequest<Suggestion[]>("/api/meal-plan/suggestions?" + params);
+      const response = await apiRequest<{results: Suggestion[]; unavailableSources: string[]}>("/api/meal-plan/suggestions?" + params);
+      const page = response.results;
+      setUnavailable(response.unavailableSources);
       setResults(previous => {
         const combined = append ? [...(previous ?? []), ...page] : page;
         const seen = new Set<string>();
@@ -107,14 +114,22 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
             {online ? "Discover online recipes" : "My Nook recipes"}
           </button>)}
         </div>
-        {external && <p className="text-xs text-stone-500">Searches the public UniTools recipe catalogue. Your pantry stays on your server. Review and save only recipes you want.</p>}
+        {external && <div className="space-y-2">
+          <label className="block text-sm">Recipe sources
+            <select disabled={loading} value={source} onChange={e=>{setSource(e.target.value);if(e.target.value==="publishers")setMode("discover");setResults(null);setError("");}} className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
+              <option value="all">All online sources</option><option value="open-corpus">Open Recipe Corpus (cookbooks)</option><option value="forkue">Forkue (ingredient cards)</option><option value="publishers">Publisher websites (recent posts)</option><option value="unitools">UniTools (open catalogue)</option>
+            </select>
+          </label>
+          <p className="text-xs text-stone-500">Searches cached catalogues and recent publisher feed titles. Pantry details and search text stay on your server. Some sources provide links rather than full recipes; no general web scraping or AI-generated images.</p>
+          {source==="publishers"&&<p className="text-xs text-stone-500">Recent posts have no ingredient data or meal-type metadata. Browse without pantry restrictions; open the original page for the recipe.</p>}
+        </div>}
         <label className="block text-sm">Dish or ingredient (optional)
           <input type="search" maxLength={200} disabled={loading} value={query} onChange={e => setQuery(e.target.value)}
             placeholder="Chicken, pasta, curry…" className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10" />
         </label>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-sm">Prioritise
-            <select disabled={loading} value={mode} onChange={e => { setMode(e.target.value); setResults(null); }}
+            <select disabled={loading} value={mode} onChange={e => { setMode(e.target.value); if(source==="publishers"&&e.target.value!=="discover")setSource("all"); setResults(null); }}
               className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
               <option value="discover">Search without pantry restrictions</option><option value="expiry">Use before expiry</option><option value="available">Cook with what I have</option>
               <option value="quick">Something quick</option><option value="variety">Something different</option>
@@ -148,6 +163,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
           {loading ? "Finding meals…" : visibleResults ? hasMore ? "Find more recipes" : "All matches shown" : "Find recipes"}
         </button>
         {target < today && <p className="text-sm text-stone-500">Suggestions are available for today and future dates.</p>}
+        {external&&visibleResults&&unavailable.length>0&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">Some sources are temporarily unavailable: {unavailable.join(", ")}. Showing available sources.</p>}
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
         <div aria-live="polite">
           {visibleResults?.length === 0 && <p className="text-sm text-stone-500">No matching recipes. Try a different search, source or pantry filter.</p>}
@@ -158,15 +174,17 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
           <div className="min-w-0 flex-1 space-y-1">
             {r.webRecipe ? <p className="font-semibold">{r.name}</p> :
               <Link to={"/meals/" + r.recipeId} className="font-semibold hover:underline">{r.name}</Link>}
-            {r.webRecipe && <p className="text-xs text-stone-500">Online recipe · <a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a> · <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></p>}
-            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>
+            {r.webRecipe && <p className="text-xs text-stone-500">Online recipe · <a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a> {r.webRecipe.licenseUrl && <>· <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></>}</p>}
+            {r.webRecipe?.attribution && <p className="text-xs text-stone-500">{r.webRecipe.attribution}</p>}
+            {r.webRecipe?.hasIngredientData===false?<p className="text-xs text-stone-500">Publisher post · pantry coverage not available</p>:<p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>}
             {mode !== "discover" && r.webRecipe && r.missingIngredients.length + r.unverifiedIngredients.length > Number(maxMissing) &&
               <p className="text-xs text-amber-700 dark:text-amber-300">Near match · {r.missingIngredients.length + r.unverifiedIngredients.length} missing or unverified ingredients</p>}
             {r.expiringIngredients.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">Use before expiry: {r.expiringIngredients.map(i => i.name + " (" + i.expiryDate + ")").join(", ")}</p>}
             {r.missingIngredients.length > 0 && <p className="text-xs">Missing or insufficient: {r.missingIngredients.join(", ")}</p>}
             {!!r.assumedStaples?.length && <p className="text-xs text-stone-500 dark:text-stone-400">Assumed staples: {r.assumedStaples.join(", ")}</p>}
             {r.unverifiedIngredients.length > 0 && <p className="text-xs">Check amounts or units: {r.unverifiedIngredients.join(", ")}</p>}
-            {r.webRecipe && <Link to="/meals/new" state={{ importedRecipe: r.webRecipe,
+            {r.webRecipe?.canImport===false && <a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="inline-block rounded-lg border border-emerald-600 px-3 py-1 text-sm text-emerald-700 dark:text-emerald-300">Open original recipe / post</a>}
+            {r.webRecipe && r.webRecipe.canImport!==false && <Link to="/meals/new" state={{ importedRecipe: r.webRecipe,
               plan: onSelect && mealType ? { date: target, mealType } : undefined }}
               className="inline-block rounded-lg border border-emerald-600 px-3 py-1 text-sm text-emerald-700 dark:text-emerald-300">Review and save recipe</Link>}
             {!r.webRecipe && onSelect && <button type="button" aria-pressed={selectedIds.includes(r.recipeId)} onClick={() => onSelect(r.recipeId)}

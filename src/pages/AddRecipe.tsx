@@ -12,7 +12,7 @@ const units = ["", "each", "g", "kg", "ml", "l", "tbsp", "tsp", "cloves", "pack"
 function AddRecipePage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const imported = (location.state as { importedRecipe?: { externalId: string; recipe: CreateRecipePayload; sourceName: string; sourceUrl: string; license: string; licenseUrl: string }; plan?: { date: string; mealType: string } } | null);
+  const imported = (location.state as { importedRecipe?: { externalId: string; recipe: CreateRecipePayload; sourceName: string; sourceUrl: string; license: string; licenseUrl: string; attribution?: string | null }; plan?: { date: string; mealType: string } } | null);
   const draft = imported?.importedRecipe?.recipe;
   const source = imported?.importedRecipe;
   const plan = imported?.plan;
@@ -144,7 +144,7 @@ function AddRecipePage() {
 
       const result = savedId !== null ? { id: savedId } : await createRecipe({
         name: name.trim(),
-        description: [description.trim(), source ? "Recipe data: " + source.sourceName + " — " + source.sourceUrl + " · " + source.license + " (" + source.licenseUrl + "). Adapted/reviewed in Nook; source recipe: " + source.externalId : ""].filter(Boolean).join("\n\n") || null,
+        description: [description.trim(), source ? "Recipe data: " + source.sourceName + " — " + source.sourceUrl + " · " + source.license + " (" + source.licenseUrl + "). Adapted/reviewed in Nook; source recipe: " + source.externalId + (source.attribution ? " · " + source.attribution : "") : ""].filter(Boolean).join("\n\n") || null,
         prepTimeMinutes: numberOrNull(prepTime),
         cookTimeMinutes: numberOrNull(cookTime),
         servings: numberOrNull(servings),
@@ -201,7 +201,7 @@ function AddRecipePage() {
         <p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">Your kitchen</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">Add recipe</h1>
         <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">{source ? "Review the imported recipe, quantities and method before saving." : "Add something you cook at home."}</p>
-        {source && <p className="mt-2 text-sm">Source: <a className="underline" href={source.sourceUrl} target="_blank" rel="noreferrer">{source.sourceName}</a> · <a className="underline" href={source.licenseUrl} target="_blank" rel="noreferrer">{source.license}</a>. Attribution is retained when saved. Nutrition is estimated.</p>}
+        {source && <p className="mt-2 text-sm">Source: <a className="underline" href={source.sourceUrl} target="_blank" rel="noreferrer">{source.sourceName}</a> · <a className="underline" href={source.licenseUrl} target="_blank" rel="noreferrer">{source.license}</a>. Attribution is retained when saved. Nutrition is estimated where supplied.{source.attribution && <span className="block text-xs text-stone-500">{source.attribution}</span>}</p>}
         {plan && <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={addToPlan} onChange={e => setAddToPlan(e.target.checked)} /> Add to {plan.mealType} on {plan.date} after saving</label>}
         {savedId !== null && <button type="button" className="mt-2 text-sm underline" onClick={() => navigate("/meals/" + savedId)}>Open saved recipe</button>}
       </div>

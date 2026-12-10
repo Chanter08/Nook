@@ -50,7 +50,7 @@ public sealed class MealSuggestionService(NookDbContext db)
         if (external is not null)
         {
             var savedNames = recipes.Select(r => RecipeCookingService.NormalizeName(r.Name)).ToHashSet();
-            var evaluated = external.Where(r => !savedNames.Contains(RecipeCookingService.NormalizeName(r.Recipe.Name)) &&
+            var evaluated = external.Where(r => (browse || r.HasIngredientData) && !savedNames.Contains(RecipeCookingService.NormalizeName(r.Recipe.Name)) &&
                     (string.IsNullOrEmpty(mealType) || r.Recipe.MealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
                 .Select(r => (Web: r, Candidate: r.ToCandidate()))
                 .Where(r => MatchesQuery(r.Candidate, query))
@@ -80,10 +80,12 @@ public sealed class MealSuggestionService(NookDbContext db)
         evaluated.Where(r => browse || (r.AvailablePercent > 0 && (includeNearMatches || MissingCount(r) <= maxMissing)))
             .GroupBy(r => RecipeCookingService.NormalizeName(r.Name))
             .Select(g => g.OrderBy(r => !browse && MissingCount(r) > maxMissing)
+                .ThenByDescending(r => r.WebRecipe?.CanImport ?? false)
                 .ThenByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
                 .ThenBy(r => r.WebRecipe?.ExternalId, StringComparer.Ordinal).First())
             .OrderBy(r => !browse && MissingCount(r) > maxMissing)
             .ThenByDescending(r => r.Score).ThenByDescending(r => r.AvailablePercent)
+            .ThenByDescending(r => r.WebRecipe?.HasIngredientData ?? true)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(r => r.WebRecipe?.ExternalId, StringComparer.Ordinal)
             .Skip(offset).Take(12).ToArray();
