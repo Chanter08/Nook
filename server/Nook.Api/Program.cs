@@ -20,6 +20,8 @@ builder.Services.AddDbContext<NookDbContext>(options =>
 );
 
 builder.Services.AddScoped<WebPushSender>();
+builder.Services.AddScoped<RecurringExpenseService>();
+builder.Services.AddHostedService<RecurringExpenseWorker>();
 builder.Services.AddHostedService<PushReminderWorker>();
 builder.Services.AddScoped<ShoppingService>();
 builder.Services.AddScoped<CalendarService>();
