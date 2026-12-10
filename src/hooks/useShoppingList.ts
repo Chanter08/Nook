@@ -1,158 +1,157 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { ApiError } from "@/api/client";
 import { addShoppingItem, clearCompletedShoppingItems, completeShoppingItem, getShoppingList, restoreShoppingItem } from "@/api/shopping";
+import { applyCheck, normalizeShoppingList, projectedList, readShoppingSnapshot, removeCachedItem, saveShoppingSnapshot, type ShoppingSnapshot } from "@/lib/offlineShopping";
 import type { AddShoppingItemPayload, ShoppingListResponse } from "@/types/shopping";
 
-export function useShoppingList() {
-  const [shoppingList, setShoppingList] = useState<ShoppingListResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [completingIds, setCompletingIds] = useState<number[]>([]);
-  const [restoringIds, setRestoringIds] = useState<number[]>([]);
-  const [clearingCompleted, setClearingCompleted] = useState(false);
+type View = {
+  shoppingList: ShoppingListResponse | null;
+  loading: boolean;
+  error: boolean;
+  actionError: string | null;
+  offline: boolean;
+  savedAt: string | null;
+  pendingCount: number;
+  completingIds: number[];
+  restoringIds: number[];
+  clearingCompleted: boolean;
+};
+let snapshot = readShoppingSnapshot();
+let view: View = {
+  shoppingList: projectedList(snapshot), loading: !snapshot.list, error: false,
+  actionError: null, offline: true, savedAt: snapshot.savedAt,
+  pendingCount: Object.keys(snapshot.pending).length,
+  completingIds: [], restoringIds: [], clearingCompleted: false,
+};
+const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+function getView() { return view; }
+function publish(patch: Partial<View> = {}) {
+  view = { ...view, ...patch, shoppingList: projectedList(snapshot),
+    savedAt: snapshot.savedAt, pendingCount: Object.keys(snapshot.pending).length };
+  for (const listener of listeners) listener();
+}
+function persist(next: ShoppingSnapshot) {
+  saveShoppingSnapshot(next);
+  snapshot = next;
+}
+function deadline<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 5000);
+  return run(controller.signal).finally(() => window.clearTimeout(timeout));
+}
+let syncing: Promise<void> | null = null;
+let mutation: Promise<unknown> | null = null;
 
-  const refresh = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(false);
-
-      const data = await getShoppingList();
-
-      setShoppingList({
-        ...data,
-        itemCount: data.itemCount ?? data.items?.length ?? 0,
-        completedCount: data.completedCount ?? 0,
-        items: data.items ?? [],
-        completedItems: data.completedItems ?? []
-      });
-    } catch (error) {
-      console.error("Shopping list error:", error);
-      setError(true);
-    } finally {
-      setLoading(false);
+async function sync() {
+  if (mutation) return;
+  publish({ loading: !snapshot.list, error: false });
+  try {
+    // PATCH sets an absolute completion state, so retry after an ambiguous failure is safe.
+    for (const id of Object.keys(snapshot.pending)) {
+      const check = snapshot.pending[id];
+      if (!check) continue;
+      let removed = false;
+      try {
+        await deadline(signal => check.completed
+          ? completeShoppingItem(Number(id), signal)
+          : restoreShoppingItem(Number(id), signal));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) removed = true;
+        else throw error;
+      }
+      const pending = { ...snapshot.pending };
+      if (pending[id]?.token === check.token) delete pending[id];
+      const list = snapshot.list
+        ? removed ? removeCachedItem(snapshot.list, Number(id)) : applyCheck(snapshot.list, Number(id), check.completed)
+        : null;
+      persist({ ...snapshot, list, pending });
+      publish(removed ? { actionError: "An item was removed on the server before your change could sync." } : {});
     }
-  }, []);
-
-  useEffect(() => {
+    const list = normalizeShoppingList(await deadline(getShoppingList));
+    const next = { ...snapshot, list, savedAt: new Date().toISOString() };
+    try { persist(next); }
+    catch {
+      snapshot = next;
+      publish({ actionError: "This device could not save the shopping list for offline use." });
+    }
+    publish({ offline: false, error: false });
+  } catch (error) {
+    // A server outage can occur even while navigator.onLine is true.
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+      publish({ offline: true, error: !snapshot.list, actionError: "Server access denied. Local changes have not been synced." });
+    } else {
+      publish({ offline: true, error: !snapshot.list });
+    }
+  } finally { publish({ loading: false }); }
+}
+function refresh(): Promise<void> {
+  if (syncing) return syncing;
+  syncing = sync().finally(() => { syncing = null; });
+  return syncing;
+}
+function setChecked(id: number, completed: boolean) {
+  if (mutation || !snapshot.list) return;
+  if (![...snapshot.list.items, ...snapshot.list.completedItems].some(item => item.id === id)) return;
+  try {
+    persist({ ...snapshot, pending: { ...snapshot.pending,
+      [id]: { completed, token: Date.now() + ":" + Math.random() } } });
+    publish({ actionError: null });
     void refresh();
-  }, [refresh]);
-
-  async function addItem(item: AddShoppingItemPayload) {
-    await addShoppingItem(item);
+  } catch {
+    publish({ actionError: "Couldn't save the change on this device. Your item was not changed." });
+  }
+}
+async function completeItem(id: number) { setChecked(id, true); }
+async function restoreItem(id: number) { setChecked(id, false); }
+async function addItem(item: AddShoppingItemPayload) {
+  await refresh();
+  if (view.offline || view.pendingCount || mutation) throw new Error("Reconnect and sync your shopping list before adding items.");
+  const operation = addShoppingItem(item);
+  mutation = operation;
+  try { await operation; }
+  finally { mutation = null; }
+  await refresh();
+}
+async function clearCompleted() {
+  if (mutation) return;
+  await refresh();
+  if (view.offline || view.pendingCount || mutation) {
+    publish({ actionError: "Reconnect and sync before clearing completed items." });
+    return;
+  }
+  publish({ clearingCompleted: true, actionError: null });
+  const operation = clearCompletedShoppingItems();
+  mutation = operation;
+  try { await operation; }
+  catch { publish({ actionError: "Couldn't clear completed items. Refresh to check the latest list." }); }
+  finally {
+    mutation = null;
+    publish({ clearingCompleted: false });
     await refresh();
   }
+}
+function clearActionError() { publish({ actionError: null }); }
 
-  async function completeItem(itemId: number) {
-    if (completingIds.includes(itemId)) return;
-
-    setActionError(null);
-    setCompletingIds((current) => [...current, itemId]);
-
-    try {
-      await completeShoppingItem(itemId);
-
-      await new Promise((resolve) => window.setTimeout(resolve, 250));
-
-      setShoppingList((current) => {
-        if (!current) return current;
-
-        const item = current.items.find((item) => item.id === itemId);
-        if (!item) return current;
-
-        const remainingItems = current.items.filter((item) => item.id !== itemId);
-
-        return {
-          ...current,
-          items: remainingItems,
-          itemCount: remainingItems.length,
-          completedItems: [item, ...current.completedItems],
-          completedCount: current.completedItems.length + 1
-        };
-      });
-    } catch (error) {
-      console.error("Shopping item error:", error);
-      setActionError("Couldn't mark that item as bought.");
-    } finally {
-      setCompletingIds((current) => current.filter((id) => id !== itemId));
-    }
-  }
-
-  async function restoreItem(itemId: number) {
-    if (restoringIds.includes(itemId)) return;
-
-    setActionError(null);
-    setRestoringIds((current) => [...current, itemId]);
-
-    try {
-      await restoreShoppingItem(itemId);
-
-      setShoppingList((current) => {
-        if (!current) return current;
-
-        const item = current.completedItems.find((item) => item.id === itemId);
-        if (!item) return current;
-
-        const completedItems = current.completedItems.filter((item) => item.id !== itemId);
-
-        return {
-          ...current,
-          items: [...current.items, item],
-          itemCount: current.items.length + 1,
-          completedItems,
-          completedCount: completedItems.length
-        };
-      });
-    } catch (error) {
-      console.error("Shopping item error:", error);
-      setActionError("Couldn't restore that item.");
-    } finally {
-      setRestoringIds((current) => current.filter((id) => id !== itemId));
-    }
-  }
-
-  async function clearCompleted() {
-    if (clearingCompleted || !shoppingList || shoppingList.completedItems.length === 0) return;
-
-    setActionError(null);
-    setClearingCompleted(true);
-
-    try {
-      await clearCompletedShoppingItems();
-
-      setShoppingList((current) =>
-        current
-          ? {
-              ...current,
-              completedItems: [],
-              completedCount: 0
-            }
-          : current
-      );
-    } catch (error) {
-      console.error("Shopping list error:", error);
-      setActionError("Couldn't clear completed items.");
-    } finally {
-      setClearingCompleted(false);
-    }
-  }
-
-  function clearActionError() {
-    setActionError(null);
-  }
-
-  return {
-    shoppingList,
-    loading,
-    error,
-    actionError,
-    completingIds,
-    restoringIds,
-    clearingCompleted,
-    refresh,
-    addItem,
-    completeItem,
-    restoreItem,
-    clearCompleted,
-    clearActionError
-  };
+export function useShoppingList() {
+  const state = useSyncExternalStore(subscribe, getView, getView);
+  useEffect(() => {
+    void refresh();
+    const reconnect = () => { void refresh(); };
+    const foreground = () => { if (!document.hidden) reconnect(); };
+    const interval = window.setInterval(foreground, 30000);
+    window.addEventListener("online", reconnect);
+    window.addEventListener("focus", reconnect);
+    document.addEventListener("visibilitychange", foreground);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("focus", reconnect);
+      document.removeEventListener("visibilitychange", foreground);
+    };
+  }, []);
+  return { ...state, refresh, addItem, completeItem, restoreItem, clearCompleted, clearActionError };
 }
