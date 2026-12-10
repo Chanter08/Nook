@@ -9,6 +9,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { useState } from "react";
+import AutoWeeklyPlanner from "@/components/home/AutoWeeklyPlanner";
 import AddMealPlanModal from "@/components/home/AddMealPlanModal";
 import type { WeeklyMealPlanProps } from "@/types/weeklyMealPlan";
 import {
@@ -56,6 +57,8 @@ function sortMeals(meals: PlannedMeal[]) {
 
 function WeeklyMealPlan({
   startDate,
+  onWeekChange,
+  onAutoSaved,
   meals,
   events,
   loading,
@@ -84,12 +87,19 @@ function WeeklyMealPlan({
           What's cooking
         </p>
         <h2 className="text-xl font-semibold text-stone-900 dark:text-stone-100">
-          Next 7 days
+          {getDateKey(startDate) === todayKey ? "Next 7 days" : "Meal plan"}
         </h2>
         <p className="mt-1 text-sm text-stone-400 dark:text-stone-500">
-          Your meals for the next 7 days
+          {days[0].toLocaleDateString("en-GB", {day:"numeric",month:"short"})} – {days[6].toLocaleDateString("en-GB", {day:"numeric",month:"short",year:"numeric"})}
         </p>
       </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button type="button" disabled={getDateKey(startDate)<=todayKey} onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()-7);const today=new Date();today.setHours(0,0,0,0);onWeekChange(d<today?today:d);}} className="rounded-xl border px-3 py-2 text-sm disabled:opacity-40 dark:border-white/15">Previous week</button>
+        <button type="button" onClick={()=>{const d=new Date();d.setHours(0,0,0,0);onWeekChange(d);}} className="rounded-xl border px-3 py-2 text-sm dark:border-white/15">Today</button>
+        <button type="button" onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()+7);onWeekChange(d);}} className="rounded-xl border px-3 py-2 text-sm dark:border-white/15">Next week</button>
+      </div>
+      <AutoWeeklyPlanner events={events} startDate={startDate} onSaved={onAutoSaved}/>
 
       {moveError && (
         <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{moveError}</p>
