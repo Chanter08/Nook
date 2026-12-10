@@ -34,20 +34,21 @@ public static class MealPlanEndpoints
     }
 
     private static async Task<IResult> GetSuggestions(DateOnly date, DateOnly today,
-        MealSuggestionService service, WebRecipeCatalog catalog, CancellationToken ct, string? mealType = null,
+        MealSuggestionService service, RecipeDiscoveryCatalog catalog, CancellationToken ct, string? mealType = null,
         string mode = "expiry", int maxMissing = 2, bool assumeStaples = true, bool external = false,
-        int offset = 0, bool includeNearMatches = false, string? q = null)
+        int offset = 0, bool includeNearMatches = false, string? q = null, string source = "all", bool withSources = false)
     {
         if (today == default || date < today || date.DayNumber - today.DayNumber > 90 ||
             Math.Abs(today.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber) > 1 ||
             maxMissing < 0 || maxMissing > 100 || offset < 0 || offset > 10000 ||
-            (q?.Length ?? 0) > 200 || mode is not ("expiry" or "available" or "quick" or "variety" or "discover") ||
+            (q?.Length ?? 0) > 200 || !RecipeDiscoveryCatalog.SourceIds.Contains(source) || mode is not ("expiry" or "available" or "quick" or "variety" or "discover") ||
             (mealType is not null && !AllowedMealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
             return Results.BadRequest(new { message = "Invalid suggestion date or filters." });
         try
         {
-            var candidates = external ? await catalog.GetAsync(ct) : null;
-            return Results.Ok(await service.SuggestAsync(date, mealType, mode, maxMissing, today, ct, assumeStaples, candidates, offset, includeNearMatches, q));
+            var discovery = external ? await catalog.GetAsync(source, ct) : null;
+            var results = await service.SuggestAsync(date, mealType, mode, maxMissing, today, ct, assumeStaples, discovery?.Recipes, offset, includeNearMatches, q);
+            return withSources ? Results.Ok(new { results, unavailableSources = discovery?.UnavailableSources ?? [] }) : Results.Ok(results);
         }
         catch (WebRecipeUnavailableException)
         {
