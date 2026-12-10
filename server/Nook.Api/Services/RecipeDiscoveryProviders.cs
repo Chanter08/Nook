@@ -86,6 +86,7 @@ public abstract class CachedRecipeProvider(IMemoryCache cache) : IOnlineRecipePr
         try
         {
             if (cache.TryGetValue<IReadOnlyList<WebRecipe>>(key, out value) && value is not null) return value;
+            if (cache.TryGetValue(key + ":unavailable", out _)) throw new WebRecipeUnavailableException();
             value = await LoadAsync(ct);
             if (value.Count == 0) throw new InvalidDataException("No valid entries.");
             cache.Set(key, value, Lifetime);
@@ -96,6 +97,11 @@ public abstract class CachedRecipeProvider(IMemoryCache cache) : IOnlineRecipePr
         {
             cache.Set(key, value, TimeSpan.FromMinutes(10));
             return value!;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            cache.Set(key + ":unavailable", true, TimeSpan.FromMinutes(5));
+            throw;
         }
         finally { gate.Release(); }
     }
@@ -169,7 +175,8 @@ public sealed class OpenCorpusRecipeProvider(RecipeSourceDownload download, IMem
             var licence = RecipeSourceFields.Text(provenance,"license");
             var source = RecipeSourceFields.Text(provenance,"source");
             // Only documented cookbook origins, not AI-authored entries.
-            if (!RecipeSourceFields.Https(url) || string.IsNullOrWhiteSpace(credit) || licence != "CC-BY-SA-4.0" ||
+            if (!RecipeSourceFields.Https(url) || !Uri.TryCreate(url,UriKind.Absolute,out var original) ||
+                !(original.Host.EndsWith(".wikibooks.org",StringComparison.OrdinalIgnoreCase) || original.Host.EndsWith(".wikisource.org",StringComparison.OrdinalIgnoreCase)) || string.IsNullOrWhiteSpace(credit) || licence != "CC-BY-SA-4.0" ||
                 source is null || !(source.Contains("wikibooks",StringComparison.OrdinalIgnoreCase) || source.Contains("wikisource",StringComparison.OrdinalIgnoreCase) ||
                 source.EndsWith("-wb",StringComparison.OrdinalIgnoreCase))) continue;
             var name = RecipeSourceFields.Text(text,"name");
