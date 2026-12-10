@@ -10,7 +10,7 @@ function getDateKey(date: Date) {
   ].join("-");
 }
 
-export function useMealPlan(startDate: Date) {
+export function useMealPlan(startDate: Date, enabled = true) {
   const [meals, setMeals] = useState<PlannedMeal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -21,6 +21,7 @@ export function useMealPlan(startDate: Date) {
   const startKey = getDateKey(startDate);
 
   const refresh = useCallback(async () => {
+    if (!enabled) return;
     try {
       setError(false);
       setMeals(await getMealPlan(startKey));
@@ -30,11 +31,11 @@ export function useMealPlan(startDate: Date) {
     } finally {
       setLoading(false);
     }
-  }, [startKey]);
+  }, [startKey, enabled]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (enabled) { setLoading(true); void refresh(); }
+  }, [refresh, enabled]);
 
   async function removeMeal(id: number) {
     if (removingIds.includes(id)) return;
