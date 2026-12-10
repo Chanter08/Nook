@@ -1,0 +1,22 @@
+# Household management and offline shopping
+
+## Offline shopping
+Production browser builds precache the versioned app shell and hashed assets through the existing root-scope push service worker. This requires HTTPS (or localhost), a successful initial load and sufficient device storage. Native packaged builds already have their app shell; the shopping snapshot uses the same local persistence. Load Nook and sync shopping while connected before leaving home. When the API is unreachable, the last synced list remains visible with its timestamp and pending count. Check and undo actions are persisted on the device as desired completion states and retried on app focus, connectivity restoration, manual sync and a 30-second foreground interval. Replaying a PATCH sets an absolute state, not a toggle. Server-deleted items are removed on reconciliation. Other devices may change the same item; the last successfully synced desired state wins. Adding items and clearing all completed items require server access; these are not queued because their effects are not necessarily safe to replay. Multiple browser tabs can have separate in-memory snapshots; use one active shopping session per device. Browser storage eviction or clearing site data removes the offline copy. No background sync is promised while Nook is closed.
+
+## Guided cooking
+Start cooking from a saved recipe; adjust servings, check ingredients, step through instructions, and use the foreground kitchen timer. Supported browsers can request a screen wake lock. Written instruction quantities are not rewritten. Finishing opens the existing pantry deduction review with the selected servings, and nothing is deducted until confirmed. The timer is not an OS-level alarm and resets when leaving cooking mode.
+
+## Household modules
+Under Us or the homepage, Maintenance records an appliance/task, next due date, fixed-day recurrence, model number, warranty, manual URL, notes and completion history. Finance records manual EUR expenses/bills, due/paid dates and monthly category totals. Utilities logs cumulative electricity (kWh) and water (m³) readings by meter, showing last interval usage and average daily consumption. There is no automated bank/receipt integration or tariff calculation. Finance and maintenance are shared in the SQL Server database; keep Nook behind your trusted private network/access controls. New records have no separate account-level privacy controls. The new migration adds four tables, and a rollback drops those tables, so back up before rolling back.
+
+The home briefing shows due and overdue maintenance, unpaid bills due within seven days, warranty expiry within 30 days, pantry expiry/low stock and due chores. Each links to its module; missing API data is explicitly flagged. Existing notifications remain unchanged; this does not add push reminders for household bills or maintenance.
+
+## Unified recipe search
+Both the former Discover screen and the meal suggestion UI use the same MealSuggestions component and meal-plan suggestions endpoint, which accepts optional search text and a discover mode (no pantry threshold). Saved recipes and the existing UniTools catalogue are selectable sources; pantry estimates, import flow and 12-item pagination are shared. The prior Spoonacular discovery endpoint and detail route remain for compatibility, but are no longer the default search screen. The catalogue is finite and does not search the whole web.
+
+## Manual acceptance checks
+1. Open Nook over HTTPS and open the shopping list; verify service worker is active and list has been synced. Stop the API/server or use airplane mode. Close and reopen Nook from the home screen and navigate to Shopping. Check an item, undo another, reload; verify pending state persists. Restore connectivity and confirm state on the second device. Confirm add/clear are unavailable offline.
+2. Open a recipe, adjust servings, complete checklist and step through method; confirm timer/wake lock and pantry review uses the adjusted servings.
+3. Create and complete recurring maintenance, verify due date and history. Add an unpaid bill, mark paid, verify monthly totals. Log two electricity and water readings, verify deltas and daily rates. Verify homepage links and overdue alerts on both devices.
+4. Search the same dish in Discover and Suggest; change pantry ranking, page through results, and review/import an online recipe.
+5. Existing web push still sends and opens the correct route. Automated weekly meal planning is intentionally out of scope.
