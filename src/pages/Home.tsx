@@ -15,7 +15,10 @@ import { useNavigate } from "react-router-dom";
 
 function HomePage() {
   const [shoppingOpen, setShoppingOpen] = useState(false);
-  const planStart = getPlanStart();
+  const [planStart,setPlanStart] = useState(getPlanStart);
+  const todayStart = getPlanStart();
+  const viewingOtherWeek = planStart.toDateString() !== todayStart.toDateString();
+  const currentPlan = useMealPlan(todayStart, viewingOtherWeek);
 
   const {
     events,
@@ -46,7 +49,7 @@ function HomePage() {
     clearActionError,
   } = useShoppingList();
 
-  const nextMeals = getNextMeals(meals);
+  const nextMeals = getNextMeals(viewingOtherWeek ? currentPlan.meals : meals);
 
   const navigate = useNavigate();
 
@@ -96,6 +99,13 @@ function HomePage() {
 
       <WeeklyMealPlan
         startDate={planStart}
+        onWeekChange={setPlanStart}
+        onAutoSaved={async start => {
+          const date = new Date(start + "T00:00:00");
+          if (date.toDateString() === planStart.toDateString()) await refreshMealPlan();
+          else setPlanStart(date);
+          if (viewingOtherWeek) await currentPlan.refresh();
+        }}
         meals={meals}
         events={events}
         loading={mealPlanLoading}

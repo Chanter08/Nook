@@ -13,14 +13,17 @@ public sealed record MealSuggestion(int RecipeId, string Name, string? ImageUrl,
 /// <summary>Read-only ranking of saved recipes against current pantry stock.</summary>
 public sealed class MealSuggestionService(NookDbContext db)
 {
+    public static Task<List<Recipe>> LoadRecipesAsync(NookDbContext db, CancellationToken ct) =>
+        db.Recipes.AsNoTracking().Where(r => !r.IsArchived)
+            .Include(r => r.RecipeIngredients).ThenInclude(i => i.Ingredient)
+            .Include(r => r.RecipeRecipeTypes).ThenInclude(t => t.RecipeType)
+            .AsSplitQuery().ToListAsync(ct);
+
     public async Task<MealSuggestion[]> SuggestAsync(DateOnly date, string? mealType,
         string mode, int maxMissing, DateOnly today, CancellationToken ct = default, bool assumeStaples = true, IReadOnlyList<WebRecipe>? external = null, int offset = 0, bool includeNearMatches = false, string? query = null)
     {
         var pantry = await db.PantryItems.AsNoTracking().ToListAsync(ct);
-        var recipes = await db.Recipes.AsNoTracking().Where(r => !r.IsArchived)
-            .Include(r => r.RecipeIngredients).ThenInclude(i => i.Ingredient)
-            .Include(r => r.RecipeRecipeTypes).ThenInclude(t => t.RecipeType)
-            .AsSplitQuery().ToListAsync(ct);
+        var recipes = await LoadRecipesAsync(db, ct);
         var recipeById = recipes.ToDictionary(r => r.RecipeId);
         // Reserve known stock for existing uncooked meals in the planning window.
         var horizon = date > today.AddDays(7) ? date : today.AddDays(7);

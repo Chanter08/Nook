@@ -28,6 +28,7 @@ builder.Services.AddScoped<CalendarService>();
 builder.Services.AddScoped<PantryService>();
 builder.Services.AddScoped<RecipeCookingService>();
 builder.Services.AddScoped<MealSuggestionService>();
+builder.Services.AddScoped<WeeklyMealPlanner>();
 builder.Services.AddScoped<WebRecipeCatalog>();
 builder.Services.AddHttpClient("web-recipes", client =>
 {

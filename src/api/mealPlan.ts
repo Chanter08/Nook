@@ -46,3 +46,41 @@ export function moveMealPlanEntry(id: number, date: string) {
     body: JSON.stringify({ date }),
   });
 }
+
+
+export interface WeeklyPlanOptions {
+  start: string;
+  mealTypes: string[];
+  skipDates: string[];
+  dutyDates: string[];
+  maxMissing: number;
+  assumeStaples: boolean;
+  dutyMaxMinutes: number;
+  maxMinutes: number | null;
+  maxCalories: number | null;
+  minProtein: number | null;
+  allowRepeats: boolean;
+  seed: number;
+}
+export interface WeeklyPlanSuggestion {
+  recipeId: number; name: string; imageUrl: string | null;
+  servings: number; totalTimeMinutes: number; availablePercent: number;
+  missingIngredients: string[]; unverifiedIngredients: string[];
+  expiringIngredients: { name: string; expiryDate: string }[];
+  assumedStaples: string[];
+}
+export interface WeeklyPlanSlot {
+  date: string; mealType: string; status: "existing" | "skipped" | "suggested" | "unfilled";
+  suggestion: WeeklyPlanSuggestion | null; calories: number | null;
+  proteinGrams: number | null; reason: string | null;
+}
+export function generateWeeklyPlan(options: WeeklyPlanOptions) {
+  return apiRequest<WeeklyPlanSlot[]>("/api/meal-plan/weekly-draft", {
+    method: "POST", body: JSON.stringify(options),
+  });
+}
+export function saveWeeklyPlan(start: string, entries: AddMealPlanEntryPayload[]) {
+  return apiRequest<{ids: number[]}>("/api/meal-plan/weekly-save", {
+    method: "POST", body: JSON.stringify({ start, entries }),
+  });
+}
