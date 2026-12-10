@@ -22,6 +22,63 @@ namespace Nook.Api.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Nook.Api.Models.MaintenanceTask", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Title").IsRequired().HasMaxLength(150).HasColumnType("nvarchar(150)");
+                    b.Property<string>("Asset").IsRequired().HasMaxLength(150).HasColumnType("nvarchar(150)");
+                    b.Property<string>("ModelNumber").HasMaxLength(150).HasColumnType("nvarchar(150)");
+                    b.Property<DateOnly?>("WarrantyUntil").HasColumnType("date");
+                    b.Property<string>("ManualUrl").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<DateOnly?>("DueDate").HasColumnType("date");
+                    b.Property<int?>("IntervalDays").HasColumnType("int");
+                    b.Property<DateOnly?>("LastCompletedDate").HasColumnType("date");
+                    b.HasKey("Id");
+                    b.ToTable("MaintenanceTask", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.MaintenanceLog", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("MaintenanceTaskId").HasColumnType("int");
+                    b.Property<DateOnly>("CompletedDate").HasColumnType("date");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.HasKey("Id");
+                    b.HasIndex("MaintenanceTaskId");
+                    b.ToTable("MaintenanceLog", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.HouseholdExpense", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Description").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Category").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
+                    b.Property<decimal>("Amount").HasPrecision(12, 2).HasColumnType("decimal(12,2)");
+                    b.Property<DateOnly>("ExpenseDate").HasColumnType("date");
+                    b.Property<DateOnly?>("DueDate").HasColumnType("date");
+                    b.Property<DateOnly?>("PaidDate").HasColumnType("date");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.HasKey("Id");
+                    b.ToTable("HouseholdExpense", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.UtilityReading", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("UtilityType").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("MeterName").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<decimal>("Reading").HasPrecision(18, 3).HasColumnType("decimal(18,3)");
+                    b.Property<DateOnly>("ReadingDate").HasColumnType("date");
+                    b.Property<string>("Notes").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.HasKey("Id");
+                    b.ToTable("UtilityReading", (string)null);
+                });
+
             modelBuilder.Entity("Nook.Api.Models.PushSubscription", b =>
                 {
                     b.Property<Guid>("Id").HasColumnType("uniqueidentifier");
@@ -739,6 +796,11 @@ namespace Nook.Api.Data.Migrations
                 {
                     b.Navigation("Items");
                 });
+            modelBuilder.Entity("Nook.Api.Models.MaintenanceLog", b =>
+                {
+                    b.HasOne("Nook.Api.Models.MaintenanceTask", null).WithMany().HasForeignKey("MaintenanceTaskId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
+
 #pragma warning restore 612, 618
         }
     }
