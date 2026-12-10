@@ -90,11 +90,15 @@ async function sync() {
 }
 function refresh(): Promise<void> {
   if (syncing) return syncing;
-  syncing = sync().finally(() => { syncing = null; });
+  syncing = sync().finally(() => {
+    syncing = null;
+    if (!view.offline && Object.keys(snapshot.pending).length > 0) void refresh();
+  });
   return syncing;
 }
 function setChecked(id: number, completed: boolean) {
-  if (mutation || !snapshot.list) return;
+  if (mutation) { publish({ actionError: "Shopping list is updating. Try again shortly." }); return; }
+  if (!snapshot.list) return;
   if (![...snapshot.list.items, ...snapshot.list.completedItems].some(item => item.id === id)) return;
   try {
     persist({ ...snapshot, pending: { ...snapshot.pending,
