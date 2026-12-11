@@ -8,6 +8,7 @@ import { getCalendarEventDateKey, isDutyEvent } from "@/lib/calendarEvents";
 import type { CalendarEvent } from "@/types/calendar";
 
 const types = ["Breakfast", "Lunch", "Dinner", "Snack"];
+const cuisines = ["Italian","Mediterranean","Maltese","American","Mexican","Chinese","Japanese","Korean","Thai","Indian","Greek","Middle Eastern","French","British"];
 const field = "mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 text-sm dark:border-white/15";
 const button = "rounded-xl bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-40";
 const secondary = "rounded-xl border border-stone-200 px-3 py-2 text-sm dark:border-white/15 disabled:opacity-40";
@@ -30,6 +31,9 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
   const [dutyMaxMinutes,setDutyMaxMinutes] = useState(30);
   const [maxMissing,setMaxMissing] = useState(5);
   const [includeOnline,setIncludeOnline] = useState(true);
+  const [servings,setServings] = useState(2);
+  const [discoveryLevel,setDiscoveryLevel] = useState<WeeklyPlanOptions['discoveryLevel']>("balanced");
+  const [preferredCuisines,setPreferredCuisines] = useState<string[]>(cuisines);
   const [preferMissingLimit,setPreferMissingLimit] = useState(true);
   const [summary,setSummary] = useState<WeeklyPlanDraft|null>(null);
   const [assumeStaples,setAssumeStaples] = useState(true);
@@ -46,7 +50,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
   const [seed,setSeed] = useState(0);
   const days = start ? Array.from({length:7},(_,i)=>addDays(start,i)) : [];
   const dutyDates = [...new Set(events.filter(isDutyEvent).map(getCalendarEventDateKey))].filter(date=>days.includes(date));
-  const options: WeeklyPlanOptions = {start,mealTypes,skipDates,dutyDates:dutyAware?dutyDates:[],maxMissing,assumeStaples,dutyMaxMinutes,maxMinutes,maxCalories,minProtein,allowRepeats,seed,includeOnline,preferMissingLimit};
+  const options: WeeklyPlanOptions = {start,mealTypes,skipDates,dutyDates:dutyAware?dutyDates:[],maxMissing,assumeStaples,dutyMaxMinutes,maxMinutes,maxCalories,minProtein,allowRepeats,seed,includeOnline,preferMissingLimit,servings,discoveryLevel,preferredCuisines};
   const fingerprint = JSON.stringify({...options,seed:0});
   const visible = draftKey===fingerprint ? draft : null;
   const chosen = visible?.filter(s=>s.suggestion&&selected.includes(key(s)))??[];
@@ -68,7 +72,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
     if(busy||!chosen.length)return;
     setBusy(true);setError("");
     try {
-      const result=await saveWeeklyPlan(start,chosen.map(s=>({date:s.date,mealType:s.mealType,recipeId:s.suggestion!.recipeId,externalId:s.suggestion!.webRecipe?.externalId})));
+      const result=await saveWeeklyPlan(start,chosen.map(s=>({date:s.date,mealType:s.mealType,recipeId:s.suggestion!.recipeId,externalId:s.suggestion!.webRecipe?.externalId,servings:s.suggestion!.servings})));
       setDraft(null);setSelected([]);setSuccess(result.ids.length+" meals saved. "+(result.imported?result.imported+" online recipes added to your library. ":"")+"Existing meals were kept.");
       await onSaved(start);
     } catch(e){setError(e instanceof Error?e.message:"Couldn't save the week.");}
@@ -87,15 +91,18 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
         <div><p className="mb-2 text-sm font-medium">Days to include</p><div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {days.map(date=><button key={date} type="button" aria-pressed={!skipDates.includes(date)} onClick={()=>{setSkipDates(old=>old.includes(date)?old.filter(x=>x!==date):[...old,date]);update();}} className={(skipDates.includes(date)?secondary:button)+" !px-1"}>{dateLabel(date)}{dutyDates.includes(date)&&<span className="block text-[10px]">Duty</span>}</button>)}
         </div></div>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={includeOnline} onChange={e=>{setIncludeOnline(e.target.checked);update();}}/><span>Include new online recipes <span className="block text-xs text-stone-500">Search complete, importable recipes from Nook’s licensed catalogues. Selected online recipes are saved to your library when you save the week.</span></span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={includeOnline} onChange={e=>{setIncludeOnline(e.target.checked);update();}}/><span>Include new recipes <span className="block text-xs text-stone-500">Search Nook Everyday and complete recipes from licensed online catalogues. Approved new recipes are saved to your library.</span></span></label>
         <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">Servings per meal<input type="number" min={1} max={12} required value={servings} onChange={e=>{setServings(Number(e.target.value));update();}} className={field}/></label>
+          <label className="text-sm">Recipe discovery<select value={discoveryLevel} onChange={e=>{setDiscoveryLevel(e.target.value as WeeklyPlanOptions["discoveryLevel"]);update();}} className={field}><option value="familiar">Familiar — everyday and saved dishes</option><option value="balanced">Balanced — mostly familiar, some exploration</option><option value="adventurous">Adventurous — all cuisines</option></select></label>
           <label className="text-sm">{preferMissingLimit?"Preferred":"Maximum"} missing / unverified ingredients<select value={maxMissing} onChange={e=>{setMaxMissing(Number(e.target.value));update();}} className={field}><option value={0}>None</option><option value={2}>2</option><option value={5}>5</option><option value={100}>Any (shopping is OK)</option></select></label>
           <label className="text-sm">Maximum total cooking time (min)<input type="number" min={5} max={1440} placeholder="No limit" value={maxMinutes??""} onChange={e=>{setMaxMinutes(optionalNumber(e.target.value));update();}} className={field}/></label>
           <label className="text-sm">Max calories per serving<input type="number" min={1} max={10000} placeholder="No limit" value={maxCalories??""} onChange={e=>{setMaxCalories(optionalNumber(e.target.value));update();}} className={field}/></label>
           <label className="text-sm">Min protein per serving (g)<input type="number" min={0} max={500} step="0.1" placeholder="No minimum" value={minProtein??""} onChange={e=>{setMinProtein(optionalNumber(e.target.value));update();}} className={field}/></label>
         </div>
+        {discoveryLevel!=="adventurous"&&<details className="rounded-xl border border-stone-200 p-3 dark:border-white/10"><summary className="cursor-pointer text-sm font-medium">Preferred cuisines ({preferredCuisines.length})</summary><p className="my-2 text-xs text-stone-500">Used when recipe cuisine metadata is available. Saved recipes remain familiar to your household.</p><div className="flex flex-wrap gap-2">{cuisines.map(c=><button type="button" key={c} aria-pressed={preferredCuisines.includes(c)} onClick={()=>{setPreferredCuisines(old=>old.includes(c)?old.filter(x=>x!==c):[...old,c]);update();}} className={preferredCuisines.includes(c)?button:secondary}>{c}</button>)}</div></details>}
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={preferMissingLimit} onChange={e=>{setPreferMissingLimit(e.target.checked);update();}}/><span>Allow more missing ingredients when it helps fill the week<span className="block text-xs text-stone-500">Recipes over your preferred limit are clearly labelled; turn off for strict filtering.</span></span></label>
-        <p className="text-xs text-stone-500">Nutrition and time filters exclude recipes without those values. Planning uses each recipe's saved serving count.</p>
+        <p className="text-xs text-stone-500">Nutrition and time filters exclude recipes without those values. Ingredient quantities are scaled to the selected serving count. Cooking times and nutrition per serving remain unchanged.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dutyAware} onChange={e=>{setDutyAware(e.target.checked);update();}}/> Prefer quick meals on known duty days</label>
         {dutyAware&&<label className="block text-sm">Duty day maximum time (min)<input type="number" min={5} max={240} required value={dutyMaxMinutes} onChange={e=>{setDutyMaxMinutes(Number(e.target.value));update();}} className={field}/></label>}
         <p className="text-xs text-stone-500">{dutyDates.length?dutyDates.length+" known duty day(s) in this week.":"No known duty days in this week."} Calendar availability depends on the configured calendar's upcoming-event coverage.</p>
@@ -106,23 +113,23 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
       {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
       {visible&&<div className="space-y-3">
         <div><h3 className="font-semibold">Review your draft</h3><p className="text-xs text-stone-500">{chosen.length} selected · {visible.filter(s=>s.status==="existing").length} already planned · {visible.filter(s=>s.status==="unfilled").length} unfilled. Uncheck any meal to leave it empty.</p></div>
-        {summary&&<p className="text-xs text-stone-500">{summary.savedCandidates} eligible saved recipes · {summary.onlineCandidates} eligible online recipes{summary.unavailableSources.length>0&&<span className="block text-amber-700 dark:text-amber-300">Unavailable: {summary.unavailableSources.join(", ")}</span>}</p>}
+        {summary&&<p className="text-xs text-stone-500">{summary.savedCandidates} eligible saved recipes · {summary.onlineCandidates} eligible new recipes{summary.unavailableSources.length>0&&<span className="block text-amber-700 dark:text-amber-300">Unavailable: {summary.unavailableSources.join(", ")}</span>}</p>}
         {days.map(date=><div key={date} className="rounded-2xl border border-stone-200 p-3 dark:border-white/10">
           <h4 className="mb-2 font-semibold">{dateLabel(date)} {dutyDates.includes(date)&&<span className="text-xs text-amber-700 dark:text-amber-300">· Duty</span>}</h4>
           <div className="space-y-3">{visible.filter(s=>s.date===date).map(s=><div key={key(s)} className="text-sm">
             <p className="text-xs font-medium text-stone-500">{s.mealType}</p>
             {s.suggestion?<div className="flex items-start gap-3"><input type="checkbox" aria-label={"Include "+s.suggestion.name+" on "+date} disabled={busy} checked={selected.includes(key(s))} onChange={e=>setSelected(old=>e.target.checked?[...old,key(s)]:old.filter(k=>k!==key(s)))} className="mt-1 h-5 w-5 shrink-0 accent-emerald-700"/>
               {s.suggestion.imageUrl&&<img src={assetUrl(s.suggestion.imageUrl)??undefined} alt="" className="h-14 w-14 rounded-lg object-cover"/>}
-              <div className="min-w-0 flex-1">{s.suggestion.webRecipe?<a href={s.suggestion.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="font-semibold hover:underline">{s.suggestion.name}</a>:<Link to={"/meals/"+s.suggestion.recipeId} className="font-semibold hover:underline">{s.suggestion.name}</Link>}
+              <div className="min-w-0 flex-1">{s.suggestion.webRecipe?(s.suggestion.webRecipe.sourceUrl?<a href={s.suggestion.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="font-semibold hover:underline">{s.suggestion.name}</a>:<span className="font-semibold">{s.suggestion.name}</span>):<Link to={"/meals/"+s.suggestion.recipeId} className="font-semibold hover:underline">{s.suggestion.name}</Link>}
                 <p className="text-xs text-stone-500">{s.suggestion.webRecipe?"New recipe · "+s.suggestion.webRecipe.sourceName:"Saved Nook recipe"}</p>
                 <p className="text-xs text-stone-500">{s.suggestion.servings} servings · {s.suggestion.availablePercent}% estimated pantry coverage{s.suggestion.totalTimeMinutes>0?" · "+s.suggestion.totalTimeMinutes+" min":""}{s.calories!==null?" · "+s.calories+" kcal/serving":""}{s.proteinGrams!==null?" · "+s.proteinGrams+" g protein/serving":""}</p>
-                {!!s.suggestion.matchedMainIngredients?.length&&<p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Main ingredients in your pantry: {s.suggestion.matchedMainIngredients.join(", ")}</p>}
+                {!!s.suggestion.matchedMainIngredients?.length&&<p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Primary ingredient matches: {s.suggestion.matchedMainIngredients.join(", ")}</p>}
                 {!!s.suggestion.possibleSubstitutions?.length&&<p className="text-xs text-amber-700 dark:text-amber-300">{s.suggestion.possibleSubstitutions.join(" ")}</p>}
                 {s.suggestion.missingIngredients.length+s.suggestion.unverifiedIngredients.length>maxMissing&&<p className="text-xs font-medium text-amber-700 dark:text-amber-300">Above preferred shopping limit</p>}
                 {!!s.suggestion.expiringIngredients.length&&<p className="text-xs text-emerald-700 dark:text-emerald-300">Uses expiring: {s.suggestion.expiringIngredients.map(i=>i.name).join(", ")}</p>}
                 {!!s.suggestion.missingIngredients.length&&<p className="text-xs text-amber-700 dark:text-amber-300">Missing: {s.suggestion.missingIngredients.join(", ")}</p>}
                 {!!s.suggestion.unverifiedIngredients.length&&<p className="text-xs text-stone-500">Check: {s.suggestion.unverifiedIngredients.join(", ")}</p>}
-                {s.suggestion.webRecipe&&<details className="mt-2 text-xs"><summary className="cursor-pointer font-medium">Review online recipe</summary><p className="mt-1 text-stone-500">{s.suggestion.webRecipe.license} · {s.suggestion.webRecipe.attribution}</p><ul className="mt-2 list-disc space-y-1 pl-4">{s.suggestion.webRecipe.recipe.ingredients.map((i,n)=><li key={n}>{[i.quantity,i.unit,i.name,i.notes].filter(x=>x!=null&&x!=="").join(" ")}</li>)}</ul><ol className="mt-2 list-decimal space-y-1 pl-4">{s.suggestion.webRecipe.recipe.steps.map((step,n)=><li key={n}>{step.instruction}</li>)}</ol></details>}
+                {s.suggestion.webRecipe&&<details className="mt-2 text-xs"><summary className="cursor-pointer font-medium">Review new recipe</summary><p className="mt-1 text-stone-500">{s.suggestion.webRecipe.license} · {s.suggestion.webRecipe.attribution}</p><ul className="mt-2 list-disc space-y-1 pl-4">{s.suggestion.webRecipe.recipe.ingredients.map((i,n)=><li key={n}>{[i.quantity==null?null:Math.round(i.quantity*s.suggestion!.servings/(s.suggestion!.webRecipe!.recipe.servings||1)*100)/100,i.unit,i.name,i.notes].filter(x=>x!=null&&x!=="").join(" ")}</li>)}</ul><p className="mt-2 text-stone-500">Amounts scaled to {s.suggestion.servings} servings. Written method may refer to original amounts; adjust as needed.</p><ol className="mt-2 list-decimal space-y-1 pl-4">{s.suggestion.webRecipe.recipe.steps.map((step,n)=><li key={n}>{step.instruction}</li>)}</ol></details>}
               </div></div>:<p className="text-xs text-stone-500">{s.reason}</p>}
           </div>)}</div>
         </div>)}
