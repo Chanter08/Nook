@@ -34,5 +34,10 @@ public static partial class RecipeIngredientMatching
     [GeneratedRegex(@"\b(stock|broth|bouillon|seasoning|powder|sauce|paste|extract|flavour|flavor)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ExclusionPattern();
 
-    public static bool IsMainIngredient(string name) => MainFoodPattern().IsMatch(name) && !ExclusionPattern().IsMatch(name);
+    [GeneratedRegex(@"\b(beef|steaks?|short ribs?|tagliata|chicken|turkey|pork|lamb|mutton|veal|duck|salmon|cod|tuna|fish|shrimp|prawns?|octopus|sausages?|bacon|ham|chorizo|anchovies|sardines|trout|haddock|sea bass|mince)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AnimalProteinPattern();
+
+    public static int PrimaryTier(string name) =>
+        ExclusionPattern().IsMatch(name) ? 0 : AnimalProteinPattern().IsMatch(name) ? 2 : MainFoodPattern().IsMatch(name) ? 1 : 0;
+    public static bool IsMainIngredient(string name) => PrimaryTier(name) > 0;
 }
