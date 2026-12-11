@@ -110,7 +110,7 @@ function WeeklyMealPlan({
         </div>
       ) : (
         <div className="-mx-6 overflow-x-auto px-6 pb-6 pt-2 sm:mx-0 sm:px-2">
-          <div className="flex min-w-max snap-x snap-mandatory items-stretch gap-3">
+          <div className="flex min-w-max snap-x snap-mandatory items-stretch gap-3 2xl:grid 2xl:min-w-0 2xl:grid-cols-7 2xl:snap-none">
             {days.map((date) => {
               const dateKey = getDateKey(date);
               const isToday = dateKey === todayKey;
@@ -154,7 +154,7 @@ function WeeklyMealPlan({
                     setDraggedMealId(null);
                     if (id !== null && Number.isInteger(id)) void onMove(id, dateKey);
                   }}
-                  className={`flex h-[560px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl border transition-all sm:w-[240px] sm:max-w-none lg:w-[260px]
+                  className={`flex h-[560px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl border transition-all sm:w-[240px] sm:max-w-none lg:w-[260px] 2xl:w-auto 2xl:min-w-0
                     ${dropDate === dateKey && draggedMealId !== null ? "ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-stone-950" : ""}
                     ${
                       isToday
