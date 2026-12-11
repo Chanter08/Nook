@@ -94,6 +94,7 @@ function PantryPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [stockFilter, setStockFilter] = useState<"all" | "low" | "expiring">("all");
   const [location, setLocation] =
     useState<PantryStorageLocation | "All">("All");
   const [itemModalOpen, setItemModalOpen] = useState(false);
@@ -129,13 +130,16 @@ function PantryPage() {
         return false;
       }
 
+      if (stockFilter === "low" && !item.isLowStock) return false;
+      if (stockFilter === "expiring" && !item.isExpiringSoon) return false;
+
       if (!normalizedQuery) return true;
 
       return [item.name, item.category, item.notes]
         .filter(Boolean)
         .some((value) => value!.toLowerCase().includes(normalizedQuery));
     });
-  }, [location, pantry?.items, query]);
+  }, [location, pantry?.items, query, stockFilter]);
 
   const groups = useMemo(() => {
     const map = new Map<PantryStorageLocation, PantryItem[]>();
@@ -296,34 +300,20 @@ function PantryPage() {
       </header>
 
       {pantry && (
-        <section className="mb-6 grid grid-cols-3 gap-3">
-          <div className="rounded-3xl bg-stone-100 p-4 dark:bg-white/[0.045]">
-            <Package size={20} className="text-stone-500 dark:text-stone-400" />
-            <p className="mt-4 text-2xl font-semibold text-stone-900 dark:text-stone-100">
-              {pantry.itemCount}
-            </p>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              Tracked
-            </p>
-          </div>
-          <div className="rounded-3xl bg-amber-50 p-4 dark:bg-amber-400/[0.06]">
-            <AlertTriangle size={20} className="text-amber-700 dark:text-amber-400" />
-            <p className="mt-4 text-2xl font-semibold text-stone-900 dark:text-stone-100">
-              {pantry.lowStockCount}
-            </p>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              Low stock
-            </p>
-          </div>
-          <div className="rounded-3xl bg-rose-50 p-4 dark:bg-rose-400/[0.06]">
-            <Clock3 size={20} className="text-rose-700 dark:text-rose-400" />
-            <p className="mt-4 text-2xl font-semibold text-stone-900 dark:text-stone-100">
-              {pantry.expiringSoonCount}
-            </p>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              Expiring soon
-            </p>
-          </div>
+        <section aria-label="Filter pantry by stock status" className="mb-6 grid grid-cols-3 gap-3">
+          {([
+            { value: "all", label: "Tracked", count: pantry.itemCount, Icon: Package, background: "bg-stone-100 dark:bg-white/[0.045]", iconColor: "text-stone-500 dark:text-stone-400", selected: "ring-emerald-600 dark:ring-emerald-400" },
+            { value: "low", label: "Low stock", count: pantry.lowStockCount, Icon: AlertTriangle, background: "bg-amber-50 dark:bg-amber-400/[0.06]", iconColor: "text-amber-700 dark:text-amber-400", selected: "ring-amber-600 dark:ring-amber-400" },
+            { value: "expiring", label: "Expiring soon", count: pantry.expiringSoonCount, Icon: Clock3, background: "bg-rose-50 dark:bg-rose-400/[0.06]", iconColor: "text-rose-700 dark:text-rose-400", selected: "ring-rose-600 dark:ring-rose-400" },
+          ] as const).map(({value, label, count, Icon, background, iconColor, selected}) => (
+            <button key={value} type="button" aria-pressed={stockFilter === value}
+              onClick={() => setStockFilter(current => current === value ? "all" : value)}
+              className={`min-w-0 rounded-3xl p-4 text-left ring-2 ring-inset transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 hover:shadow-sm ${background} ${stockFilter === value ? selected : "ring-transparent"}`}>
+              <Icon size={20} className={iconColor} aria-hidden="true" />
+              <p className="mt-4 text-2xl font-semibold text-stone-900 dark:text-stone-100">{count}</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">{label}</p>
+            </button>
+          ))}
         </section>
       )}
 
@@ -358,6 +348,7 @@ function PantryPage() {
             <button
               key={value}
               type="button"
+              aria-pressed={location === value}
               onClick={() => setLocation(value)}
               className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-medium transition ${
                 location === value
@@ -370,6 +361,16 @@ function PantryPage() {
           ))}
         </div>
       </section>
+
+      {!loading && !loadError && pantry && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-stone-500 dark:text-stone-400">
+          <p role="status">Showing {filteredItems.length} of {pantry.itemCount} items{stockFilter === "low" ? " · Low stock" : stockFilter === "expiring" ? " · Expiring soon" : ""}</p>
+          {(stockFilter !== "all" || location !== "All" || query.trim()) && (
+            <button type="button" onClick={() => {setStockFilter("all");setLocation("All");setQuery("");}}
+              className="font-medium text-emerald-800 underline underline-offset-2 dark:text-emerald-300">Clear filters</button>
+          )}
+        </div>
+      )}
 
       {loading && (
         <div className="rounded-3xl bg-stone-100 p-8 text-center text-sm text-stone-500 dark:bg-white/[0.045] dark:text-stone-400">
@@ -407,7 +408,7 @@ function PantryPage() {
           <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
             {pantry.itemCount === 0
               ? "Add items manually or scan your next shopping receipt."
-              : "Try another search or storage filter."}
+              : "No items match the selected stock status, search and storage filters."}
           </p>
         </div>
       )}
