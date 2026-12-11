@@ -65,6 +65,9 @@ export interface WeeklyPlanOptions {
   includeOnline: boolean;
   preferMissingLimit: boolean;
   previousRecipeNames?: string[];
+  servings: number;
+  discoveryLevel: "familiar"|"balanced"|"adventurous";
+  preferredCuisines: string[];
 }
 export interface WeeklyPlanSuggestion {
   recipeId: number; name: string; imageUrl: string | null;
@@ -88,7 +91,7 @@ export function generateWeeklyPlan(options: WeeklyPlanOptions) {
     method: "POST", body: JSON.stringify({...options,withDetails:true}),
   });
 }
-export function saveWeeklyPlan(start: string, entries: (AddMealPlanEntryPayload & {externalId?:string})[]) {
+export function saveWeeklyPlan(start: string, entries: (AddMealPlanEntryPayload & {externalId?:string; servings?:number})[]) {
   return apiRequest<{ids: number[]; imported: number}>("/api/meal-plan/weekly-save", {
     method: "POST", body: JSON.stringify({ start, entries }),
   });
