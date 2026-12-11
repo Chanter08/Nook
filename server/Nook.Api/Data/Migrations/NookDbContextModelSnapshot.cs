@@ -238,6 +238,8 @@ namespace Nook.Api.Data.Migrations
                     b.Property<DateOnly>("PlanDate")
                         .HasColumnType("date");
 
+                    b.Property<int?>("PlannedServings").HasColumnType("int");
+
                     b.Property<int>("RecipeId")
                         .HasColumnType("int");
 
