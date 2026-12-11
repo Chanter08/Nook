@@ -34,7 +34,7 @@ public static class MealPlanEndpoints
     }
 
     private static async Task<IResult> GetSuggestions(DateOnly date, DateOnly today,
-        MealSuggestionService service, RecipeDiscoveryCatalog catalog, CancellationToken ct, string? mealType = null,
+        MealSuggestionService service, RecipeDiscoveryCatalog catalog, NookDbContext db, CancellationToken ct, string? mealType = null,
         string mode = "expiry", int maxMissing = 2, bool assumeStaples = true, bool external = false,
         int offset = 0, bool includeNearMatches = false, string? q = null, string source = "all", bool withSources = false)
     {
@@ -42,7 +42,7 @@ public static class MealPlanEndpoints
             Math.Abs(today.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber) > 1 ||
             maxMissing < 0 || maxMissing > 100 || offset < 0 || offset > 10000 ||
             (q?.Length ?? 0) > 200 || !RecipeDiscoveryCatalog.SourceIds.Contains(source) || mode is not ("expiry" or "available" or "quick" or "variety" or "discover") ||
-            (mealType is not null && !AllowedMealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
+            (mealType is not null && (mealType.Length > 100 || (!AllowedMealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase) && !RecipeCategories.Components.Contains(mealType, StringComparer.OrdinalIgnoreCase) && !await db.RecipeTypes.AnyAsync(t => t.Name == mealType, ct)))))
             return Results.BadRequest(new { message = "Invalid suggestion date or filters." });
         try
         {
