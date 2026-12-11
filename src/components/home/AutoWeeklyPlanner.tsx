@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { generateWeeklyPlan, saveWeeklyPlan, type WeeklyPlanOptions, type WeeklyPlanSlot, type WeeklyPlanDraft } from "@/api/mealPlan";
@@ -32,8 +32,8 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
   const [maxMissing,setMaxMissing] = useState(5);
   const [includeOnline,setIncludeOnline] = useState(true);
   const [servings,setServings] = useState(2);
-  const [discoveryLevel,setDiscoveryLevel] = useState<WeeklyPlanOptions['discoveryLevel']>("balanced");
-  const [preferredCuisines,setPreferredCuisines] = useState<string[]>(cuisines);
+  const [discoveryLevel,setDiscoveryLevel] = useState<WeeklyPlanOptions['discoveryLevel']>(()=>{try {const saved=localStorage.getItem("nook:planner:discovery");return saved==="familiar"||saved==="adventurous"?saved:"balanced";}catch{return "balanced";}});
+  const [preferredCuisines,setPreferredCuisines] = useState<string[]>(()=>{try{const stored=JSON.parse(localStorage.getItem("nook:planner:cuisines")??"null");return Array.isArray(stored)?cuisines.filter(c=>stored.includes(c)):cuisines;}catch{return cuisines;}});
   const [preferMissingLimit,setPreferMissingLimit] = useState(true);
   const [summary,setSummary] = useState<WeeklyPlanDraft|null>(null);
   const [assumeStaples,setAssumeStaples] = useState(true);
@@ -48,6 +48,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
   const [error,setError] = useState("");
   const [success,setSuccess] = useState("");
   const [seed,setSeed] = useState(0);
+  useEffect(()=>{try{localStorage.setItem("nook:planner:discovery",discoveryLevel);localStorage.setItem("nook:planner:cuisines",JSON.stringify(preferredCuisines));}catch{/* Storage may be disabled. */}},[discoveryLevel,preferredCuisines]);
   const days = start ? Array.from({length:7},(_,i)=>addDays(start,i)) : [];
   const dutyDates = [...new Set(events.filter(isDutyEvent).map(getCalendarEventDateKey))].filter(date=>days.includes(date));
   const options: WeeklyPlanOptions = {start,mealTypes,skipDates,dutyDates:dutyAware?dutyDates:[],maxMissing,assumeStaples,dutyMaxMinutes,maxMinutes,maxCalories,minProtein,allowRepeats,seed,includeOnline,preferMissingLimit,servings,discoveryLevel,preferredCuisines};
@@ -101,7 +102,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
           <label className="text-sm">Min protein per serving (g)<input type="number" min={0} max={500} step="0.1" placeholder="No minimum" value={minProtein??""} onChange={e=>{setMinProtein(optionalNumber(e.target.value));update();}} className={field}/></label>
         </div>
         {discoveryLevel!=="adventurous"&&<details className="rounded-xl border border-stone-200 p-3 dark:border-white/10"><summary className="cursor-pointer text-sm font-medium">Preferred cuisines ({preferredCuisines.length})</summary><p className="my-2 text-xs text-stone-500">Used when recipe cuisine metadata is available. Saved recipes remain familiar to your household.</p><div className="flex flex-wrap gap-2">{cuisines.map(c=><button type="button" key={c} aria-pressed={preferredCuisines.includes(c)} onClick={()=>{setPreferredCuisines(old=>old.includes(c)?old.filter(x=>x!==c):[...old,c]);update();}} className={preferredCuisines.includes(c)?button:secondary}>{c}</button>)}</div></details>}
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={preferMissingLimit} onChange={e=>{setPreferMissingLimit(e.target.checked);update();}}/><span>Allow more missing ingredients when it helps fill the week<span className="block text-xs text-stone-500">Recipes over your preferred limit are clearly labelled; turn off for strict filtering.</span></span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={preferMissingLimit} onChange={e=>{setPreferMissingLimit(e.target.checked);update();}}/><span>Allow more missing ingredients when it helps fill the week<span className="block text-xs text-stone-500">Allow up to three extra missing or unverified ingredients. These recipes are labelled; turn off for strict filtering.</span></span></label>
         <p className="text-xs text-stone-500">Nutrition and time filters exclude recipes without those values. Ingredient quantities are scaled to the selected serving count. Cooking times and nutrition per serving remain unchanged.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dutyAware} onChange={e=>{setDutyAware(e.target.checked);update();}}/> Prefer quick meals on known duty days</label>
         {dutyAware&&<label className="block text-sm">Duty day maximum time (min)<input type="number" min={5} max={240} required value={dutyMaxMinutes} onChange={e=>{setDutyMaxMinutes(Number(e.target.value));update();}} className={field}/></label>}
