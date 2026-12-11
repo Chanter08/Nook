@@ -12,7 +12,7 @@ public partial class CorrectRecipeCategories : Migration
     {
         b.Sql("""
             INSERT INTO [RecipeType] ([Name])
-            SELECT v.[Name] FROM (VALUES (N'Bread'), (N'Dough'), (N'Side'), (N'Sauce'), (N'Spread'), (N'Dessert'), (N'Drink'), (N'Marinade')) v([Name])
+            SELECT v.[Name] FROM (VALUES (N'Bread'), (N'Dough'), (N'Side'), (N'Sauce'), (N'Spread'), (N'Dessert'), (N'Drink'), (N'Marinade'), (N'Condiment'), (N'Dip'), (N'Baking')) v([Name])
             WHERE NOT EXISTS (SELECT 1 FROM [RecipeType] t WHERE LOWER(t.[Name]) = LOWER(v.[Name]));
 
             DECLARE @Fix TABLE ([RecipeId] int PRIMARY KEY, [Category] nvarchar(50) NOT NULL);
