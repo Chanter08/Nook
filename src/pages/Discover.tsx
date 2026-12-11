@@ -7,7 +7,7 @@ import MealSuggestions from "@/components/meals/MealSuggestions";
 export default function DiscoverPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  return <main className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
+  return <main className="mx-auto min-h-dvh w-full max-w-5xl lg:max-w-none px-4 pb-28 pt-8 sm:px-6 lg:px-8 sm:pt-12">
     <header className="flex items-center justify-between gap-3">
       <button type="button" aria-label="Back to meals" onClick={() => navigate("/meals")} className="rounded-full bg-stone-100 p-3 dark:bg-white/10"><ArrowLeft size={20} /></button>
       <h1 className="flex-1 text-3xl font-semibold">Find recipes</h1>
