@@ -61,4 +61,21 @@ public class WeeklyMealPlannerTests
         var repeat = WeeklyMealPlanner.Build(Options(5) with { AllowRepeats = true }, recipes, [], [], new HashSet<int>(), new HashSet<int>());
         Assert.All(repeat, x => Assert.Equal("Chicken", Assert.Single(x.Suggestion!.MissingIngredients)));
     }
+
+    [Fact]
+    public void ComponentsNeverBecomeAutomaticMealsEvenWithOldDinnerTag()
+    {
+        var dough = Recipe(1, "Pizza dough");
+        dough.RecipeRecipeTypes.Add(new RecipeRecipeType { RecipeType = new RecipeType { Name = "Dough" } });
+        var bread = Recipe(2, "Bread");
+        bread.RecipeRecipeTypes.Add(new RecipeRecipeType { RecipeType = new RecipeType { Name = "Bread" } });
+        var archived = Recipe(3, "Old dough");
+        archived.IsArchived = true;
+        var main = Recipe(4, "Chicken dinner");
+        var slots = WeeklyMealPlanner.Build(Options(5), [dough,bread,archived,main], [Stock(1200)], [], new HashSet<int>(), new HashSet<int>());
+        Assert.Equal(4, Assert.Single(slots.Where(x => x.Suggestion != null)).Suggestion!.RecipeId);
+        Assert.Equal(new[] {"Side"}, RecipeCategories.FromExternal("side"));
+        Assert.Equal(new[] {"Dough"}, RecipeCategories.FromExternal("pizza dough"));
+        Assert.Equal(new[] {"Dessert"}, RecipeCategories.FromExternal("dessert"));
+    }
 }
