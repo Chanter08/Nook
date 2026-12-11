@@ -20,7 +20,7 @@ public sealed record RecipeDiscoveryResult(IReadOnlyList<WebRecipe> Recipes, str
 public sealed class RecipeDiscoveryCatalog(IEnumerable<IOnlineRecipeProvider> providers, IConfiguration config,
     ILogger<RecipeDiscoveryCatalog> logger)
 {
-    public static readonly string[] SourceIds = ["all", "open-corpus", "forkue", "publishers", "unitools"];
+    public static readonly string[] SourceIds = ["all", "everyday", "open-corpus", "forkue", "publishers", "unitools"];
     public async Task<RecipeDiscoveryResult> GetAsync(string source, CancellationToken ct)
     {
         var enabled = providers.Where(p => (source == "all" || p.Id == source) &&
