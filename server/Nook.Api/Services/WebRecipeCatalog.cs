@@ -9,14 +9,20 @@ public sealed record WebRecipe(string ExternalId, string SourceName, string Sour
     string License, string LicenseUrl, CreateRecipeRequest Recipe,
     bool CanImport = true, string? Attribution = null, bool HasIngredientData = true)
 {
+    public bool CanPlan => CanImport && HasIngredientData && Recipe.Ingredients.Count > 0 && Recipe.Steps.Count > 0 &&
+        Recipe.MealTypes.Any(t => RecipeCategories.MealSlots.Contains(t, StringComparer.OrdinalIgnoreCase)) &&
+        !RecipeCategories.IsComponent(Recipe.MealTypes);
+
     public Recipe ToCandidate() => new()
     {
-        Name = Recipe.Name, Servings = Recipe.Servings,
+        Name = Recipe.Name, Servings = Recipe.Servings, ImageUrl = Recipe.ImageUrl,
+        Calories = Recipe.Calories, ProteinGrams = Recipe.ProteinGrams,
+        RecipeRecipeTypes = Recipe.MealTypes.Select(t => new RecipeRecipeType { RecipeType = new RecipeType { Name = t } }).ToList(),
         PrepTimeMinutes = Recipe.PrepTimeMinutes, CookTimeMinutes = Recipe.CookTimeMinutes,
         RecipeIngredients = Recipe.Ingredients.Select((i, index) => new RecipeIngredient
         {
             Ingredient = new Ingredient { Name = i.Name }, Quantity = i.Quantity,
-            Unit = i.Unit, SortOrder = index
+            Unit = i.Unit, Notes = i.Notes, SortOrder = index
         }).ToList()
     };
 }
