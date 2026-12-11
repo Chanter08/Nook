@@ -3,13 +3,14 @@ import type { RecipeDetail } from "@/types/recipe";
 
 interface Props {
   recipe: RecipeDetail;
+  initialServings?: number;
   onClose: () => void;
   onFinish: (servings: number) => void;
 }
 
-export default function CookingMode({ recipe, onClose, onFinish }: Props) {
+export default function CookingMode({ recipe, initialServings, onClose, onFinish }: Props) {
   const base = recipe.servings && recipe.servings > 0 ? recipe.servings : 1;
-  const [servings, setServings] = useState(base);
+  const [servings, setServings] = useState(initialServings ?? base);
   const [checked, setChecked] = useState<number[]>([]);
   const [step, setStep] = useState(-1);
   const [minutes, setMinutes] = useState("5");

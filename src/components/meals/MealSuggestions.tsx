@@ -117,7 +117,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
         {external && <div className="space-y-2">
           <label className="block text-sm">Recipe sources
             <select disabled={loading} value={source} onChange={e=>{setSource(e.target.value);if(e.target.value==="publishers")setMode("discover");setResults(null);setError("");}} className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
-              <option value="all">All online sources</option><option value="open-corpus">Open Recipe Corpus (cookbooks)</option><option value="forkue">Forkue (ingredient cards)</option><option value="publishers">Publisher websites (recent posts)</option><option value="unitools">UniTools (open catalogue)</option>
+              <option value="all">All recipe sources</option><option value="everyday">Nook Everyday (original recipes)</option><option value="open-corpus">Open Recipe Corpus (cookbooks)</option><option value="forkue">Forkue (ingredient cards)</option><option value="publishers">Publisher websites (recent posts)</option><option value="unitools">UniTools (open catalogue)</option>
             </select>
           </label>
           <p className="text-xs text-stone-500">Searches cached catalogues and recent publisher feed titles. Pantry details and search text stay on your server. Some sources provide links rather than full recipes; no general web scraping or AI-generated images.</p>
@@ -174,7 +174,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
           <div className="min-w-0 flex-1 space-y-1">
             {r.webRecipe ? <p className="font-semibold">{r.name}</p> :
               <Link to={"/meals/" + r.recipeId} className="font-semibold hover:underline">{r.name}</Link>}
-            {r.webRecipe && <p className="text-xs text-stone-500">Online recipe · <a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a> {r.webRecipe.licenseUrl && <>· <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></>}</p>}
+            {r.webRecipe && <p className="text-xs text-stone-500">Online recipe · {r.webRecipe.sourceUrl?<a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a>:r.webRecipe.sourceName} {r.webRecipe.licenseUrl && <>· <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></>}</p>}
             {r.webRecipe?.attribution && <p className="text-xs text-stone-500">{r.webRecipe.attribution}</p>}
             {r.webRecipe?.hasIngredientData===false?<p className="text-xs text-stone-500">Publisher post · pantry coverage not available</p>:<p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>}
             {mode !== "discover" && r.webRecipe && r.missingIngredients.length + r.unverifiedIngredients.length > Number(maxMissing) &&

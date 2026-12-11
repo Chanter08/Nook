@@ -135,4 +135,68 @@ public class WeeklyMealPlannerTests
         Assert.Equal(web.ExternalId,suggestion.WebRecipe!.ExternalId);
         Assert.Equal(100,suggestion.AvailablePercent);
     }
+
+    [Fact]
+    public void ChickpeasDoNotCountAsPrimaryIngredientOfMuttonStew()
+    {
+        var stew=Recipe(1,"Mutton stew",145);
+        stew.RecipeIngredients = [new RecipeIngredient { Ingredient=new Ingredient{Name="Mutton on the bone"},Quantity=400,Unit="g" },
+            new RecipeIngredient { Ingredient=new Ingredient{Name="Chickpeas"},Quantity=100,Unit="g" }];
+        var pantry=new[] { new PantryItem{PantryItemId=1,Name="Chickpeas",Quantity=400,Unit="g"} };
+        var match=MealSuggestionService.Evaluate(stew,pantry,new Dictionary<int,decimal>{{1,400}},Start);
+        Assert.Equal(0,match.MainIngredientCoverage);
+        Assert.Empty(match.MatchedMainIngredients!);
+        Assert.Equal(50,match.AvailablePercent);
+        Assert.Contains("Mutton on the bone",match.MissingIngredients);
+        var curry=Recipe(2,"Chickpea curry",30);
+        curry.RecipeIngredients=[new RecipeIngredient{Ingredient=new Ingredient{Name="Chickpeas"},Quantity=200,Unit="g"}];
+        var slots=WeeklyMealPlanner.Build(Options(5),[stew,curry],pantry,[],new HashSet<int>(),new HashSet<int>());
+        Assert.Equal(2,slots[0].Suggestion!.RecipeId);
+    }
+
+    [Fact]
+    public void PortionsScalePantryReservationsWithoutChangingBaseRecipe()
+    {
+        var recipe=Recipe(1,"Family chicken");
+        recipe.Servings=6;
+        recipe.RecipeIngredients.Single().Quantity=900;
+        var pantry=new[]{Stock(600)};
+        var match=MealSuggestionService.Evaluate(recipe,pantry,new Dictionary<int,decimal>{{1,600}},Start,plannedServings:2);
+        Assert.Equal(100,match.AvailablePercent);
+        Assert.Equal(2,match.Servings);
+        Assert.Equal(900m,recipe.RecipeIngredients.Single().Quantity);
+        var existing=new MealPlanEntry{MealPlanEntryId=1,RecipeId=1,PlanDate=Start,MealType="Dinner",PlannedServings=2};
+        var slots=WeeklyMealPlanner.Build(Options() with {Servings=2},[recipe,Recipe(2,"Chicken second")],pantry,[existing],new HashSet<int>(),new HashSet<int>());
+        Assert.Equal(2,Assert.Single(slots.Where(x=>x.Suggestion!=null)).Suggestion!.RecipeId);
+        Assert.Equal(600m,pantry[0].Quantity);
+    }
+
+    [Fact]
+    public void FamiliarModeUsesPreferredCuisineAndSavedRecipes()
+    {
+        var familiar=EverydayRecipeProvider.Recipes.First(r=>r.ExternalId=="everyday:teriyaki-chicken");
+        var unknown=familiar with {ExternalId="test:unknown"};
+        var first=familiar.ToCandidate(); first.RecipeId=-1;
+        var second=unknown.ToCandidate(); second.RecipeId=-2; second.Name="Unknown dish"; second.RecipeCuisines.Clear();
+        var pool=new Dictionary<int,WebRecipe>{{-1,familiar},{-2,unknown}};
+        var options=Options(100) with {DiscoveryLevel="familiar",PreferredCuisines=["Japanese"],Servings=2};
+        var slots=WeeklyMealPlanner.Build(options,[first,second],[],[],new HashSet<int>(),new HashSet<int>(),pool);
+        Assert.Equal(familiar.ExternalId,Assert.Single(slots.Where(x=>x.Suggestion!=null)).Suggestion!.WebRecipe!.ExternalId);
+        Assert.DoesNotContain(WeeklyMealPlanner.Build(options with {PreferredCuisines=["Italian"]},[first,second],[],[],new HashSet<int>(),new HashSet<int>(),pool),s=>s.Suggestion!=null);
+        Assert.Equal(2,WeeklyMealPlanner.Build(options with {DiscoveryLevel="adventurous"},[first,second],[],[],new HashSet<int>(),new HashSet<int>(),pool).Count(s=>s.Suggestion!=null));
+    }
+
+    [Fact]
+    public void EverydayCatalogueHasCompleteTwoServingRecipes()
+    {
+        Assert.Equal(20,EverydayRecipeProvider.Recipes.Count);
+        Assert.Equal(20,EverydayRecipeProvider.Recipes.Select(x=>x.ExternalId).Distinct().Count());
+        Assert.All(EverydayRecipeProvider.Recipes,r=>{
+            Assert.True(r.CanPlan);
+            Assert.Equal(2,r.Recipe.Servings);
+            Assert.NotEmpty(r.Recipe.Cuisines);
+            Assert.All(r.Recipe.Ingredients,i=>Assert.True(i.Quantity>0));
+            Assert.Null(r.Recipe.Calories);
+        });
+    }
 }
