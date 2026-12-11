@@ -10,7 +10,8 @@ public static partial class RecipeIngredientMatching
         "short rib" or "short ribs" or "beef short rib" or "beef short ribs" or "beef short-rib" or "beef short-ribs" => "beef short ribs",
         "sirloin steak" or "sirloin steaks" or "beef sirloin steak" or "beef sirloin steaks" => "sirloin steak",
         "ribeye steak" or "ribeye steaks" or "rib-eye steak" or "rib eye steak" or "beef ribeye steak" => "ribeye steak",
-        "chicken breast" or "chicken breasts" or "boneless skinless chicken breast" or "boneless skinless chicken breasts" => "chicken breast",
+        "chicken breast" or "chicken breasts" => "chicken breast",
+        "boneless skinless chicken breast" or "boneless skinless chicken breasts" => "boneless skinless chicken breast",
         "chicken thigh" or "chicken thighs" => "chicken thighs",
         "beef mince" or "minced beef" or "ground beef" => "beef mince",
         "potato" or "potatoes" => "potatoes",
@@ -25,8 +26,8 @@ public static partial class RecipeIngredientMatching
     // confirmation instead of claiming that it is definitely sirloin or ribeye.
     public static bool PossibleSubstitute(string recipeName, string required, string stocked) =>
         recipeName.Contains("tagliata", StringComparison.OrdinalIgnoreCase) &&
-        Canonical(required) is "sirloin steak" or "ribeye steak" &&
-        Canonical(stocked) is "tagliata" or "beef tagliata" or "tagliata steak" or "beef tagliata steak";
+        (Canonical(required) is "sirloin steak" or "ribeye steak") &&
+        (Canonical(stocked) is "tagliata" or "beef tagliata" or "tagliata steak" or "beef tagliata steak");
 
     [GeneratedRegex(@"\b(beef|steak|short ribs?|tagliata|chicken|turkey|pork|lamb|salmon|cod|tuna|shrimp|prawns?|octopus|tofu|tempeh|lentils?|chickpeas?|beans|eggs?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex MainFoodPattern();
