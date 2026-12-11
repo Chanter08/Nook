@@ -246,7 +246,7 @@ function AddRecipePage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Meal type</h2>
+          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Recipe categories</h2>
 
           <div className="mt-4 flex flex-wrap gap-2">
             {options.mealTypes.map((type) => {
