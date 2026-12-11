@@ -8,7 +8,8 @@ public sealed record ExpiringIngredient(string Name, DateOnly ExpiryDate);
 public sealed record MealSuggestion(int RecipeId, string Name, string? ImageUrl,
     int Servings, int TotalTimeMinutes, int Score, int AvailablePercent,
     string[] MissingIngredients, string[] UnverifiedIngredients, ExpiringIngredient[] ExpiringIngredients,
-    string[] AssumedStaples, WebRecipe? WebRecipe = null);
+    string[] AssumedStaples, WebRecipe? WebRecipe = null,
+    string[]? MatchedMainIngredients = null, int MainIngredientCoverage = 0, string[]? PossibleSubstitutions = null);
 
 /// <summary>Read-only ranking of saved recipes against current pantry stock.</summary>
 public sealed class MealSuggestionService(NookDbContext db)
@@ -113,19 +114,26 @@ public sealed class MealSuggestionService(NookDbContext db)
         var unknown = new List<string>();
         var expiring = new HashSet<ExpiringIngredient>();
         var assumed = new List<string>();
+        var mainMatches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var substitutions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        decimal mainCoverage = 0;
+        int mainCount = 0;
         decimal coverage = 0, urgency = 0;
         var count = 0;
         foreach (var ingredient in recipe.RecipeIngredients.OrderBy(i => i.SortOrder))
         {
             var name = ingredient.Ingredient.Name;
             var normalizedName = RecipeCookingService.NormalizeName(name);
+            var canonical = RecipeIngredientMatching.Canonical(name);
+            var main = RecipeIngredientMatching.IsMainIngredient(name);
+            if (main) mainCount++;
             var staple = StapleGroup(normalizedName);
             // Only assume untracked staples. Explicit stock, including expired or empty
             // rows and common aliases, overrides the assumption.
             var matchingStock = pantry.Where(p =>
             {
                 var pantryName = RecipeCookingService.NormalizeName(p.Name);
-                return pantryName == normalizedName ||
+                return RecipeIngredientMatching.Canonical(p.Name) == canonical ||
                     (assumeStaples && staple is not null && StapleGroup(pantryName) == staple);
             }).ToList();
             if (assumeStaples && staple is not null && matchingStock.Count == 0)
@@ -135,7 +143,11 @@ public sealed class MealSuggestionService(NookDbContext db)
             }
 
             count++;
-            var candidates = matchingStock.Where(p => p.ExpiryDate is null || p.ExpiryDate >= date)
+            var potentialSubstitutes = matchingStock.Count == 0
+                ? pantry.Where(p => RecipeIngredientMatching.PossibleSubstitute(recipe.Name, name, p.Name)).ToList()
+                : new List<PantryItem>();
+            var isSubstitute = potentialSubstitutes.Count > 0;
+            var candidates = (isSubstitute ? potentialSubstitutes : matchingStock).Where(p => p.ExpiryDate is null || p.ExpiryDate >= date)
                 .OrderBy(p => p.ExpiryDate ?? DateOnly.MaxValue).ThenBy(p => p.PantryItemId).ToList();
             var remaining = 1m;
             var hasConvertible = false;
@@ -152,6 +164,12 @@ public sealed class MealSuggestionService(NookDbContext db)
                 var fraction = needed <= available ? remaining : used / required.Value;
                 balance[item.PantryItemId] = Math.Max(0, available - used);
                 remaining -= fraction;
+                if (main && fraction > 0)
+                {
+                    mainMatches.Add(item.Name);
+                    mainCoverage += fraction * (isSubstitute ? 0.65m : 1m);
+                }
+                if (isSubstitute && fraction > 0) substitutions.Add(item.Name + " may work instead of " + name + "; confirm the cut.");
                 if (item.ExpiryDate is { } expiry && expiry.DayNumber - date.DayNumber <= 7 && fraction > 0)
                 {
                     expiring.Add(new ExpiringIngredient(name, expiry));
@@ -160,9 +178,17 @@ public sealed class MealSuggestionService(NookDbContext db)
                 }
                 if (remaining <= 0.0000001m) { remaining = 0; break; }
             }
-            coverage += 1 - remaining;
+            if (!isSubstitute) coverage += 1 - remaining;
+            if (isSubstitute && remaining < 1) unknown.Add(name);
+            else if (main && remaining == 1 && candidates.Any(p => p.Quantity is null ||
+                (balance.TryGetValue(p.PantryItemId, out var qty) && qty > 0)) && (ingredient.Quantity is not > 0 || !hasConvertible))
+            {
+                // Name matches with unknown amounts are useful leads, not verified coverage.
+                foreach (var item in candidates.Where(p => p.Quantity is null || (balance.TryGetValue(p.PantryItemId, out var qty) && qty > 0))) mainMatches.Add(item.Name);
+                mainCoverage += 0.25m;
+            }
             urgency += ingredientUrgency;
-            if (remaining > 0)
+            if (remaining > 0 && !(isSubstitute && remaining < 1))
             {
                 if (candidates.Count > 0 && (ingredient.Quantity is not > 0 || !hasConvertible ||
                     candidates.Any(p => p.Quantity is null))) unknown.Add(name);
@@ -184,7 +210,9 @@ public sealed class MealSuggestionService(NookDbContext db)
             recipe.Servings is > 0 ? recipe.Servings.Value : 1, time, (int)Math.Round(score),
             availablePercent, missing.ToArray(), unknown.ToArray(),
             expiring.OrderBy(e => e.ExpiryDate).ThenBy(e => e.Name).ToArray(),
-            assumed.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+            assumed.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            MatchedMainIngredients: mainMatches.ToArray(), MainIngredientCoverage: mainCount == 0 ? 0 : (int)Math.Round(100 * mainCoverage / mainCount),
+            PossibleSubstitutions: substitutions.ToArray());
     }
     // Deliberately narrow defaults: no yeast, flour, butter, eggs or specialty oils.
     private static string? StapleGroup(string name) => name switch
