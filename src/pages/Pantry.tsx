@@ -21,7 +21,8 @@ import {
   getPantry,
   updatePantryItem,
 } from "@/api/pantry";
-import { addShoppingItem } from "@/api/shopping";
+import { useShoppingList } from "@/hooks/useShoppingList";
+import type { ShoppingListItem } from "@/types/shopping";
 import type {
   PantryItem,
   PantryItemPayload,
@@ -86,8 +87,21 @@ function formatDate(value: string) {
   }).format(new Date(`${value}T12:00:00`));
 }
 
+function shoppingName(name: string) {
+  return name.trim().toLowerCase().split(" ").filter(Boolean).join(" ");
+}
+
+function isOnShoppingList(item: PantryItem, activeItems: ShoppingListItem[]) {
+  return activeItems.some(row => {
+    if (item.shoppingCatalogItemId != null && row.shoppingCatalogItemId != null)
+      return item.shoppingCatalogItemId === row.shoppingCatalogItemId;
+    return shoppingName(item.name) === shoppingName(row.name);
+  });
+}
+
 function PantryPage() {
   const navigate = useNavigate();
+  const { shoppingList, offline: shoppingOffline, pendingCount: shoppingPending, addItem: addShoppingItem, refresh: refreshShopping } = useShoppingList();
   const [pantry, setPantry] = useState<PantryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -140,6 +154,11 @@ function PantryPage() {
         .some((value) => value!.toLowerCase().includes(normalizedQuery));
     });
   }, [location, pantry?.items, query, stockFilter]);
+
+  const onShoppingList = useMemo(() => {
+    const activeItems = shoppingList?.items ?? [];
+    return new Set((pantry?.items ?? []).filter(item => isOnShoppingList(item, activeItems)).map(item => item.id));
+  }, [pantry?.items, shoppingList]);
 
   const groups = useMemo(() => {
     const map = new Map<PantryStorageLocation, PantryItem[]>();
@@ -198,6 +217,7 @@ function PantryPage() {
   }
 
   async function sendToShopping(item: PantryItem) {
+    if (onShoppingList.has(item.id) || shoppingOffline || shoppingPending || shoppingIds.includes(item.id)) return;
     try {
       setShoppingIds((current) => [...current, item.id]);
       setActionError(null);
@@ -237,7 +257,7 @@ function PantryPage() {
     setStatus(
       `${added} ${added === 1 ? "item" : "items"} added from the receipt.${shoppingMessage}`,
     );
-    await refresh();
+    await Promise.all([refresh(), refreshShopping()]);
   }
 
   function openAdd() {
@@ -468,10 +488,16 @@ function PantryPage() {
                           </p>
                         )}
 
-                        {item.isLowStock && (
+                        {item.isLowStock && onShoppingList.has(item.id) && (
+                          <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                            <ShoppingCart size={13} aria-hidden="true" /> On shopping list
+                          </p>
+                        )}
+                        {item.isLowStock && !onShoppingList.has(item.id) && (
                           <button
                             type="button"
-                            disabled={shoppingIds.includes(item.id)}
+                            disabled={shoppingIds.includes(item.id) || shoppingOffline || shoppingPending > 0}
+                            title={shoppingOffline || shoppingPending > 0 ? "Shopping list must be synced before adding items" : undefined}
                             onClick={() => void sendToShopping(item)}
                             className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 transition hover:bg-amber-100 disabled:opacity-40 dark:bg-amber-400/10 dark:text-amber-300"
                           >
