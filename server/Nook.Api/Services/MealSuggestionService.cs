@@ -184,7 +184,11 @@ public sealed class MealSuggestionService(NookDbContext db)
                 (balance.TryGetValue(p.PantryItemId, out var qty) && qty > 0)) && (ingredient.Quantity is not > 0 || !hasConvertible))
             {
                 // Name matches with unknown amounts are useful leads, not verified coverage.
-                foreach (var item in candidates.Where(p => p.Quantity is null || (balance.TryGetValue(p.PantryItemId, out var qty) && qty > 0))) mainMatches.Add(item.Name);
+                foreach (var item in candidates.Where(p => p.Quantity is null || (balance.TryGetValue(p.PantryItemId, out var qty) && qty > 0)))
+                {
+                    mainMatches.Add(item.Name);
+                    if (isSubstitute) substitutions.Add(item.Name + " may work instead of " + name + "; confirm the cut and quantity.");
+                }
                 mainCoverage += 0.25m;
             }
             urgency += ingredientUrgency;
