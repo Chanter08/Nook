@@ -8,16 +8,22 @@ public sealed record WeeklyPlanOptions(DateOnly Start, string[] MealTypes, DateO
     DateOnly[]? DutyDates, int MaxMissing = 5, bool AssumeStaples = true,
     int DutyMaxMinutes = 30, int? MaxMinutes = null, int? MaxCalories = null,
     decimal? MinProtein = null, bool AllowRepeats = false, int Seed = 0,
-    bool IncludeOnline = false, bool PreferMissingLimit = false, string[]? PreviousRecipeNames = null, bool WithDetails = false);
+    bool IncludeOnline = false, bool PreferMissingLimit = false, string[]? PreviousRecipeNames = null, bool WithDetails = false,
+    int? Servings = null, string DiscoveryLevel = "balanced", string[]? PreferredCuisines = null);
 public sealed record WeeklyPlanSlot(DateOnly Date, string MealType, string Status,
     MealSuggestion? Suggestion = null, int? Calories = null, decimal? ProteinGrams = null,
     string? Reason = null);
-public sealed record WeeklyPlanSelection(DateOnly Date, string MealType, int RecipeId, string? ExternalId = null);
+public sealed record WeeklyPlanSelection(DateOnly Date, string MealType, int RecipeId, string? ExternalId = null, int? Servings = null);
 public sealed record WeeklyPlanDraft(WeeklyPlanSlot[] Slots, int SavedCandidates, int OnlineCandidates, string[] UnavailableSources);
 public sealed record WeeklyPlanSave(DateOnly Start, WeeklyPlanSelection[] Entries);
 
 public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog catalog)
 {
+    public static readonly string[] DefaultCuisines = ["Italian","Mediterranean","Maltese","American","Mexican","Chinese","Japanese","Korean","Thai","Indian","Greek","Middle Eastern","French","British"];
+    public static bool IsFamiliar(Recipe recipe, WebRecipe? web, IReadOnlySet<string> preferred) =>
+        web is null || web.ExternalId.StartsWith("everyday:",StringComparison.Ordinal) ||
+        recipe.RecipeCuisines.Any(c => preferred.Contains(c.Cuisine.Name)) ||
+        (web.Recipe.Cuisines.Any(c => preferred.Contains(c)));
     public static readonly string[] MealTypes = ["Breakfast", "Lunch", "Dinner", "Snack"];
     public static bool SupportsMeal(Recipe recipe, string mealType) =>
         RecipeCategories.SupportsAutomaticMeal(recipe, mealType);
@@ -40,6 +46,8 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
         var recent = (await db.CookedRecipes.AsNoTracking()
             .Where(c => c.UndoneAtUtc == null && c.CookedAtUtc >= cutoff)
             .Select(c => c.RecipeId).Distinct().ToListAsync(ct)).ToHashSet();
+        var history = (await db.CookedRecipes.AsNoTracking().Where(c=>c.UndoneAtUtc == null)
+            .GroupBy(c=>c.RecipeId).Select(g=>new { Id=g.Key, Count=g.Count() }).ToListAsync(ct)).ToDictionary(x=>x.Id,x=>x.Count);
         var savedCount = recipes.Count(r => options.MealTypes.Any(t => SupportsMeal(r,t)) && r.RecipeIngredients.Count > 0);
         var online = new Dictionary<int, WebRecipe>();
         string[] unavailable = [];
@@ -65,12 +73,12 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
             }
             catch (WebRecipeUnavailableException) { unavailable = ["all online sources"]; }
         }
-        return new(Build(options, recipes, pantry, existing, cookedIds, recent, online), savedCount, online.Count, unavailable);
+        return new(Build(options, recipes, pantry, existing, cookedIds, recent, online, history), savedCount, online.Count, unavailable);
     }
 
     public static WeeklyPlanSlot[] Build(WeeklyPlanOptions options, IReadOnlyList<Recipe> recipes,
         IReadOnlyList<PantryItem> pantry, IReadOnlyList<MealPlanEntry> existing,
-        IReadOnlySet<int> cookedIds, IReadOnlySet<int> recentlyCooked, IReadOnlyDictionary<int,WebRecipe>? online = null)
+        IReadOnlySet<int> cookedIds, IReadOnlySet<int> recentlyCooked, IReadOnlyDictionary<int,WebRecipe>? online = null, IReadOnlyDictionary<int,int>? history = null)
     {
         var balance = pantry.Where(p => p.Quantity > 0).ToDictionary(p => p.PantryItemId, p => p.Quantity!.Value);
         var byId = recipes.ToDictionary(r => r.RecipeId);
@@ -78,7 +86,7 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
         // This is intentionally conservative: a draft cannot consume already-promised ingredients.
         foreach (var entry in existing.OrderBy(p => p.PlanDate).ThenBy(p => p.MealPlanEntryId))
             if (!cookedIds.Contains(entry.MealPlanEntryId) && byId.TryGetValue(entry.RecipeId, out var saved))
-                MealSuggestionService.Evaluate(saved, pantry, balance, entry.PlanDate, assumeStaples: options.AssumeStaples);
+                MealSuggestionService.Evaluate(saved, pantry, balance, entry.PlanDate, assumeStaples: options.AssumeStaples, plannedServings: entry.PlannedServings);
 
         var used = existing.Where(p => p.PlanDate >= options.Start && p.PlanDate < options.Start.AddDays(7))
             .Select(p => p.RecipeId).ToHashSet();
@@ -86,6 +94,11 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
         var duty = (options.DutyDates ?? []).ToHashSet();
         var random = new Random(options.Seed);
         var previousNames = (options.PreviousRecipeNames ?? []).Select(RecipeCookingService.NormalizeName).ToHashSet();
+        var preferred = (options.PreferredCuisines ?? DefaultCuisines).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unfamiliarCount = 0;
+        var slotCount = (7-skip.Count)*options.MealTypes.Length;
+        WebRecipe? Source(Recipe r) => online is not null && online.TryGetValue(r.RecipeId,out var w) ? w : null;
+        bool Familiar(Recipe r) => IsFamiliar(r,Source(r),preferred);
         var slots = new List<WeeklyPlanSlot>();
         for (var day = 0; day < 7; day++)
         {
@@ -106,6 +119,7 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
                 var maxTime = busy ? Math.Min(options.MaxMinutes ?? int.MaxValue, options.DutyMaxMinutes) : options.MaxMinutes;
                 var candidates = recipes.Where(r => SupportsMeal(r, type) && r.RecipeIngredients.Count > 0 &&
                     (options.AllowRepeats || !used.Contains(r.RecipeId)) &&
+                    (options.DiscoveryLevel == "adventurous" || Familiar(r) || (options.DiscoveryLevel == "balanced" && unfamiliarCount < Math.Max(1,slotCount/4))) &&
                     (maxTime is null || ((r.PrepTimeMinutes ?? 0) + (r.CookTimeMinutes ?? 0) > 0 &&
                         (r.PrepTimeMinutes ?? 0) + (r.CookTimeMinutes ?? 0) <= maxTime.Value)) &&
                     (options.MaxCalories is null || (r.Calories.HasValue && r.Calories.Value <= options.MaxCalories.Value)) &&
@@ -113,16 +127,19 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
                     .OrderBy(r => r.RecipeId)
                     .Select(r => (Recipe: r, Match: MealSuggestionService.Evaluate(r, pantry,
                         new Dictionary<int, decimal>(balance), date, busy ? "quick" : "expiry",
-                        recentlyCooked.Contains(r.RecipeId), options.AssumeStaples)))
+                        recentlyCooked.Contains(r.RecipeId), options.AssumeStaples, options.Servings)))
                     .Where(x => options.PreferMissingLimit || x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length <= options.MaxMissing)
-                    .Select(x => (x.Recipe, x.Match, Rank: x.Match.Score + 0.65 * x.Match.MainIngredientCoverage - (used.Contains(x.Recipe.RecipeId) ? 35 : 0)
+                    .Select(x => (x.Recipe, x.Match, Rank: x.Match.Score + 0.9 * x.Match.MainIngredientCoverage
+                        - (x.Recipe.RecipeIngredients.Any(i=>RecipeIngredientMatching.IsMainIngredient(i.Ingredient.Name)) && x.Match.MainIngredientCoverage == 0 ? 35 : 0)
+                        + (options.DiscoveryLevel != "adventurous" && Familiar(x.Recipe) ? 18 : 0)
+                        + (history is not null && history.TryGetValue(x.Recipe.RecipeId,out var times) ? Math.Min(15,times*3) : 0)
+                        - Math.Max(0,x.Match.TotalTimeMinutes-45)*0.12 - (used.Contains(x.Recipe.RecipeId) ? 35 : 0)
                         - (recentlyCooked.Contains(x.Recipe.RecipeId) ? 10 : 0)
                         - 2 * (x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length)
                         - 3 * Math.Max(0, x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length - options.MaxMissing)
                         - (previousNames.Contains(RecipeCookingService.NormalizeName(x.Recipe.Name)) ? 30 : 0)
                         + random.Next(0, 17)))
-                    .OrderByDescending(x => x.Match.MainIngredientCoverage > 0)
-                    .ThenByDescending(x => x.Rank).ThenByDescending(x => x.Match.AvailablePercent)
+                    .OrderByDescending(x => x.Rank).ThenByDescending(x => x.Match.AvailablePercent)
                     .ThenBy(x => x.Recipe.RecipeId).ToArray();
                 if (candidates.Length == 0)
                 {
@@ -134,7 +151,8 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
                 var chosen = candidates[0];
                 // Commit only this candidate's allocation to the simulated stock.
                 MealSuggestionService.Evaluate(chosen.Recipe, pantry, balance, date,
-                    busy ? "quick" : "expiry", recentlyCooked.Contains(chosen.Recipe.RecipeId), options.AssumeStaples);
+                    busy ? "quick" : "expiry", recentlyCooked.Contains(chosen.Recipe.RecipeId), options.AssumeStaples, options.Servings);
+                if (!Familiar(chosen.Recipe)) unfamiliarCount++;
                 used.Add(chosen.Recipe.RecipeId);
                 var match = online is not null && online.TryGetValue(chosen.Recipe.RecipeId,out var web)
                     ? chosen.Match with { RecipeId = 0, WebRecipe = web } : chosen.Match;
