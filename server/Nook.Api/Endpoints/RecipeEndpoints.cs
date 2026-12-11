@@ -16,6 +16,7 @@ public static class RecipeEndpoints
         group.MapGet("/options", GetOptions);
         group.MapPost("", CreateRecipe);
         group.MapGet("/{id:int}", GetRecipe);
+        group.MapPut("/{id:int}/categories", UpdateCategories);
 
         return app;
     }
@@ -271,6 +272,31 @@ public static class RecipeEndpoints
         {
             Id = recipe.RecipeId
         });
+    }
+
+    public sealed record CategoryUpdate(string[] Categories);
+
+    private static async Task<IResult> UpdateCategories(int id, CategoryUpdate request, NookDbContext db, CancellationToken ct)
+    {
+        if (request.Categories is null || request.Categories.Length > 30 ||
+            request.Categories.Any(c => string.IsNullOrWhiteSpace(c) || c.Length > 100))
+            return Results.BadRequest(new { message = "Select valid recipe categories." });
+        var names = request.Categories.Select(c => c.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var types = await db.RecipeTypes.ToListAsync(ct);
+        var selected = types.Where(t => names.Contains(t.Name, StringComparer.OrdinalIgnoreCase))
+            .GroupBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.OrderBy(t => t.RecipeTypeId).First()).ToList();
+        if (selected.Count != names.Length)
+            return Results.BadRequest(new { message = "One or more categories are not recognised." });
+        var recipe = await db.Recipes.Include(r => r.RecipeRecipeTypes)
+            .SingleOrDefaultAsync(r => r.RecipeId == id && !r.IsArchived, ct);
+        if (recipe is null) return Results.NotFound();
+        var ids = selected.Select(t => t.RecipeTypeId).ToHashSet();
+        foreach (var link in recipe.RecipeRecipeTypes.Where(t => !ids.Contains(t.RecipeTypeId)).ToList())
+            db.RecipeRecipeTypes.Remove(link);
+        foreach (var type in selected.Where(t => !recipe.RecipeRecipeTypes.Any(link => link.RecipeTypeId == t.RecipeTypeId)))
+            recipe.RecipeRecipeTypes.Add(new RecipeRecipeType { RecipeTypeId = type.RecipeTypeId });
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(selected.Select(t => t.Name).OrderBy(n => n).ToArray());
     }
 
     private static async Task<IResult> GetOptions(NookDbContext db)
