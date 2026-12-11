@@ -121,7 +121,8 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
                         - 3 * Math.Max(0, x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length - options.MaxMissing)
                         - (previousNames.Contains(RecipeCookingService.NormalizeName(x.Recipe.Name)) ? 30 : 0)
                         + random.Next(0, 17)))
-                    .OrderByDescending(x => x.Rank).ThenByDescending(x => x.Match.AvailablePercent)
+                    .OrderByDescending(x => x.Match.MainIngredientCoverage > 0)
+                    .ThenByDescending(x => x.Rank).ThenByDescending(x => x.Match.AvailablePercent)
                     .ThenBy(x => x.Recipe.RecipeId).ToArray();
                 if (candidates.Length == 0)
                 {
