@@ -18,6 +18,7 @@ public sealed class MealSuggestionService(NookDbContext db)
         db.Recipes.AsNoTracking().Where(r => !r.IsArchived)
             .Include(r => r.RecipeIngredients).ThenInclude(i => i.Ingredient)
             .Include(r => r.RecipeRecipeTypes).ThenInclude(t => t.RecipeType)
+            .Include(r => r.RecipeCuisines).ThenInclude(c => c.Cuisine)
             .AsSplitQuery().ToListAsync(ct);
 
     public async Task<MealSuggestion[]> SuggestAsync(DateOnly date, string? mealType,
@@ -36,7 +37,7 @@ public sealed class MealSuggestionService(NookDbContext db)
             .ToDictionary(p => p.PantryItemId, p => p.Quantity!.Value);
         foreach (var entry in planned)
             if (recipeById.TryGetValue(entry.RecipeId, out var recipe))
-                Evaluate(recipe, pantry, stock, entry.PlanDate, mode, assumeStaples: assumeStaples);
+                Evaluate(recipe, pantry, stock, entry.PlanDate, mode, assumeStaples: assumeStaples, plannedServings: entry.PlannedServings);
 
         var cutoff = DateTime.UtcNow.AddDays(-14);
         var recent = (await db.CookedRecipes.AsNoTracking()
@@ -108,12 +109,16 @@ public sealed class MealSuggestionService(NookDbContext db)
 
     // Mutates only the supplied in-memory balance, never the EF entities.
     public static MealSuggestion Evaluate(Recipe recipe, IReadOnlyList<PantryItem> pantry,
-        IDictionary<int, decimal> balance, DateOnly date, string mode = "expiry", bool recentlyCooked = false, bool assumeStaples = true)
+        IDictionary<int, decimal> balance, DateOnly date, string mode = "expiry", bool recentlyCooked = false, bool assumeStaples = true, int? plannedServings = null)
     {
         var missing = new List<string>();
         var unknown = new List<string>();
         var expiring = new HashSet<ExpiringIngredient>();
         var assumed = new List<string>();
+        var baseServings = recipe.Servings is > 0 ? recipe.Servings.Value : 1;
+        var servings = plannedServings ?? baseServings;
+        var ratio = (decimal)servings / baseServings;
+        var primaryTier = recipe.RecipeIngredients.Select(i => RecipeIngredientMatching.PrimaryTier(i.Ingredient.Name)).DefaultIfEmpty().Max();
         var mainMatches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var substitutions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         decimal mainCoverage = 0;
@@ -125,7 +130,7 @@ public sealed class MealSuggestionService(NookDbContext db)
             var name = ingredient.Ingredient.Name;
             var normalizedName = RecipeCookingService.NormalizeName(name);
             var canonical = RecipeIngredientMatching.Canonical(name);
-            var main = RecipeIngredientMatching.IsMainIngredient(name);
+            var main = primaryTier > 0 && RecipeIngredientMatching.PrimaryTier(name) == primaryTier;
             if (main) mainCount++;
             var staple = StapleGroup(normalizedName);
             // Only assume untracked staples. Explicit stock, including expired or empty
@@ -155,7 +160,7 @@ public sealed class MealSuggestionService(NookDbContext db)
             foreach (var item in candidates)
             {
                 if (ingredient.Quantity is not > 0) break;
-                var required = RecipeCookingService.ConvertForPantry(ingredient.Quantity, ingredient.Unit, item);
+                var required = RecipeCookingService.ConvertForPantry(ingredient.Quantity * ratio, ingredient.Unit, item);
                 if (required is not > 0) continue;
                 hasConvertible = true;
                 if (!balance.TryGetValue(item.PantryItemId, out var available) || available <= 0) continue;
@@ -211,7 +216,7 @@ public sealed class MealSuggestionService(NookDbContext db)
             (recentlyCooked ? 0 : varietyWeight) +
             (time > 0 ? Math.Max(0, 1m - time / 120m) * timeWeight : 0);
         return new MealSuggestion(recipe.RecipeId, recipe.Name, recipe.ImageUrl,
-            recipe.Servings is > 0 ? recipe.Servings.Value : 1, time, (int)Math.Round(score),
+            servings, time, (int)Math.Round(score),
             availablePercent, missing.ToArray(), unknown.ToArray(),
             expiring.OrderBy(e => e.ExpiryDate).ThenBy(e => e.Name).ToArray(),
             assumed.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),

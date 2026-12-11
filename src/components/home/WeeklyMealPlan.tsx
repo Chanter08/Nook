@@ -265,7 +265,7 @@ function WeeklyMealPlan({
                           className={`group relative rounded-2xl cursor-grab active:cursor-grabbing ${movingIds.includes(meal.id) ? "opacity-50" : ""} bg-stone-50 transition hover:bg-stone-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]`}
                         >
                           <Link
-                            to={`/meals/${meal.recipe.id}`}
+                            to={`/meals/${meal.recipe.id}${meal.plannedServings?`?mealPlanEntryId=${meal.id}&servings=${meal.plannedServings}`:""}`}
                             className="block p-3 pr-10"
                           >
                             <p className="mb-2 flex items-center gap-1 text-xs font-medium text-stone-500 dark:text-stone-400">
@@ -290,6 +290,7 @@ function WeeklyMealPlan({
 
                               <p className="min-w-0 text-sm font-medium leading-snug text-stone-800 group-hover:text-emerald-900 dark:text-stone-200 dark:group-hover:text-emerald-300 sm:mt-2">
                                 {meal.recipe.name}
+                                {meal.plannedServings&&<span className="block text-xs font-normal text-stone-500">{meal.plannedServings} servings</span>}
                               </p>
                             </div>
                           </Link>
@@ -316,7 +317,7 @@ function WeeklyMealPlan({
                             </label>
                           </div>
                           <Link
-                            to={`/meals/${meal.recipe.id}?cook=1&mealPlanEntryId=${meal.id}`}
+                            to={`/meals/${meal.recipe.id}?cook=1&mealPlanEntryId=${meal.id}${meal.plannedServings?`&servings=${meal.plannedServings}`:""}`}
                             className="mx-3 mb-3 inline-flex items-center rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-400/10 dark:text-emerald-300">
                             Mark cooked
                           </Link>

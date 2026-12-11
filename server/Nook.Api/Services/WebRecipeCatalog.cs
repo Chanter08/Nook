@@ -17,6 +17,7 @@ public sealed record WebRecipe(string ExternalId, string SourceName, string Sour
     {
         Name = Recipe.Name, Servings = Recipe.Servings, ImageUrl = Recipe.ImageUrl,
         Calories = Recipe.Calories, ProteinGrams = Recipe.ProteinGrams,
+        RecipeCuisines = Recipe.Cuisines.Select(c => new RecipeCuisine { Cuisine = new Cuisine { Name = c } }).ToList(),
         RecipeRecipeTypes = Recipe.MealTypes.Select(t => new RecipeRecipeType { RecipeType = new RecipeType { Name = t } }).ToList(),
         PrepTimeMinutes = Recipe.PrepTimeMinutes, CookTimeMinutes = Recipe.CookTimeMinutes,
         RecipeIngredients = Recipe.Ingredients.Select((i, index) => new RecipeIngredient

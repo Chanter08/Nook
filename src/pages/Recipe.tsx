@@ -47,7 +47,9 @@ function RecipePage() {
   const selectedCuisine = searchParams.get("cuisine") ?? "All";
 
   const [cookingMode, setCookingMode] = useState(false);
-  const [guidedServings, setGuidedServings] = useState<number | undefined>(undefined);
+  const requestedServings = Number(searchParams.get("servings"));
+  const planServings = Number.isInteger(requestedServings)&&requestedServings>=1&&requestedServings<=12 ? requestedServings : undefined;
+  const [guidedServings, setGuidedServings] = useState<number | undefined>(planServings);
   const [cookModalOpen, setCookModalOpen] = useState(searchParams.get("cook") === "1");
   const initialPlanEntry = Number(searchParams.get("mealPlanEntryId"));
   const [cookPlanEntryId] = useState<number | null>(
@@ -350,7 +352,7 @@ function RecipePage() {
             className="flex items-center gap-2 rounded-full bg-emerald-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-emerald-700">
             <CookingPot size={17} /> Start cooking
           </button>
-          <button type="button" onClick={() => { setGuidedServings(undefined); setCookModalOpen(true); }}
+          <button type="button" onClick={() => { setGuidedServings(planServings); setCookModalOpen(true); }}
             className="flex items-center gap-2 rounded-full bg-stone-100 px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-100 dark:hover:bg-white/15">
             <CookingPot size={17} />
             {cookedSuccessfully ? "Cooked ✓" : "Mark as cooked"}
@@ -413,7 +415,7 @@ function RecipePage() {
         />
       </div>
 
-      {cookingMode && <CookingMode key={recipe.id} recipe={recipe} onClose={() => setCookingMode(false)}
+      {cookingMode && <CookingMode key={recipe.id} recipe={recipe} initialServings={planServings} onClose={() => setCookingMode(false)}
         onFinish={servings => { setGuidedServings(servings); setCookingMode(false); setCookModalOpen(true); }} />}
       {cookModalOpen && (
         <CookRecipeModal recipeId={recipe.id}

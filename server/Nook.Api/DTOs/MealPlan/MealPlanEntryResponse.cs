@@ -5,6 +5,7 @@ public class MealPlanEntryResponse
     public int Id { get; set; }
     public DateOnly Date { get; set; }
     public string MealType { get; set; } = string.Empty;
+    public int? PlannedServings { get; set; }
     public MealPlanRecipeResponse Recipe { get; set; } = new();
 }
 

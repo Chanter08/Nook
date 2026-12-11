@@ -22,7 +22,7 @@ function NextMealCard({ meals }: NextMealCardProps) {
           <h2 className="mt-2 text-2xl font-semibold tracking-tight">{getMealQuestion(meal.mealType)}</h2>
           <div className="mt-2 space-y-2">
             {meals.map((planned) => (
-              <Link key={planned.id} to={`/meals/${planned.recipe.id}`} className="block rounded-xl bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">
+              <Link key={planned.id} to={`/meals/${planned.recipe.id}${planned.plannedServings?`?mealPlanEntryId=${planned.id}&servings=${planned.plannedServings}`:""}`} className="block rounded-xl bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">
                 {planned.recipe.name}
               </Link>
             ))}
