@@ -51,7 +51,8 @@ public sealed class MealSuggestionService(NookDbContext db)
         {
             var savedNames = recipes.Select(r => RecipeCookingService.NormalizeName(r.Name)).ToHashSet();
             var evaluated = external.Where(r => (browse || r.HasIngredientData) && !savedNames.Contains(RecipeCookingService.NormalizeName(r.Recipe.Name)) &&
-                    (string.IsNullOrEmpty(mealType) || r.Recipe.MealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)))
+                    (string.IsNullOrEmpty(mealType) || r.Recipe.MealTypes.Contains(mealType, StringComparer.OrdinalIgnoreCase)) &&
+                    (browse || string.IsNullOrEmpty(mealType) || !RecipeCategories.MealSlots.Contains(mealType, StringComparer.OrdinalIgnoreCase) || !RecipeCategories.IsComponent(r.Recipe.MealTypes)))
                 .Select(r => (Web: r, Candidate: r.ToCandidate()))
                 .Where(r => MatchesQuery(r.Candidate, query))
                 .Select(r => {
@@ -64,7 +65,8 @@ public sealed class MealSuggestionService(NookDbContext db)
 
         return recipes.Where(r => (browse || !existing.Contains(r.RecipeId)) &&
                 (string.IsNullOrEmpty(mealType) ||
-                 r.RecipeRecipeTypes.Any(t => t.RecipeType.Name.Equals(mealType, StringComparison.OrdinalIgnoreCase))))
+                 r.RecipeRecipeTypes.Any(t => t.RecipeType.Name.Equals(mealType, StringComparison.OrdinalIgnoreCase))) &&
+                (browse || string.IsNullOrEmpty(mealType) || !RecipeCategories.MealSlots.Contains(mealType, StringComparer.OrdinalIgnoreCase) || RecipeCategories.SupportsAutomaticMeal(r, mealType)))
             .Where(r => MatchesQuery(r, query))
             .Select(r => {
                 var match = Evaluate(r, pantry, new Dictionary<int, decimal>(stock), date, mode, recent.Contains(r.RecipeId), assumeStaples);

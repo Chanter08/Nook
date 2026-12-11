@@ -125,13 +125,7 @@ public sealed class WebRecipeCatalog(IHttpClientFactory clients, IMemoryCache ca
         return result;
     }
 
-    private static List<string> MealTypes(string? category) => category?.ToLowerInvariant() switch
-    {
-        "breakfast" => ["Breakfast"],
-        "main" or "soup" or "salad" or "stew" or "side" => ["Lunch", "Dinner"],
-        "snack" or "dessert" or "appetizer" => ["Snack"],
-        _ => []
-    };
+    private static List<string> MealTypes(string? category) => RecipeCategories.FromExternal(category);
     private static JsonElement Field(JsonElement item, string key) =>
         item.ValueKind == JsonValueKind.Object && item.TryGetProperty(key, out var value) ? value : default;
     private static string? Text(JsonElement item, string key)

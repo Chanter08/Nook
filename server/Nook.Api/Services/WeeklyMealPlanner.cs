@@ -18,7 +18,7 @@ public sealed class WeeklyMealPlanner(NookDbContext db)
 {
     public static readonly string[] MealTypes = ["Breakfast", "Lunch", "Dinner", "Snack"];
     public static bool SupportsMeal(Recipe recipe, string mealType) =>
-        recipe.RecipeRecipeTypes.Any(t => t.RecipeType.Name.Equals(mealType, StringComparison.OrdinalIgnoreCase));
+        RecipeCategories.SupportsAutomaticMeal(recipe, mealType);
     public static bool ValidWindow(DateOnly start, DateOnly today) =>
         start >= today && start.DayNumber - today.DayNumber <= 84;
 
