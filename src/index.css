@@ -152,3 +152,16 @@ body {
     @apply font-sans;
   }
 }
+
+/* Shared outer frame: keep the original mobile/tablet layout and give desktop
+   screens room to breathe. The fixed navigation uses the same dimensions. */
+.nook-shell-width {
+  width: 100%;
+  max-width: 64rem;
+}
+@media (min-width: 1024px) {
+  .nook-shell-width {
+    width: calc(100% - 2rem);
+    max-width: 112.5rem;
+  }
+}
