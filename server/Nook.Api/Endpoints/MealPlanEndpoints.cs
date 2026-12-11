@@ -65,6 +65,8 @@ public static class MealPlanEndpoints
             options.MealTypes.Distinct().Count() != options.MealTypes.Length ||
             options.MealTypes.Any(t => !AllowedMealTypes.Contains(t)) ||
             (options.PreviousRecipeNames?.Length ?? 0) > 28 || (options.PreviousRecipeNames ?? []).Any(n => string.IsNullOrWhiteSpace(n) || n.Length > 200) ||
+            options.Servings is < 1 or > 12 || options.DiscoveryLevel is not ("familiar" or "balanced" or "adventurous") ||
+            (options.PreferredCuisines?.Length ?? 0) > 30 || (options.PreferredCuisines ?? []).Any(c=>string.IsNullOrWhiteSpace(c)||c.Length>80) ||
             options.MaxMissing is < 0 or > 100 || options.DutyMaxMinutes is < 5 or > 240 ||
             options.MaxMinutes is < 5 or > 1440 || options.MaxCalories is < 1 or > 10000 ||
             options.MinProtein is < 0 or > 500 ||
@@ -81,7 +83,7 @@ public static class MealPlanEndpoints
         if (!WeeklyMealPlanner.ValidWindow(request.Start, RecurringExpenseService.Today) ||
             request.Entries is null || request.Entries.Length is < 1 or > 28 ||
             request.Entries.Any(e => (e.ExternalId is null ? e.RecipeId <= 0 : e.RecipeId != 0 || string.IsNullOrWhiteSpace(e.ExternalId)) ||
-                (e.ExternalId?.Length ?? 0) > 200 || !AllowedMealTypes.Contains(e.MealType) ||
+                (e.ExternalId?.Length ?? 0) > 200 || e.Servings is < 1 or > 12 || !AllowedMealTypes.Contains(e.MealType) ||
                 e.Date < request.Start || e.Date >= request.Start.AddDays(7)) ||
             request.Entries.Select(e => (e.Date, e.MealType)).Distinct().Count() != request.Entries.Length)
             return Results.BadRequest(new { message = "Invalid weekly plan selection." });
@@ -141,7 +143,7 @@ public static class MealPlanEndpoints
             {
                 PlanDate = e.Date, MealType = e.MealType,
                 RecipeId = e.ExternalId is null ? e.RecipeId : imported[e.ExternalId].RecipeId,
-                Slot = 1, CreatedDate = DateTime.UtcNow
+                Slot = 1, PlannedServings = e.Servings, CreatedDate = DateTime.UtcNow
             }).ToArray();
             db.MealPlanEntries.AddRange(entries);
             await db.SaveChangesAsync(ct);
@@ -169,6 +171,7 @@ public static class MealPlanEndpoints
                 Id = x.MealPlanEntryId,
                 Date = x.PlanDate,
                 MealType = x.MealType,
+                PlannedServings = x.PlannedServings,
                 Recipe = new MealPlanRecipeResponse
                 {
                     Id = x.Recipe.RecipeId,
