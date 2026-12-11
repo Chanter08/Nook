@@ -64,6 +64,7 @@ public static class MealPlanEndpoints
             options.MealTypes is null || options.MealTypes.Length is < 1 or > 4 ||
             options.MealTypes.Distinct().Count() != options.MealTypes.Length ||
             options.MealTypes.Any(t => !AllowedMealTypes.Contains(t)) ||
+            (options.PreviousRecipeNames?.Length ?? 0) > 28 || (options.PreviousRecipeNames ?? []).Any(n => string.IsNullOrWhiteSpace(n) || n.Length > 200) ||
             options.MaxMissing is < 0 or > 100 || options.DutyMaxMinutes is < 5 or > 240 ||
             options.MaxMinutes is < 5 or > 1440 || options.MaxCalories is < 1 or > 10000 ||
             options.MinProtein is < 0 or > 500 ||
@@ -71,19 +72,39 @@ public static class MealPlanEndpoints
             (options.SkipDates ?? []).Concat(options.DutyDates ?? [])
                 .Any(d => d < options.Start || d >= options.Start.AddDays(7)))
             return Results.BadRequest(new { message = "Check your weekly dates and meal filters." });
-        return Results.Ok(await planner.DraftAsync(options, today, ct));
+        var draft = await planner.DraftAsync(options, today, ct);
+        return options.WithDetails ? Results.Ok(draft) : Results.Ok(draft.Slots);
     }
 
-    private static async Task<IResult> SaveWeek(WeeklyPlanSave request, NookDbContext db, CancellationToken ct)
+    private static async Task<IResult> SaveWeek(WeeklyPlanSave request, NookDbContext db, RecipeDiscoveryCatalog catalog, CancellationToken ct)
     {
         if (!WeeklyMealPlanner.ValidWindow(request.Start, RecurringExpenseService.Today) ||
             request.Entries is null || request.Entries.Length is < 1 or > 28 ||
-            request.Entries.Any(e => e.RecipeId <= 0 || !AllowedMealTypes.Contains(e.MealType) ||
+            request.Entries.Any(e => (e.ExternalId is null ? e.RecipeId <= 0 : e.RecipeId != 0 || string.IsNullOrWhiteSpace(e.ExternalId)) ||
+                (e.ExternalId?.Length ?? 0) > 200 || !AllowedMealTypes.Contains(e.MealType) ||
                 e.Date < request.Start || e.Date >= request.Start.AddDays(7)) ||
             request.Entries.Select(e => (e.Date, e.MealType)).Distinct().Count() != request.Entries.Length)
             return Results.BadRequest(new { message = "Invalid weekly plan selection." });
-        // No slot is overwritten. Serialisable validation and the unique slot index
-        // protect against another household member planning during review.
+        var externalIds = request.Entries.Where(e => !string.IsNullOrWhiteSpace(e.ExternalId))
+            .Select(e => e.ExternalId!).Distinct(StringComparer.Ordinal).ToArray();
+        var online = new Dictionary<string, WebRecipe>(StringComparer.Ordinal);
+        if (externalIds.Length > 0)
+        {
+            try
+            {
+                var discovery = await catalog.GetAsync("all",ct);
+                online = discovery.Recipes.Where(r => r.CanPlan && externalIds.Contains(r.ExternalId,StringComparer.Ordinal))
+                    .GroupBy(r=>r.ExternalId,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.First(),StringComparer.Ordinal);
+            }
+            catch (WebRecipeUnavailableException)
+            { return Results.Conflict(new { message = "Online recipes are temporarily unavailable. Nothing was saved. Please try again." }); }
+            if (request.Entries.Any(e => e.ExternalId is not null &&
+                (!online.TryGetValue(e.ExternalId,out var w) || !w.Recipe.MealTypes.Contains(e.MealType,StringComparer.OrdinalIgnoreCase))))
+                return Results.Conflict(new { message = "An online recipe changed or became unavailable. Regenerate the draft; nothing was saved." });
+        }
+
+        // Import selected full recipes and create plan entries in one transaction.
+        // Never trust a browser-supplied recipe body, and never overwrite a meal.
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var end = request.Start.AddDays(7);
         var existing = await db.MealPlanEntries.AsNoTracking()
@@ -91,29 +112,49 @@ public static class MealPlanEndpoints
         if (request.Entries.Any(e => existing.Any(p => p.PlanDate == e.Date &&
                 p.MealType.Equals(e.MealType, StringComparison.OrdinalIgnoreCase))))
             return Results.Conflict(new { message = "The meal plan changed while you were reviewing. Generate a fresh draft; nothing was saved." });
-        var ids = request.Entries.Select(e => e.RecipeId).Distinct().ToArray();
+        var ids = request.Entries.Where(e => e.ExternalId is null).Select(e => e.RecipeId).Distinct().ToArray();
         var recipes = await db.Recipes.AsNoTracking().Where(r => ids.Contains(r.RecipeId) && !r.IsArchived)
             .Include(r => r.RecipeRecipeTypes).ThenInclude(t => t.RecipeType).ToDictionaryAsync(r => r.RecipeId, ct);
-        if (request.Entries.Any(e => !recipes.TryGetValue(e.RecipeId, out var r) || !WeeklyMealPlanner.SupportsMeal(r, e.MealType)))
+        if (request.Entries.Any(e => e.ExternalId is null && (!recipes.TryGetValue(e.RecipeId, out var r) || !WeeklyMealPlanner.SupportsMeal(r, e.MealType))))
             return Results.Conflict(new { message = "A recipe is no longer available for a selected meal. Generate a fresh draft." });
-        var entries = request.Entries.Select(e => new MealPlanEntry
-        {
-            PlanDate = e.Date, MealType = e.MealType, RecipeId = e.RecipeId, Slot = 1, CreatedDate = DateTime.UtcNow
-        }).ToArray();
-        db.MealPlanEntries.AddRange(entries);
+        var imported = new Dictionary<string,Recipe>(StringComparer.Ordinal);
         try
         {
+            if (online.Count > 0)
+            {
+                var knownNames = (await db.Recipes.AsNoTracking().Select(r=>r.Name).ToListAsync(ct))
+                    .Select(RecipeCookingService.NormalizeName).ToHashSet();
+                foreach (var web in online.Values)
+                {
+                    if (!knownNames.Add(RecipeCookingService.NormalizeName(web.Recipe.Name)))
+                        return Results.Conflict(new { message = "A recipe with the same name already exists. Regenerate the draft; nothing was saved." });
+                    var description = string.Join("\n\n", new[] { web.Recipe.Description,
+                        $"Recipe data: {web.SourceName} — {web.SourceUrl} · {web.License} ({web.LicenseUrl}). Imported into Nook; source recipe: {web.ExternalId}. {web.Attribution}" }
+                        .Where(x=>!string.IsNullOrWhiteSpace(x)));
+                    var recipe = await RecipeEndpoints.BuildRecipeAsync(web.Recipe,db,description);
+                    db.Recipes.Add(recipe);
+                    imported[web.ExternalId]=recipe;
+                }
+                await db.SaveChangesAsync(ct);
+            }
+            var entries = request.Entries.Select(e => new MealPlanEntry
+            {
+                PlanDate = e.Date, MealType = e.MealType,
+                RecipeId = e.ExternalId is null ? e.RecipeId : imported[e.ExternalId].RecipeId,
+                Slot = 1, CreatedDate = DateTime.UtcNow
+            }).ToArray();
+            db.MealPlanEntries.AddRange(entries);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
-            return Results.Ok(new { ids = entries.Select(e => e.MealPlanEntryId).ToArray() });
+            return Results.Ok(new { ids = entries.Select(e => e.MealPlanEntryId).ToArray(), imported = imported.Count });
         }
         catch (DbUpdateException)
         {
-            return Results.Conflict(new { message = "Another meal was just planned. Refresh and generate again; nothing was saved." });
+            return Results.Conflict(new { message = "The plan or recipe library changed while saving. Refresh and generate again; nothing was saved." });
         }
     }
 
-    private static async Task<IResult> GetWeek(DateOnly start, NookDbContext db)
+        private static async Task<IResult> GetWeek(DateOnly start, NookDbContext db)
     {
         var end = start.AddDays(7);
 

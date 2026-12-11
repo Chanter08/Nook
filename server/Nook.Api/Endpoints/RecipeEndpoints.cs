@@ -165,10 +165,20 @@ public static class RecipeEndpoints
             return Results.BadRequest(new { message = "Add at least one method step." });
         }
 
+        var recipe = await BuildRecipeAsync(request, db);
+        db.Recipes.Add(recipe);
+        await db.SaveChangesAsync();
+        return Results.Created($"/api/recipes/{recipe.RecipeId}", new CreateRecipeResponse { Id = recipe.RecipeId });
+    }
+
+    // Shared creation logic. Caller owns the transaction and SaveChanges.
+    internal static async Task<Recipe> BuildRecipeAsync(CreateRecipeRequest request, NookDbContext db, string? descriptionOverride = null)
+    {
+        var name = request.Name.Trim();
         var recipe = new Recipe
         {
             Name = name,
-            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            Description = descriptionOverride ?? (string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim()),
             PrepTimeMinutes = request.PrepTimeMinutes,
             CookTimeMinutes = request.CookTimeMinutes,
             Servings = request.Servings,
@@ -190,8 +200,8 @@ public static class RecipeEndpoints
 
             var normalizedName = ingredientName.ToLower();
 
-            var ingredient = await db.Ingredients
-                .FirstOrDefaultAsync(x => x.Name.ToLower() == normalizedName);
+            var ingredient = db.Ingredients.Local.FirstOrDefault(x => x.Name.Equals(ingredientName, StringComparison.OrdinalIgnoreCase))
+                ?? await db.Ingredients.FirstOrDefaultAsync(x => x.Name.ToLower() == normalizedName);
 
             if (ingredient is null)
             {
@@ -263,15 +273,7 @@ public static class RecipeEndpoints
             });
         }
 
-        db.Recipes.Add(recipe);
-        await db.SaveChangesAsync();
-
-        return Results.Created(
-        $"/api/recipes/{recipe.RecipeId}",
-        new CreateRecipeResponse
-        {
-            Id = recipe.RecipeId
-        });
+        return recipe;
     }
 
     public sealed record CategoryUpdate(string[] Categories);

@@ -28,7 +28,7 @@ public sealed class RecipeCookingService(NookDbContext db)
         var previews = ingredients.Select(ingredient =>
         {
             var candidates = pantry.Where(p =>
-                NormalizeName(p.Name) == NormalizeName(ingredient.Ingredient.Name)
+                RecipeIngredientMatching.Canonical(p.Name) == RecipeIngredientMatching.Canonical(ingredient.Ingredient.Name)
                 && p.Quantity is > 0
                 && ConvertForPantry(ingredient.Quantity, ingredient.Unit, p) is not null)
                 .ToList();

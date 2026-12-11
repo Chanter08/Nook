@@ -1,4 +1,5 @@
 import { apiRequest } from "@/api/client";
+import type { CreateRecipePayload } from "@/api/recipes";
 import type { PlannedMeal } from "@/types/mealPlan";
 
 export interface AddMealPlanEntryPayload {
@@ -61,6 +62,9 @@ export interface WeeklyPlanOptions {
   minProtein: number | null;
   allowRepeats: boolean;
   seed: number;
+  includeOnline: boolean;
+  preferMissingLimit: boolean;
+  previousRecipeNames?: string[];
 }
 export interface WeeklyPlanSuggestion {
   recipeId: number; name: string; imageUrl: string | null;
@@ -68,19 +72,24 @@ export interface WeeklyPlanSuggestion {
   missingIngredients: string[]; unverifiedIngredients: string[];
   expiringIngredients: { name: string; expiryDate: string }[];
   assumedStaples: string[];
+  matchedMainIngredients?: string[];
+  mainIngredientCoverage?: number;
+  possibleSubstitutions?: string[];
+  webRecipe?: {externalId:string; sourceName:string; sourceUrl:string; license:string; licenseUrl:string; attribution?:string|null; recipe:CreateRecipePayload} | null;
 }
 export interface WeeklyPlanSlot {
   date: string; mealType: string; status: "existing" | "skipped" | "suggested" | "unfilled";
   suggestion: WeeklyPlanSuggestion | null; calories: number | null;
   proteinGrams: number | null; reason: string | null;
 }
+export interface WeeklyPlanDraft { slots: WeeklyPlanSlot[]; savedCandidates: number; onlineCandidates: number; unavailableSources: string[] }
 export function generateWeeklyPlan(options: WeeklyPlanOptions) {
-  return apiRequest<WeeklyPlanSlot[]>("/api/meal-plan/weekly-draft", {
-    method: "POST", body: JSON.stringify(options),
+  return apiRequest<WeeklyPlanDraft>("/api/meal-plan/weekly-draft", {
+    method: "POST", body: JSON.stringify({...options,withDetails:true}),
   });
 }
-export function saveWeeklyPlan(start: string, entries: AddMealPlanEntryPayload[]) {
-  return apiRequest<{ids: number[]}>("/api/meal-plan/weekly-save", {
+export function saveWeeklyPlan(start: string, entries: (AddMealPlanEntryPayload & {externalId?:string})[]) {
+  return apiRequest<{ids: number[]; imported: number}>("/api/meal-plan/weekly-save", {
     method: "POST", body: JSON.stringify({ start, entries }),
   });
 }
