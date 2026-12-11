@@ -271,7 +271,7 @@ function PantryPage() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
+    <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-8 sm:px-6 lg:px-8 sm:pt-12">
       <header className="mb-7">
         <div className="flex items-center justify-between">
           <button
@@ -434,7 +434,7 @@ function PantryPage() {
       )}
 
       {!loading && !loadError && groups.length > 0 && (
-        <div className="space-y-7">
+        <div className="grid items-start gap-7 lg:grid-cols-2 2xl:grid-cols-3">
           {groups.map((group) => (
             <section key={group.storageLocation}>
               <div className="mb-2 flex items-center gap-2 px-1">

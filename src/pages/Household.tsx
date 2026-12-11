@@ -194,7 +194,7 @@ function Utilities() {
 }
 
 export default function HouseholdPage({section}: {section:"maintenance"|"finances"|"utilities"}) {
-  return <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-28 pt-8 sm:px-6">
+  return <main className="mx-auto min-h-dvh w-full max-w-3xl lg:max-w-6xl px-4 pb-28 pt-8 sm:px-6 lg:px-8">
     <header className="mb-5 flex items-center justify-between gap-3"><div><Link to="/us" className="text-sm text-emerald-700 dark:text-emerald-300">← Our home</Link><h1 className="mt-1 text-3xl font-semibold">{section==="maintenance"?"Home maintenance":section==="finances"?"Household finances":"Utilities"}</h1></div><ThemeToggle/></header>
     <nav className="mb-6 flex flex-wrap gap-2">{(["maintenance","finances","utilities"] as const).map(s=><Link className={section===s?primary:secondary} aria-current={section===s?"page":undefined} key={s} to={"/"+s}>{s==="maintenance"?"Maintenance":s==="finances"?"Finances":"Utilities"}</Link>)}</nav>
     {section==="maintenance"?<Maintenance/>:section==="finances"?<Finances/>:<Utilities/>}

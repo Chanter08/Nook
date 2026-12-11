@@ -145,7 +145,7 @@ export default function PlantsPage() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
+    <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-8 sm:px-6 lg:px-8 sm:pt-12">
       <div className="flex items-center justify-between">
         <button onClick={() => navigate(-1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 dark:bg-white/[0.06]"><ArrowLeft size={20}/></button>
         <ThemeToggle />
@@ -199,7 +199,7 @@ export default function PlantsPage() {
         </button>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {plants.map((plant) => (
           <article key={plant.id} onClick={() => navigate(`/plants/${plant.id}`)} className="group cursor-pointer overflow-hidden rounded-3xl border border-stone-200 bg-white dark:border-white/[0.07] dark:bg-white/[0.035]">
             {plant.coverImageUrl ? (

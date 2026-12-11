@@ -25,8 +25,7 @@ function BottomNavigation() {
     z-50
     mx-auto
     flex
-    w-full
-    max-w-5xl
+    nook-shell-width
     justify-around
     border-t
     border-stone-200
