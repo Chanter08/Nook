@@ -45,7 +45,7 @@ function RecipeFilters({
           onChange={(event) => onMealTypeChange(event.target.value)}
           className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-800 outline-none transition focus:border-emerald-700 dark:border-white/[0.08] dark:bg-[#252b26] dark:text-stone-200 dark:focus:border-emerald-500"
         >
-          <option value="All">All meals</option>
+          <option value="All">All categories</option>
           {mealTypes.map((type) => (
             <option key={type} value={type}>{type}</option>
           ))}

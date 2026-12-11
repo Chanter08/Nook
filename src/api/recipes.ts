@@ -47,3 +47,9 @@ export function createRecipe(payload: CreateRecipePayload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function updateRecipeCategories(id: number, categories: string[]) {
+  return apiRequest<string[]>(`/api/recipes/${id}/categories`, {
+    method: "PUT", body: JSON.stringify({categories}),
+  });
+}

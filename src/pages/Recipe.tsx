@@ -6,6 +6,7 @@ import AddIngredientsModal from "@/components/recipe/AddIngredientsModal";
 import CookRecipeModal from "@/components/recipe/CookRecipeModal";
 import CookingMode from "@/components/recipe/CookingMode";
 import { getCookingHistory, undoCooking, type CookingRecord } from "@/api/cooking";
+import RecipeCategoryEditor from "@/components/recipe/RecipeCategoryEditor";
 import RecipeHero from "@/components/recipe/RecipeHero";
 import RecipeIngredients from "@/components/recipe/RecipeIngredients";
 import RecipeMethod from "@/components/recipe/RecipeMethod";
@@ -314,6 +315,11 @@ function RecipePage() {
             ))}
           </div>
         )}
+        <RecipeCategoryEditor key={recipe.id} id={recipe.id} categories={recipe.mealTypes} onSaved={categories=>{
+          setRecipe(old=>old&&old.id===recipe.id?{...old,mealTypes:categories}:old);
+          setRecipes(old=>old.map(r=>r.id===recipe.id?{...r,mealTypes:categories}:r));
+        }}/>
+
 
         <h1 className="text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100 sm:text-4xl">
           {recipe.name}

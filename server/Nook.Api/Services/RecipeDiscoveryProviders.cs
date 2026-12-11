@@ -116,14 +116,7 @@ public static class RecipeSourceFields
     public static JsonElement[] Array(JsonElement e, string key) => Field(e,key) is { ValueKind: JsonValueKind.Array } v ? v.EnumerateArray().ToArray() : [];
     public static bool Https(string? value, string? host = null) => Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
         uri.Scheme == "https" && string.IsNullOrEmpty(uri.UserInfo) && (host is null || uri.Host.Equals(host, StringComparison.OrdinalIgnoreCase));
-    public static List<string> MealTypes(string? category) => category?.ToLowerInvariant() switch
-    {
-        "breakfast" or "brunch" => ["Breakfast"],
-        "lunch" => ["Lunch"],
-        "dinner" or "main" or "main_course" or "main course" or "soup" or "salad" or "stew" => ["Lunch","Dinner"],
-        "dessert" or "snack" or "starter" or "appetizer" => ["Snack"],
-        _ => []
-    };
+    public static List<string> MealTypes(string? category) => RecipeCategories.FromExternal(category);
     public static string? Unit(string? value) => value switch
     {
         "pcs" or "piece" or "pieces" => "each",
