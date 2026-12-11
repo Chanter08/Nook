@@ -78,4 +78,61 @@ public class WeeklyMealPlannerTests
         Assert.Equal(new[] {"Dough"}, RecipeCategories.FromExternal("pizza dough"));
         Assert.Equal(new[] {"Dessert"}, RecipeCategories.FromExternal("dessert"));
     }
+
+    [Fact]
+    public void PantryShortRibsBeatRecipesWithNoMainIngredientAvailable()
+    {
+        var shortRib = Recipe(1, "Braised beef short ribs", 180);
+        shortRib.RecipeIngredients = [new RecipeIngredient { Ingredient = new Ingredient { Name = "Beef short ribs" }, Quantity = 500, Unit = "g" },
+            new RecipeIngredient { Ingredient = new Ingredient { Name = "Carrots" }, Quantity = 100, Unit = "g" }];
+        var pantry = new[] { new PantryItem { PantryItemId = 1, Name = "Short rib", Quantity = 500, Unit = "g" }};
+        var slots = WeeklyMealPlanner.Build(Options(0) with { PreferMissingLimit = true }, [shortRib, Recipe(2,"Quick chicken")], pantry, [], new HashSet<int>(), new HashSet<int>());
+        Assert.Equal(1, slots[0].Suggestion!.RecipeId);
+        Assert.Equal("Short rib", Assert.Single(slots[0].Suggestion!.MatchedMainIngredients!));
+        Assert.Equal("Carrots", Assert.Single(slots[0].Suggestion!.MissingIngredients));
+        Assert.Equal(100, slots[0].Suggestion!.MainIngredientCoverage);
+    }
+
+    [Fact]
+    public void TagliataSubstitutionIsNotMisrepresentedAsVerifiedStock()
+    {
+        var recipe = Recipe(1, "Beef Tagliata with Crispy Baby Potatoes");
+        recipe.RecipeIngredients = [new RecipeIngredient { Ingredient = new Ingredient { Name = "Sirloin steak" }, Quantity = 400, Unit = "g" }];
+        var stock = new[] { new PantryItem { PantryItemId = 1, Name = "Tagliata", Quantity = 400, Unit = "g" }};
+        var balance = new Dictionary<int, decimal> { [1] = 400 };
+        var match = MealSuggestionService.Evaluate(recipe, stock, balance, Start);
+        Assert.Equal(0, match.AvailablePercent);
+        Assert.Single(match.PossibleSubstitutions!);
+        Assert.Equal("Sirloin steak", Assert.Single(match.UnverifiedIngredients));
+        Assert.Equal(0m, balance[1]);
+        Assert.Equal(400m, stock[0].Quantity);
+        Assert.NotEmpty(match.MatchedMainIngredients!);
+    }
+
+    [Fact]
+    public void PreviousDraftRecipesAreDisfavouredOnRegeneration()
+    {
+        var options = Options(5) with { PreviousRecipeNames = ["Chicken A"] };
+        var slots = WeeklyMealPlanner.Build(options, [Recipe(1,"Chicken A"), Recipe(2,"Chicken B")], [Stock(600)], [], new HashSet<int>(), new HashSet<int>());
+        Assert.Equal(2, slots[0].Suggestion!.RecipeId);
+    }
+
+    [Fact]
+    public void LicensedOnlineCandidateUsesSamePantryEvaluationAndCarriesAttribution()
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse("""
+        {"license":"CC BY-SA 4.0","recipes":[{"slug":"short-rib","name":{"en":"Braised short ribs"},"category":"main","baseServings":2,"prepMinutes":15,"cookMinutes":180,"ingredients":[{"name":{"en":"Beef short ribs"},"quantity":500,"unit":"g"}],"steps":[{"text":{"en":"Braise until tender."}}]}]}
+        """);
+        var web=Assert.Single(WebRecipeCatalog.Parse(doc.RootElement));
+        Assert.True(web.CanPlan);
+        Assert.False((web with { CanImport = false }).CanPlan);
+        var candidate=web.ToCandidate();
+        candidate.RecipeId=-1;
+        var pantry=new[] { new PantryItem { PantryItemId=1, Name="Short rib",Quantity=500,Unit="g" } };
+        var slots=WeeklyMealPlanner.Build(Options(0), [candidate], pantry, [], new HashSet<int>(), new HashSet<int>(),new Dictionary<int,WebRecipe>{{-1,web}});
+        var suggestion=Assert.Single(slots.Where(x=>x.Suggestion!=null)).Suggestion!;
+        Assert.Equal(0,suggestion.RecipeId);
+        Assert.Equal(web.ExternalId,suggestion.WebRecipe!.ExternalId);
+        Assert.Equal(100,suggestion.AvailablePercent);
+    }
 }
