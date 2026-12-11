@@ -21,9 +21,9 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
 {
     public static readonly string[] DefaultCuisines = ["Italian","Mediterranean","Maltese","American","Mexican","Chinese","Japanese","Korean","Thai","Indian","Greek","Middle Eastern","French","British"];
     public static bool IsFamiliar(Recipe recipe, WebRecipe? web, IReadOnlySet<string> preferred) =>
-        web is null || web.ExternalId.StartsWith("everyday:",StringComparison.Ordinal) ||
-        recipe.RecipeCuisines.Any(c => preferred.Contains(c.Cuisine.Name)) ||
-        (web.Recipe.Cuisines.Any(c => preferred.Contains(c)));
+        web is null || MatchesCuisine(recipe, preferred);
+    public static bool MatchesCuisine(Recipe recipe, IReadOnlySet<string> preferred) =>
+        recipe.RecipeCuisines.Any(c => preferred.Contains(c.Cuisine.Name));
     public static readonly string[] MealTypes = ["Breakfast", "Lunch", "Dinner", "Snack"];
     public static bool SupportsMeal(Recipe recipe, string mealType) =>
         RecipeCategories.SupportsAutomaticMeal(recipe, mealType);
@@ -128,14 +128,16 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
                     .Select(r => (Recipe: r, Match: MealSuggestionService.Evaluate(r, pantry,
                         new Dictionary<int, decimal>(balance), date, busy ? "quick" : "expiry",
                         recentlyCooked.Contains(r.RecipeId), options.AssumeStaples, options.Servings)))
-                    .Where(x => options.PreferMissingLimit || x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length <= options.MaxMissing)
+                    .Where(x => x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length <=
+                        Math.Min(100, options.MaxMissing + (options.PreferMissingLimit ? 3 : 0)))
                     .Select(x => (x.Recipe, x.Match, Rank: x.Match.Score + 0.9 * x.Match.MainIngredientCoverage
                         - (x.Recipe.RecipeIngredients.Any(i=>RecipeIngredientMatching.IsMainIngredient(i.Ingredient.Name)) && x.Match.MainIngredientCoverage == 0 ? 35 : 0)
-                        + (options.DiscoveryLevel != "adventurous" && Familiar(x.Recipe) ? 18 : 0)
+                        + (options.DiscoveryLevel != "adventurous" && Familiar(x.Recipe) ? 22 : 0)
+                        + (options.DiscoveryLevel != "adventurous" && MatchesCuisine(x.Recipe,preferred) ? 10 : 0)
                         + (history is not null && history.TryGetValue(x.Recipe.RecipeId,out var times) ? Math.Min(15,times*3) : 0)
                         - Math.Max(0,x.Match.TotalTimeMinutes-45)*0.12 - (used.Contains(x.Recipe.RecipeId) ? 35 : 0)
                         - (recentlyCooked.Contains(x.Recipe.RecipeId) ? 10 : 0)
-                        - 2 * (x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length)
+                        - 3 * (x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length)
                         - 3 * Math.Max(0, x.Match.MissingIngredients.Length + x.Match.UnverifiedIngredients.Length - options.MaxMissing)
                         - (previousNames.Contains(RecipeCookingService.NormalizeName(x.Recipe.Name)) ? 30 : 0)
                         + random.Next(0, 17)))
@@ -145,7 +147,7 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
                 {
                     slots.Add(new(date, type, "unfilled", Reason: busy
                         ? "No match for the duty-day time limit and filters."
-                        : "No match for the selected filters and variety settings."));
+                        : "No match for the selected discovery, shopping and variety filters."));
                     continue;
                 }
                 var chosen = candidates[0];
