@@ -65,6 +65,8 @@ export interface WeeklyPlanOptions {
   includeOnline: boolean;
   preferMissingLimit: boolean;
   previousRecipeNames?: string[];
+  keepMeals?: (AddMealPlanEntryPayload & {externalId?:string; servings?:number})[];
+  rejectedRecipeNames?: string[];
   servings: number;
   discoveryLevel: "familiar"|"balanced"|"adventurous";
   preferredCuisines: string[];

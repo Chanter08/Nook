@@ -65,6 +65,12 @@ public static class MealPlanEndpoints
             options.MealTypes.Distinct().Count() != options.MealTypes.Length ||
             options.MealTypes.Any(t => !AllowedMealTypes.Contains(t)) ||
             (options.PreviousRecipeNames?.Length ?? 0) > 28 || (options.PreviousRecipeNames ?? []).Any(n => string.IsNullOrWhiteSpace(n) || n.Length > 200) ||
+            (options.RejectedRecipeNames?.Length ?? 0) > 2000 || (options.RejectedRecipeNames ?? []).Any(n=>string.IsNullOrWhiteSpace(n)||n.Length>200) ||
+            (options.KeepMeals?.Length ?? 0) > 28 || (options.KeepMeals ?? []).Any(e=>e is null ||
+                (e.ExternalId is null ? e.RecipeId <= 0 : e.RecipeId != 0 || string.IsNullOrWhiteSpace(e.ExternalId)) ||
+                (e.ExternalId?.Length ?? 0) > 200 || (e.ExternalId is not null && !options.IncludeOnline) || e.Servings is < 1 or > 12 ||
+                !options.MealTypes.Contains(e.MealType) || e.Date < options.Start || e.Date >= options.Start.AddDays(7) || (options.SkipDates ?? []).Contains(e.Date)) ||
+            (options.KeepMeals ?? []).Select(e=>(e.Date,e.MealType)).Distinct().Count() != (options.KeepMeals?.Length ?? 0) ||
             options.Servings is < 1 or > 12 || options.DiscoveryLevel is not ("familiar" or "balanced" or "adventurous") ||
             (options.PreferredCuisines?.Length ?? 0) > 30 || (options.PreferredCuisines ?? []).Any(c=>string.IsNullOrWhiteSpace(c)||c.Length>80) ||
             options.MaxMissing is < 0 or > 100 || options.DutyMaxMinutes is < 5 or > 240 ||
@@ -74,8 +80,12 @@ public static class MealPlanEndpoints
             (options.SkipDates ?? []).Concat(options.DutyDates ?? [])
                 .Any(d => d < options.Start || d >= options.Start.AddDays(7)))
             return Results.BadRequest(new { message = "Check your weekly dates and meal filters." });
-        var draft = await planner.DraftAsync(options, today, ct);
-        return options.WithDetails ? Results.Ok(draft) : Results.Ok(draft.Slots);
+        try
+        {
+            var draft = await planner.DraftAsync(options, today, ct);
+            return options.WithDetails ? Results.Ok(draft) : Results.Ok(draft.Slots);
+        }
+        catch (WeeklyDraftConflictException ex) { return Results.Conflict(new {message=ex.Message}); }
     }
 
     private static async Task<IResult> SaveWeek(WeeklyPlanSave request, NookDbContext db, RecipeDiscoveryCatalog catalog, CancellationToken ct)

@@ -14,3 +14,10 @@ Review the draft and uncheck unwanted meals, or regenerate. Saving is atomic, ve
 - Save and confirm that the selected dates are visible and the pantry remains unchanged.
 - Have a second device fill a selected slot before save; confirm no partial additions.
 - Run weekly planner and existing suggestion/recurrence regression tests and EF snapshot validation. No database migration is needed.
+
+
+## Iterative draft regeneration
+
+Tick meals to keep them in their original date and slot; untick unwanted suggestions and choose Regenerate remaining. Existing saved meals and all kept draft meals reserve pantry stock before replacements are evaluated. Their selected serving counts and stable saved/online identities are preserved. Coverage is recalculated from current stock; no pantry deduction occurs.
+
+Each successful partial regeneration remembers rejected recipe names across the whole draft. The normalised names are excluded from replacement candidates even if repeats are allowed. New suggestions are checked by default. If no eligible alternative exists, the slot remains unfilled rather than resurfacing a rejected recipe. Regenerate all clears the exclusions and draft selections (the previous draft receives only the existing soft variety penalty). Saved calendar entries remain untouched. Rejections are session-local and reset when a fresh draft is generated under changed settings, on save, or on page reload. A kept recipe that becomes unavailable, or a concurrent saved meal occupying a kept slot, returns a conflict and leaves the current draft unchanged. No database migration is needed.

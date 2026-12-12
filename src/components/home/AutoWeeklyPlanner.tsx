@@ -44,6 +44,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
   const [draft,setDraft] = useState<WeeklyPlanSlot[]|null>(null);
   const [draftKey,setDraftKey] = useState("");
   const [selected,setSelected] = useState<string[]>([]);
+  const [rejectedNames,setRejectedNames] = useState<string[]>([]);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [success,setSuccess] = useState("");
@@ -55,16 +56,26 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
   const fingerprint = JSON.stringify({...options,seed:0});
   const visible = draftKey===fingerprint ? draft : null;
   const chosen = visible?.filter(s=>s.suggestion&&selected.includes(key(s)))??[];
+  const replaceable = visible?.filter(s=>s.status==="unfilled" || (s.suggestion&&!selected.includes(key(s)))).length??0;
   const missing = [...new Set(chosen.flatMap(s=>s.suggestion?.missingIngredients??[]))].sort();
   const unknown = [...new Set(chosen.flatMap(s=>s.suggestion?.unverifiedIngredients??[]))].sort();
   const update = () => {setError("");setSuccess("");};
-  async function generate() {
-    if(busy||!mealTypes.length||!start)return;
+  async function generate(resetAll=false) {
+    if(busy||!mealTypes.length||!start||days.every(d=>skipDates.includes(d)))return;
+    if(visible&&!resetAll&&!replaceable)return;
+    const keepMeals=visible&&!resetAll?chosen.map(s=>({date:s.date,mealType:s.mealType,
+      recipeId:s.suggestion!.recipeId,externalId:s.suggestion!.webRecipe?.externalId,servings:s.suggestion!.servings})):[];
+    const rejected=visible&&!resetAll?[...new Set([...rejectedNames,
+      ...visible.flatMap(s=>s.suggestion&&!selected.includes(key(s))?[s.suggestion.name]:[])])]:[];
+    if(rejected.length>2000){setError("Too many rejected recipes in this draft. Choose Regenerate all to reset the exclusions.");return;}
     const nextSeed=seed+1;
     setSeed(nextSeed);setBusy(true);setError("");setSuccess("");
     try {
-      const result=await generateWeeklyPlan({...options,seed:nextSeed,previousRecipeNames:visible?.flatMap(s=>s.suggestion?[s.suggestion.name]:[])??[]});
+      const result=await generateWeeklyPlan({...options,seed:nextSeed,
+        keepMeals,rejectedRecipeNames:rejected,
+        previousRecipeNames:resetAll?visible?.flatMap(s=>s.suggestion?[s.suggestion.name]:[])??[]:[]});
       setSummary(result);setDraft(result.slots);setDraftKey(fingerprint);
+      setRejectedNames(rejected);
       setSelected(result.slots.filter(s=>s.status==="suggested"&&s.suggestion).map(key));
     } catch(e){setError(e instanceof Error?e.message:"Couldn't generate the week.");}
     finally{setBusy(false);}
@@ -74,7 +85,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
     setBusy(true);setError("");
     try {
       const result=await saveWeeklyPlan(start,chosen.map(s=>({date:s.date,mealType:s.mealType,recipeId:s.suggestion!.recipeId,externalId:s.suggestion!.webRecipe?.externalId,servings:s.suggestion!.servings})));
-      setDraft(null);setSelected([]);setSuccess(result.ids.length+" meals saved. "+(result.imported?result.imported+" online recipes added to your library. ":"")+"Existing meals were kept.");
+      setDraft(null);setSelected([]);setRejectedNames([]);setSuccess(result.ids.length+" meals saved. "+(result.imported?result.imported+" online recipes added to your library. ":"")+"Existing meals were kept.");
       await onSaved(start);
     } catch(e){setError(e instanceof Error?e.message:"Couldn't save the week.");}
     finally{setBusy(false);}
@@ -110,10 +121,14 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assumeStaples} onChange={e=>{setAssumeStaples(e.target.checked);update();}}/> Assume untracked water, salt, olive oil and black pepper</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowRepeats} onChange={e=>{setAllowRepeats(e.target.checked);update();}}/> Allow repeated recipes when needed</label>
       </fieldset>
-      <button type="submit" className={button} disabled={busy||!mealTypes.length||!start||days.every(d=>skipDates.includes(d))}>{busy?"Working…":visible?"Regenerate week":"Generate week"}</button>
-      {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={button} disabled={busy||!mealTypes.length||!start||days.every(d=>skipDates.includes(d))||!!visible&&!replaceable}>{busy?"Working…":visible?`Regenerate ${replaceable} remaining meal${replaceable===1?"":"s"}`:"Generate week"}</button>
+        {visible&&<button type="button" className={secondary} disabled={busy} onClick={()=>void generate(true)}>Regenerate all</button>}
+      </div>
+      {visible&&<p className="text-xs text-stone-500">Ticked meals stay in place and reserve their ingredients. Unticked meals are replaced and rejected recipes stay excluded for this draft. Regenerate all starts over and clears rejections. Changing the planner settings starts a new draft.</p>}
+      {error&&!visible&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
       {visible&&<div className="space-y-3">
-        <div><h3 className="font-semibold">Review your draft</h3><p className="text-xs text-stone-500">{chosen.length} selected · {visible.filter(s=>s.status==="existing").length} already planned · {visible.filter(s=>s.status==="unfilled").length} unfilled. Uncheck any meal to leave it empty.</p></div>
+        <div><h3 className="font-semibold">Review your draft</h3><p className="text-xs text-stone-500">{chosen.length} selected · {visible.filter(s=>s.status==="existing").length} already planned · {visible.filter(s=>s.status==="unfilled").length} unfilled. Untick meals you want replaced, or save only the ticked meals. {rejectedNames.length>0&&<span>{rejectedNames.length} rejected recipe{rejectedNames.length===1?"":"s"} excluded.</span>}</p></div>
         {summary&&<p className="text-xs text-stone-500">{summary.savedCandidates} eligible saved recipes · {summary.onlineCandidates} eligible new recipes{summary.unavailableSources.length>0&&<span className="block text-amber-700 dark:text-amber-300">Unavailable: {summary.unavailableSources.join(", ")}</span>}</p>}
         {days.map(date=><div key={date} className="rounded-2xl border border-stone-200 p-3 dark:border-white/10">
           <h4 className="mb-2 font-semibold">{dateLabel(date)} {dutyDates.includes(date)&&<span className="text-xs text-amber-700 dark:text-amber-300">· Duty</span>}</h4>
@@ -135,6 +150,8 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
           </div>)}</div>
         </div>)}
         {(missing.length>0||unknown.length>0)&&<div className="rounded-xl bg-stone-100 p-3 text-sm dark:bg-white/10"><h4 className="font-semibold">Shopping / pantry check</h4>{missing.length>0&&<p>Missing or insufficient: {missing.join(", ")}</p>}{unknown.length>0&&<p>Check amounts or units: {unknown.join(", ")}</p>}<p className="mt-1 text-xs text-stone-500">Ingredient names only, not purchase quantities. Estimates reserve the entire generated draft, so deselecting a meal may free additional stock. Nothing is added to shopping automatically.</p></div>}
+        {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
+        <div className="flex flex-wrap gap-2"><button type="button" className={secondary} disabled={busy||!replaceable} onClick={()=>void generate()}>Regenerate {replaceable} remaining</button><button type="button" className={secondary} disabled={busy} onClick={()=>void generate(true)}>Regenerate all</button></div>
         <button type="button" disabled={busy||!chosen.length} onClick={()=>void save()} className={button+" w-full"}>Save {chosen.length} selected meals{chosen.some(s=>s.suggestion?.webRecipe)?" & import new recipes":""}</button>
       </div>}
     </form>}
