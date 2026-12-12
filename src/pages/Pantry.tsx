@@ -254,9 +254,8 @@ function PantryPage() {
         ? ` ${result.shoppingItemsCompleted} matching Shopping ${result.shoppingItemsCompleted === 1 ? "item was" : "items were"} completed.`
         : "";
 
-    setStatus(
-      `${added} ${added === 1 ? "item" : "items"} added from the receipt.${shoppingMessage}`,
-    );
+    const expenseMessage = result.expenseId != null ? ` Expense of €${(result.expenseAmount ?? 0).toFixed(2)} recorded in Finances.` : "";
+    setStatus((added > 0 ? `${added} ${added === 1 ? "item" : "items"} added from the receipt.${shoppingMessage}` : "") + expenseMessage);
     await Promise.all([refresh(), refreshShopping()]);
   }
 
