@@ -9,13 +9,15 @@ public sealed record WeeklyPlanOptions(DateOnly Start, string[] MealTypes, DateO
     int DutyMaxMinutes = 30, int? MaxMinutes = null, int? MaxCalories = null,
     decimal? MinProtein = null, bool AllowRepeats = false, int Seed = 0,
     bool IncludeOnline = false, bool PreferMissingLimit = false, string[]? PreviousRecipeNames = null, bool WithDetails = false,
-    int? Servings = null, string DiscoveryLevel = "balanced", string[]? PreferredCuisines = null);
+    int? Servings = null, string DiscoveryLevel = "balanced", string[]? PreferredCuisines = null,
+    WeeklyPlanSelection[]? KeepMeals = null, string[]? RejectedRecipeNames = null);
 public sealed record WeeklyPlanSlot(DateOnly Date, string MealType, string Status,
     MealSuggestion? Suggestion = null, int? Calories = null, decimal? ProteinGrams = null,
     string? Reason = null);
 public sealed record WeeklyPlanSelection(DateOnly Date, string MealType, int RecipeId, string? ExternalId = null, int? Servings = null);
 public sealed record WeeklyPlanDraft(WeeklyPlanSlot[] Slots, int SavedCandidates, int OnlineCandidates, string[] UnavailableSources);
 public sealed record WeeklyPlanSave(DateOnly Start, WeeklyPlanSelection[] Entries);
+public sealed class WeeklyDraftConflictException(string message) : Exception(message);
 
 public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog catalog)
 {
@@ -99,6 +101,34 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
         var slotCount = (7-skip.Count)*options.MealTypes.Length;
         WebRecipe? Source(Recipe r) => online is not null && online.TryGetValue(r.RecipeId,out var w) ? w : null;
         bool Familiar(Recipe r) => IsFamiliar(r,Source(r),preferred);
+        var rejected = (options.RejectedRecipeNames ?? []).Select(RecipeCookingService.NormalizeName).ToHashSet();
+        var kept = new Dictionary<(DateOnly Date,string MealType),WeeklyPlanSlot>();
+        var byExternalId = (online ?? new Dictionary<int,WebRecipe>())
+            .GroupBy(pair=>pair.Value.ExternalId,StringComparer.Ordinal)
+            .ToDictionary(g=>g.Key,g=>g.First().Key,StringComparer.Ordinal);
+
+        // Reserve all accepted draft meals before scoring any replacements, even
+        // when an accepted meal comes later in the week than an empty slot.
+        foreach (var selection in (options.KeepMeals ?? []).OrderBy(s=>s.Date)
+            .ThenBy(s=>Array.IndexOf(MealTypes,s.MealType)))
+        {
+            if (existing.Any(p=>p.PlanDate==selection.Date && p.MealType.Equals(selection.MealType,StringComparison.OrdinalIgnoreCase)))
+                throw new WeeklyDraftConflictException("A kept meal slot has already been saved to the calendar. Your draft is unchanged; regenerate all to refresh.");
+            var id = selection.RecipeId;
+            if (selection.ExternalId is not null && !byExternalId.TryGetValue(selection.ExternalId,out id))
+                throw new WeeklyDraftConflictException("A kept new recipe is temporarily unavailable or already imported. Your draft is unchanged; retry or untick that meal.");
+            if (!byId.TryGetValue(id,out var recipe) || !SupportsMeal(recipe,selection.MealType))
+                throw new WeeklyDraftConflictException("A kept recipe is no longer available for that meal. Your draft is unchanged; untick it to find a replacement.");
+            var match = MealSuggestionService.Evaluate(recipe,pantry,balance,selection.Date,
+                duty.Contains(selection.Date)?"quick":"expiry",recentlyCooked.Contains(id),options.AssumeStaples,
+                selection.Servings ?? options.Servings);
+            var web = Source(recipe);
+            if (web is not null) match = match with {RecipeId=0,WebRecipe=web};
+            if (!Familiar(recipe)) unfamiliarCount++;
+            used.Add(id);
+            kept.Add((selection.Date,selection.MealType),new(selection.Date,selection.MealType,"suggested",match,recipe.Calories,recipe.ProteinGrams));
+        }
+
         var slots = new List<WeeklyPlanSlot>();
         for (var day = 0; day < 7; day++)
         {
@@ -115,10 +145,16 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
                     slots.Add(new(date, type, "skipped", Reason: "Excluded day."));
                     continue;
                 }
+                if (kept.TryGetValue((date,type),out var accepted))
+                {
+                    slots.Add(accepted);
+                    continue;
+                }
                 var busy = duty.Contains(date);
                 var maxTime = busy ? Math.Min(options.MaxMinutes ?? int.MaxValue, options.DutyMaxMinutes) : options.MaxMinutes;
                 var candidates = recipes.Where(r => SupportsMeal(r, type) && r.RecipeIngredients.Count > 0 &&
                     (options.AllowRepeats || !used.Contains(r.RecipeId)) &&
+                    !rejected.Contains(RecipeCookingService.NormalizeName(r.Name)) &&
                     (options.DiscoveryLevel == "adventurous" || Familiar(r) || (options.DiscoveryLevel == "balanced" && unfamiliarCount < Math.Max(1,slotCount/4))) &&
                     (maxTime is null || ((r.PrepTimeMinutes ?? 0) + (r.CookTimeMinutes ?? 0) > 0 &&
                         (r.PrepTimeMinutes ?? 0) + (r.CookTimeMinutes ?? 0) <= maxTime.Value)) &&
@@ -145,7 +181,9 @@ public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog c
                     .ThenBy(x => x.Recipe.RecipeId).ToArray();
                 if (candidates.Length == 0)
                 {
-                    slots.Add(new(date, type, "unfilled", Reason: busy
+                    slots.Add(new(date, type, "unfilled", Reason: rejected.Count > 0
+                        ? "No alternative meets your filters. Rejected recipes stay excluded until you regenerate all."
+                        : busy
                         ? "No match for the duty-day time limit and filters."
                         : "No match for the selected discovery, shopping and variety filters."));
                     continue;
