@@ -127,10 +127,35 @@ public class PantryService
     public async Task<ImportReceiptResult> ImportReceiptAsync(
         ImportReceiptRequest request)
     {
-        if (request.Items is null || request.Items.Count == 0)
+        if (request.Items is null || (request.Items.Count == 0 && request.Expense is null))
+            throw new PantryValidationException("Select pantry items or record an expense.");
+        if (request.Items.Count > 500 || request.Items.Any(x=>x is null))
+            throw new PantryValidationException("Invalid receipt item selection.");
+
+        var hash = request.ReceiptHash?.Trim().ToUpperInvariant();
+        if (hash is not null && (hash.Length != 64 || !hash.All(Uri.IsHexDigit)))
+            throw new PantryValidationException("Invalid receipt reference. Scan the receipt again.");
+        if (request.Expense is not null && hash is null)
+            throw new PantryValidationException("Scan the receipt again before recording an expense.");
+        var expense = request.Expense is null ? null : BuildReceiptExpense(request.Expense, request.PurchaseDate);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        ReceiptImportRecord? record = null;
+        if (hash is not null)
         {
-            throw new PantryValidationException(
-                "Select at least one receipt item to import.");
+            record = await _db.ReceiptImports.SingleOrDefaultAsync(x=>x.ReceiptHash==hash);
+            if (record is not null)
+            {
+                if (request.Items.Count > 0 && record.PantryImported)
+                    throw new PantryValidationException("This receipt photo has already been imported into the pantry. Turn off pantry import to record only an expense, if needed.");
+                if (expense is not null && record.ExpenseRecorded)
+                    throw new PantryValidationException("An expense has already been recorded for this receipt photo. Edit it in Finances rather than importing it again.");
+            }
+            else
+            {
+                record = new ReceiptImportRecord { ReceiptHash = hash };
+                _db.ReceiptImports.Add(record);
+            }
         }
 
         var imported = 0;
@@ -179,11 +204,39 @@ public class PantryService
             importedCatalogIds,
             importedNames);
 
+        if (expense is not null) _db.HouseholdExpenses.Add(expense);
+        if (record is not null)
+        {
+            if (request.Items.Count > 0) record.PantryImported = true;
+            if (expense is not null) record.ExpenseRecorded = true;
+        }
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
         return new ImportReceiptResult
         {
             Imported = imported,
             Merged = merged,
-            ShoppingItemsCompleted = completed
+            ShoppingItemsCompleted = completed,
+            ExpenseId = expense?.Id,
+            ExpenseAmount = expense?.Amount
+        };
+    }
+
+    public static HouseholdExpense BuildReceiptExpense(ReceiptExpenseInput input, DateOnly? date)
+    {
+        if (string.IsNullOrWhiteSpace(input.Description) || input.Description.Trim().Length > 200 ||
+            string.IsNullOrWhiteSpace(input.Category) || input.Category.Trim().Length > 80 ||
+            !string.Equals(input.Currency,"EUR",StringComparison.OrdinalIgnoreCase) ||
+            input.Amount < 0 || input.Amount > 9999999999.99m || decimal.Round(input.Amount,2) != input.Amount ||
+            date is null || date.Value.Year < 1900 || date.Value > RecurringExpenseService.Today)
+            throw new PantryValidationException("Confirm the receipt description, category, purchase date and total paid in EUR.");
+
+        return new HouseholdExpense
+        {
+            Description = input.Description.Trim(), Category = input.Category.Trim(),
+            Amount = input.Amount, ExpenseDate = date.Value, PaidDate = date.Value,
+            Notes = "Recorded from a reviewed shopping receipt."
         };
     }
 
