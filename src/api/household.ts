@@ -27,7 +27,7 @@ export function plusDays(n: number) { const d = new Date(); d.setDate(d.getDate(
 export const euro = (value: number) => value.toLocaleString("en-MT", {style:"currency",currency:"EUR"});
 const base = "/api/household";
 export const getMaintenance = () => apiRequest<MaintenanceTask[]>(base+"/maintenance");
-export const getExpenses = () => apiRequest<HouseholdExpense[]>(base+"/expenses");
+export const getExpenses = () => apiRequest<HouseholdExpense[]>(base+"/expenses",{cache:"no-store"});
 export const getReadings = () => apiRequest<UtilityReading[]>(base+"/readings");
 function save<T>(route: string, value: unknown, id?: number) {
   return apiRequest<T>(base+route+(id ? "/"+id : ""), {method:id ? "PUT" : "POST",body:JSON.stringify(value)});

@@ -11,7 +11,8 @@ import {
   ShoppingCart,
   Trash2,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { getExpenses } from "@/api/household";
 import ThemeToggle from "@/components/ThemeToggle";
 import PantryItemModal from "@/components/pantry/PantryItemModal";
 import ReceiptScanModal from "@/components/pantry/ReceiptScanModal";
@@ -114,6 +115,7 @@ function PantryPage() {
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<PantryItem | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [receiptExpenseLink,setReceiptExpenseLink] = useState<string|null>(null);
   const [deletingIds, setDeletingIds] = useState<number[]>([]);
   const [shoppingIds, setShoppingIds] = useState<number[]>([]);
 
@@ -254,9 +256,26 @@ function PantryPage() {
         ? ` ${result.shoppingItemsCompleted} matching Shopping ${result.shoppingItemsCompleted === 1 ? "item was" : "items were"} completed.`
         : "";
 
-    const expenseMessage = result.expenseId != null ? ` Expense of €${(result.expenseAmount ?? 0).toFixed(2)} recorded in Finances.` : "";
-    setStatus((added > 0 ? `${added} ${added === 1 ? "item" : "items"} added from the receipt.${shoppingMessage}` : "") + expenseMessage);
-    await Promise.all([refresh(), refreshShopping()]);
+    const stockMessage = added > 0 ? `${added} ${added === 1 ? "item" : "items"} added from the receipt.${shoppingMessage}` : "";
+    setReceiptExpenseLink(null);
+    if (result.expenseId != null) {
+      const id = result.expenseId;
+      setReceiptExpenseLink("/finances?expense="+encodeURIComponent(id));
+      let expenseMessage = `Expense #${id} saved${result.expenseDate ? " for "+result.expenseDate : ""}. Checking Finances…`;
+      setStatus([stockMessage,expenseMessage].filter(Boolean).join(" "));
+      try {
+        const expense = (await getExpenses()).find(e=>e.id===id);
+        expenseMessage = expense
+          ? `Expense #${id} of €${expense.amount.toFixed(2)} verified in Finances for ${expense.expenseDate}.`
+          : `Import returned expense #${id}, but it was not found in the refreshed ledger. Do not reimport; use View expense to check again.`;
+      } catch {
+        expenseMessage = `Expense #${id} was reported saved, but Finances could not be refreshed. Do not reimport; use View expense to check again.`;
+      }
+      setStatus([stockMessage,expenseMessage].filter(Boolean).join(" "));
+    } else {
+      setStatus(stockMessage+" No expense was recorded.");
+    }
+    await Promise.allSettled([refresh(), refreshShopping()]);
   }
 
   function openAdd() {
@@ -300,7 +319,7 @@ function PantryPage() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setReceiptOpen(true)}
+              onClick={() => {setReceiptExpenseLink(null);setReceiptOpen(true);}}
               className="flex h-11 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-700 transition hover:bg-stone-200 dark:bg-white/[0.06] dark:text-stone-200"
             >
               <Camera size={17} />
@@ -345,6 +364,7 @@ function PantryPage() {
           }`}
         >
           {actionError ?? status}
+          {receiptExpenseLink&&!actionError&&<Link to={receiptExpenseLink} className="mt-2 block w-fit font-semibold underline">View expense in Finances</Link>}
         </div>
       )}
 

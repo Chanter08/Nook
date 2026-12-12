@@ -89,4 +89,5 @@ export interface ReceiptImportResult {
   shoppingItemsCompleted: number;
   expenseId?: number | null;
   expenseAmount?: number | null;
+  expenseDate?: string | null;
 }
