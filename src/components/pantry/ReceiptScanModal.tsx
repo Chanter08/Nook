@@ -68,7 +68,7 @@ function ReceiptScanModal({
     [items],
   );
 
-  const validExpense = !recordExpense || (!!scan?.receiptHash && !!description.trim() && description.trim().length <= 200 && !!purchaseDate && purchaseDate <= localDate() && purchaseDate >= "1900-01-01" && /^\\d+(?:\\.\\d{1,2})?$/.test(amount) && Number(amount) <= 9999999999.99);
+  const validExpense = !recordExpense || (!!scan?.receiptHash && !!description.trim() && description.trim().length <= 200 && !!purchaseDate && purchaseDate <= localDate() && purchaseDate >= "1900-01-01" && /^[0-9]+(?:[.][0-9]{1,2})?$/.test(amount) && Number(amount) <= 9999999999.99);
   const stockCount = addStock ? selectedCount : 0;
   const canImport = (stockCount > 0 || recordExpense) && validExpense;
 
@@ -91,6 +91,8 @@ function ReceiptScanModal({
 
     try {
       setScanning(true);
+      setScan(null);
+      setItems([]);
       setError(null);
       setFileName(file.name);
 
@@ -99,7 +101,7 @@ function ReceiptScanModal({
       setAddStock(true);setRecordExpense(true);
       setDescription(result.storeName?.trim() || "Shopping receipt");
       setExpenseCategory("Groceries");
-      setPurchaseDate(result.purchaseDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(result.purchaseDate) ? result.purchaseDate : localDate());
+      setPurchaseDate(result.purchaseDate && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(result.purchaseDate) ? result.purchaseDate : localDate());
       setAmount(result.currency?.trim().toUpperCase()==="EUR" && result.totalPaid!=null ? result.totalPaid.toFixed(2) : "");
       setItems(
         result.items.map((item) => ({
