@@ -8,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { importReceipt, scanReceipt } from "@/api/pantry";
+import { localDate } from "@/api/household";
 import type {
   PantryStorageLocation,
   ReceiptImportResult,
@@ -49,6 +50,12 @@ function ReceiptScanModal({
   onClose,
   onImported,
 }: ReceiptScanModalProps) {
+  const [addStock,setAddStock] = useState(true);
+  const [recordExpense,setRecordExpense] = useState(true);
+  const [description,setDescription] = useState("");
+  const [expenseCategory,setExpenseCategory] = useState("Groceries");
+  const [amount,setAmount] = useState("");
+  const [purchaseDate,setPurchaseDate] = useState(localDate());
   const [scan, setScan] = useState<ReceiptScanResponse | null>(null);
   const [items, setItems] = useState<EditableReceiptItem[]>([]);
   const [scanning, setScanning] = useState(false);
@@ -60,6 +67,10 @@ function ReceiptScanModal({
     () => items.filter((item) => item.selected && item.name.trim()).length,
     [items],
   );
+
+  const validExpense = !recordExpense || (!!scan?.receiptHash && !!description.trim() && description.trim().length <= 200 && !!purchaseDate && purchaseDate <= localDate() && purchaseDate >= "1900-01-01" && /^\\d+(?:\\.\\d{1,2})?$/.test(amount) && Number(amount) <= 9999999999.99);
+  const stockCount = addStock ? selectedCount : 0;
+  const canImport = (stockCount > 0 || recordExpense) && validExpense;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -85,6 +96,11 @@ function ReceiptScanModal({
 
       const result = await scanReceipt(file);
       setScan(result);
+      setAddStock(true);setRecordExpense(true);
+      setDescription(result.storeName?.trim() || "Shopping receipt");
+      setExpenseCategory("Groceries");
+      setPurchaseDate(result.purchaseDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(result.purchaseDate) ? result.purchaseDate : localDate());
+      setAmount(result.currency?.trim().toUpperCase()==="EUR" && result.totalPaid!=null ? result.totalPaid.toFixed(2) : "");
       setItems(
         result.items.map((item) => ({
           ...item,
@@ -112,18 +128,20 @@ function ReceiptScanModal({
   }
 
   async function submitImport() {
-    const selected = items.filter(
+    const selected = addStock ? items.filter(
       (item) => item.selected && item.name.trim(),
-    );
+    ) : [];
 
-    if (selected.length === 0 || importing) return;
+    if (!canImport || importing || scanning) return;
 
     try {
       setImporting(true);
       setError(null);
 
       const result = await importReceipt({
-        purchaseDate: scan?.purchaseDate ?? null,
+        receiptHash: scan?.receiptHash ?? null,
+        purchaseDate: purchaseDate || null,
+        expense: recordExpense ? {description:description.trim(),category:expenseCategory,amount:Number(amount),currency:"EUR"} : undefined,
         items: selected.map((item) => ({
           name: item.name.trim(),
           quantity:
@@ -242,6 +260,7 @@ function ReceiptScanModal({
                     accept="image/jpeg,image/png,image/webp"
                     capture="environment"
                     className="sr-only"
+                    disabled={scanning || importing}
                     onChange={(event) =>
                       void handleFile(event.target.files?.[0])
                     }
@@ -249,7 +268,24 @@ function ReceiptScanModal({
                 </label>
               </div>
 
-              {items.length === 0 ? (
+              <fieldset disabled={scanning || importing} className="mb-5 space-y-3 rounded-2xl border border-stone-200 p-4 dark:border-white/10">
+                <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={recordExpense} onChange={e=>setRecordExpense(e.target.checked)}/> Record a paid expense</label>
+                {recordExpense&&<div className="space-y-3">
+                  <p className="text-xs text-stone-500">The full receipt total is recorded in Finances, regardless of which products you add to the pantry. Check the amount before saving.</p>
+                  <label className="block text-sm">Store / description<input required maxLength={200} value={description} onChange={e=>setDescription(e.target.value)} className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/15"/></label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-sm">Total paid (EUR)<input type="number" min="0" max="9999999999.99" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter receipt total" className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/15"/></label>
+                    <label className="block text-sm">Expense category<select value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)} className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/15 dark:bg-[#292e2a]">{["Groceries","Household","Pets","Home maintenance","Other"].map(c=><option key={c}>{c}</option>)}</select></label>
+                  </div>
+                  {(scan.currency?.trim().toUpperCase()!=="EUR" || scan.totalPaid==null)&&<p className="text-xs text-amber-700 dark:text-amber-300">Receipt total or euro currency not confirmed{scan.currency? " ("+scan.currency+")":""}. Enter the verified amount in EUR manually; no conversion is assumed.</p>}
+                  {!scan.receiptHash&&<p className="text-xs text-amber-700 dark:text-amber-300">Expense import requires the updated server. Scan again after deployment, or turn off expense recording.</p>}
+                </div>}
+                <label className="block text-sm">Purchase date<input type="date" min="1900-01-01" max={localDate()} value={purchaseDate} onChange={e=>setPurchaseDate(e.target.value)} className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/15"/></label>
+                {!scan.purchaseDate&&<p className="text-xs text-stone-500">No date detected; today's date is prefilled. Confirm the purchase date.</p>}
+                <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={addStock} onChange={e=>setAddStock(e.target.checked)}/> Add selected products to pantry</label>
+                <p className="text-xs text-stone-500">Already imported these products? Turn this off to record only the expense.</p>
+              </fieldset>
+              {addStock && (items.length === 0 ? (
                 <div className="rounded-3xl bg-stone-100 p-8 text-center text-sm text-stone-500 dark:bg-white/[0.04] dark:text-stone-400">
                   No product lines were detected. Try a clearer photo.
                 </div>
@@ -362,7 +398,7 @@ function ReceiptScanModal({
                     </div>
                   ))}
                 </div>
-              )}
+              ))}
             </>
           )}
 
@@ -377,7 +413,7 @@ function ReceiptScanModal({
           <div className="border-t border-stone-100 p-4 dark:border-white/[0.06]">
             <button
               type="button"
-              disabled={selectedCount === 0 || importing || scanning}
+              disabled={!canImport || importing || scanning}
               onClick={() => void submitImport()}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:opacity-40 dark:bg-emerald-700 dark:hover:bg-emerald-600"
             >
@@ -388,7 +424,7 @@ function ReceiptScanModal({
               )}
               {importing
                 ? "Adding..."
-                : `Add ${selectedCount} ${selectedCount === 1 ? "item" : "items"} to pantry`}
+                : stockCount > 0 ? `Add ${stockCount} ${stockCount === 1 ? "item" : "items"}${recordExpense ? " & record expense" : " to pantry"}` : "Record expense only"}
             </button>
           </div>
         )}
