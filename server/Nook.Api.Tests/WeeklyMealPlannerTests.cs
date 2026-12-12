@@ -199,4 +199,58 @@ public class WeeklyMealPlannerTests
             Assert.Null(r.Recipe.Calories);
         });
     }
+
+    [Fact]
+    public void RegenerationReservesKeptMealsBeforeReplacingEarlierSlots()
+    {
+        var kept = Recipe(1,"Accepted chicken");
+        var alternative = Recipe(2,"Alternative chicken");
+        var stock = Stock(300);
+        var options = Options() with { KeepMeals = [new(Start.AddDays(4),"Dinner",1,Servings:2)] };
+        var slots = WeeklyMealPlanner.Build(options,[kept,alternative],[stock],[],new HashSet<int>(),new HashSet<int>());
+        Assert.Equal(1,slots[4].Suggestion!.RecipeId);
+        Assert.Equal(100,slots[4].Suggestion!.AvailablePercent);
+        Assert.Single(slots.Where(x=>x.Suggestion!=null));
+        Assert.Equal(300m,stock.Quantity);
+    }
+
+    [Fact]
+    public void RegenerationKeepsAcceptedMealAndExcludesAllRejectedNames()
+    {
+        var options = Options(5) with {
+            KeepMeals = [new(Start.AddDays(2),"Dinner",1,Servings:2)],
+            RejectedRecipeNames = ["Chicken B","CHICKEN C"]
+        };
+        var recipes = new[]{Recipe(1,"Chicken A"),Recipe(2,"Chicken B"),Recipe(3,"Chicken C"),Recipe(4,"Chicken D")};
+        var slots=WeeklyMealPlanner.Build(options,recipes,[Stock(1200)],[],new HashSet<int>(),new HashSet<int>());
+        Assert.Equal(1,slots[2].Suggestion!.RecipeId);
+        Assert.Equal(4,slots[0].Suggestion!.RecipeId);
+        Assert.DoesNotContain(slots,x=>x.Suggestion?.RecipeId is 2 or 3);
+        Assert.Equal(2,slots.Count(x=>x.Suggestion!=null));
+        // Explicit full regeneration clears the rejection list.
+        var reset=WeeklyMealPlanner.Build(options with {KeepMeals=[],RejectedRecipeNames=[]},recipes,[Stock(1200)],[],new HashSet<int>(),new HashSet<int>());
+        Assert.Equal(4,reset.Count(x=>x.Suggestion!=null));
+    }
+
+    [Fact]
+    public void KeptOnlineRecipeUsesStableExternalIdAndOriginalServings()
+    {
+        var web=EverydayRecipeProvider.Recipes.First(r=>r.ExternalId=="everyday:teriyaki-chicken");
+        var candidate=web.ToCandidate();candidate.RecipeId=-99;
+        var options=Options(100) with {IncludeOnline=true,Servings=2,KeepMeals=[new(Start.AddDays(3),"Dinner",0,web.ExternalId,3)]};
+        var slots=WeeklyMealPlanner.Build(options,[candidate],[],[],new HashSet<int>(),new HashSet<int>(),new Dictionary<int,WebRecipe>{{-99,web}});
+        var kept=Assert.Single(slots.Where(x=>x.Suggestion!=null));
+        Assert.Equal(Start.AddDays(3),kept.Date);
+        Assert.Equal(web.ExternalId,kept.Suggestion!.WebRecipe!.ExternalId);
+        Assert.Equal(3,kept.Suggestion.Servings);
+        Assert.Throws<WeeklyDraftConflictException>(()=>WeeklyMealPlanner.Build(options,[],[],[],new HashSet<int>(),new HashSet<int>()));
+    }
+
+    [Fact]
+    public void ConcurrentSavedMealCannotSilentlyReplaceAcceptedDraft()
+    {
+        var options=Options(5) with {KeepMeals=[new(Start,"Dinner",1)]};
+        var existing=new MealPlanEntry{MealPlanEntryId=1,PlanDate=Start,MealType="Dinner",RecipeId=2};
+        Assert.Throws<WeeklyDraftConflictException>(()=>WeeklyMealPlanner.Build(options,[Recipe(1,"A"),Recipe(2,"B")],[Stock(600)],[existing],new HashSet<int>(),new HashSet<int>()));
+    }
 }
