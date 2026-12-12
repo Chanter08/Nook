@@ -126,7 +126,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
         {visible&&<button type="button" className={secondary} disabled={busy} onClick={()=>void generate(true)}>Regenerate all</button>}
       </div>
       {visible&&<p className="text-xs text-stone-500">Ticked meals stay in place and reserve their ingredients. Unticked meals are replaced and rejected recipes stay excluded for this draft. Regenerate all starts over and clears rejections. Changing the planner settings starts a new draft.</p>}
-      {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
+      {error&&!visible&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
       {visible&&<div className="space-y-3">
         <div><h3 className="font-semibold">Review your draft</h3><p className="text-xs text-stone-500">{chosen.length} selected · {visible.filter(s=>s.status==="existing").length} already planned · {visible.filter(s=>s.status==="unfilled").length} unfilled. Untick meals you want replaced, or save only the ticked meals. {rejectedNames.length>0&&<span>{rejectedNames.length} rejected recipe{rejectedNames.length===1?"":"s"} excluded.</span>}</p></div>
         {summary&&<p className="text-xs text-stone-500">{summary.savedCandidates} eligible saved recipes · {summary.onlineCandidates} eligible new recipes{summary.unavailableSources.length>0&&<span className="block text-amber-700 dark:text-amber-300">Unavailable: {summary.unavailableSources.join(", ")}</span>}</p>}
@@ -150,6 +150,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
           </div>)}</div>
         </div>)}
         {(missing.length>0||unknown.length>0)&&<div className="rounded-xl bg-stone-100 p-3 text-sm dark:bg-white/10"><h4 className="font-semibold">Shopping / pantry check</h4>{missing.length>0&&<p>Missing or insufficient: {missing.join(", ")}</p>}{unknown.length>0&&<p>Check amounts or units: {unknown.join(", ")}</p>}<p className="mt-1 text-xs text-stone-500">Ingredient names only, not purchase quantities. Estimates reserve the entire generated draft, so deselecting a meal may free additional stock. Nothing is added to shopping automatically.</p></div>}
+        {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
         <div className="flex flex-wrap gap-2"><button type="button" className={secondary} disabled={busy||!replaceable} onClick={()=>void generate()}>Regenerate {replaceable} remaining</button><button type="button" className={secondary} disabled={busy} onClick={()=>void generate(true)}>Regenerate all</button></div>
         <button type="button" disabled={busy||!chosen.length} onClick={()=>void save()} className={button+" w-full"}>Save {chosen.length} selected meals{chosen.some(s=>s.suggestion?.webRecipe)?" & import new recipes":""}</button>
       </div>}
