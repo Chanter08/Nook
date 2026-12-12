@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
+import UtilityDashboard from "@/components/UtilityDashboard";
 import { getMaintenance, getExpenses, getReadings, saveMaintenance, saveExpense, saveReading,
   completeMaintenance, getMaintenanceHistory, deleteHouseholdItem, localDate, euro,
   type MaintenanceTask, type MaintenanceLog, type HouseholdExpense, type UtilityReading,
@@ -193,6 +194,7 @@ function Utilities() {
       <FormActions busy={busy} onCancel={()=>setDraft(null)}/>
     </form>}
     {loading&&<p>Loading readings…</p>}
+    {!loading&&<UtilityDashboard readings={readings}/>}
     {!loading&&!readings.length&&<p className="text-sm text-stone-500">No readings yet. Add two readings for a meter to calculate usage.</p>}
     {[...groups.entries()].map(([key,rows])=>{const [latest,previous]=rows;const units=latest.utilityType==="Electricity"?"kWh":"m³";const difference=previous?latest.reading-previous.reading:null;const days=previous?(Date.parse(latest.readingDate)-Date.parse(previous.readingDate))/86400000:0;return <article key={key} className={panel+" space-y-3"}>
       <h2 className="font-semibold">{latest.utilityType} · {latest.meterName}</h2>
@@ -200,7 +202,7 @@ function Utilities() {
       {difference!==null&&(difference<0||days<=0)&&<p className="text-xs text-amber-700 dark:text-amber-300">Meter reset, replacement or same-day reading: review before interpreting usage.</p>}
       {rows.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm dark:border-white/10"><div><p>{r.readingDate} · {r.reading.toLocaleString()} {units}</p>{r.notes&&<p className="text-xs text-stone-500">{r.notes}</p>}</div><div className="flex gap-1"><button className={secondary} disabled={busy} onClick={()=>{setEditing(r.id);setDraft({...r});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(r.id)}>Delete</button></div></div>)}
     </article>;})}
-    <p className="text-xs text-stone-500">Usage is measured, not a tariff or bill estimate. Record actual bills in Finances.</p>
+    <p className="text-xs text-stone-500">Forecasts are for planning only. Record actual bills in Finances.</p>
   </section>;
 }
 
