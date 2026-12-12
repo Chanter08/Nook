@@ -93,4 +93,5 @@ public class ImportReceiptResult
     public int ShoppingItemsCompleted { get; set; }
     public int? ExpenseId { get; set; }
     public decimal? ExpenseAmount { get; set; }
+    public DateOnly? ExpenseDate { get; set; }
 }
