@@ -219,7 +219,8 @@ public class PantryService
             Merged = merged,
             ShoppingItemsCompleted = completed,
             ExpenseId = expense?.Id,
-            ExpenseAmount = expense?.Amount
+            ExpenseAmount = expense?.Amount,
+            ExpenseDate = expense?.ExpenseDate
         };
     }
 
