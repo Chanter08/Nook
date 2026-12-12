@@ -32,6 +32,7 @@ public class NookDbContext : DbContext
     public DbSet<MaintenanceTask> MaintenanceTasks => Set<MaintenanceTask>();
     public DbSet<MaintenanceLog> MaintenanceLogs => Set<MaintenanceLog>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
+    public DbSet<ReceiptImportRecord> ReceiptImports => Set<ReceiptImportRecord>();
     public DbSet<HouseholdExpense> HouseholdExpenses => Set<HouseholdExpense>();
     public DbSet<UtilityReading> UtilityReadings => Set<UtilityReading>();
 
@@ -64,6 +65,13 @@ public class NookDbContext : DbContext
             entity.Property(x => x.Category).HasMaxLength(80).IsRequired();
             entity.Property(x => x.Amount).HasPrecision(12, 2);
         });
+        modelBuilder.Entity<ReceiptImportRecord>(entity =>
+        {
+            entity.ToTable("ReceiptImportRecord");
+            entity.HasKey(x => x.ReceiptHash);
+            entity.Property(x => x.ReceiptHash).HasMaxLength(64).ValueGeneratedNever();
+        });
+
         modelBuilder.Entity<HouseholdExpense>(entity =>
         {
             entity.ToTable("HouseholdExpense");
