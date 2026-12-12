@@ -64,10 +64,14 @@ export interface ReceiptScanResponse {
   storeName: string | null;
   purchaseDate: string | null;
   currency: string | null;
+  totalPaid?: number | null;
+  receiptHash?: string | null;
   items: ReceiptScanItem[];
 }
 
 export interface ReceiptImportPayload {
+  receiptHash?: string | null;
+  expense?: { description: string; category: string; amount: number; currency: string };
   purchaseDate: string | null;
   items: Array<{
     name: string;
@@ -83,4 +87,6 @@ export interface ReceiptImportResult {
   imported: number;
   merged: number;
   shoppingItemsCompleted: number;
+  expenseId?: number | null;
+  expenseAmount?: number | null;
 }
