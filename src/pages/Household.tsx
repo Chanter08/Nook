@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getMaintenance, getExpenses, getReadings, saveMaintenance, saveExpense, saveReading,
   completeMaintenance, getMaintenanceHistory, deleteHouseholdItem, localDate, euro,
@@ -95,14 +95,21 @@ function Finances() {
   const [recurringEditing,setRecurringEditing] = useState<number|undefined>();
   const [draft,setDraft] = useState<ExpenseInput|null>(null);
   const [editing,setEditing] = useState<number|undefined>();
-  const [month,setMonth] = useState(localDate().slice(0,7));
+  const [params] = useSearchParams();
+  const targetId = Number(params.get("expense"));
+  const [month,setMonth] = useState(()=>targetId>0?"":localDate().slice(0,7));
+  const [receiptOnly,setReceiptOnly] = useState(false);
+  const isReceipt = (e:HouseholdExpense)=>e.notes?.includes("Recorded from a reviewed shopping receipt.")??false;
   const [busy,setBusy] = useState(false);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const refresh = useCallback(async()=>{try{const expenses=await getExpenses();setExpenses(expenses);setRecurring(await getRecurringExpenses());setError("");}catch(e){setError(message(e));}finally{setLoading(false);}},[]);
-  useEffect(()=>{void refresh();},[refresh]);
+  useEffect(()=>{void refresh(); const onFocus=()=>void refresh(); const onVisible=()=>{if(document.visibilityState==="visible")void refresh();}; window.addEventListener("focus",onFocus);document.addEventListener("visibilitychange",onVisible);return()=>{window.removeEventListener("focus",onFocus);document.removeEventListener("visibilitychange",onVisible);};},[refresh]);
+  useEffect(()=>{if(!loading&&targetId>0)document.getElementById("expense-"+targetId)?.scrollIntoView({block:"center"});},[loading,targetId]);
   const patch=(x:Partial<ExpenseInput>)=>setDraft(old=>old?{...old,...x}:old);
-  const visible=expenses.filter(e=>e.expenseDate.startsWith(month+"-"));
+  const visible=expenses.filter(e=>(!month||e.expenseDate.startsWith(month+"-"))&&(!receiptOnly||isReceipt(e)));
+  const receiptCount=expenses.filter(isReceipt).length;
+  const target=expenses.find(e=>e.id===targetId);
   const total=visible.reduce((a,e)=>a+e.amount,0);
   const outstanding=expenses.filter(e=>!e.paidDate).reduce((a,e)=>a+e.amount,0);
   const grouped=Object.entries(visible.reduce<Record<string,number>>((a,e)=>{a[e.category]=(a[e.category]??0)+e.amount;return a;},Object.create(null) as Record<string,number>)).sort((a,b)=>b[1]-a[1]);
@@ -113,8 +120,10 @@ function Finances() {
   async function remove(id:number){if(!window.confirm("Delete this expense?"))return;setBusy(true);try{await deleteHouseholdItem("expenses",id);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
   return <section className="space-y-4">
     <p className="text-sm text-stone-500">Shared EUR expense and bill ledger. Recurring bills are created automatically; no bank connection or payment processing.</p>
-    <div className={panel+" space-y-3"}><div className="flex items-center justify-between gap-2"><Field label="Month"><input type="month" className={field} value={month} onChange={e=>setMonth(e.target.value||localDate().slice(0,7))}/></Field><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyExpense());}}>Add expense</button></div>
-      {!loading&&<><div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-stone-500">Recorded this month</p><p className="text-2xl font-semibold">{euro(total)}</p></div><div><p className="text-xs text-stone-500">Outstanding (all months)</p><p className="text-2xl font-semibold">{euro(outstanding)}</p></div></div>
+    <div className={panel+" space-y-3"}><div className="flex flex-wrap items-end justify-between gap-2"><Field label="Month"><input type="month" className={field} value={month} onChange={e=>setMonth(e.target.value)}/></Field><div className="flex flex-wrap gap-2"><button className={secondary} aria-pressed={!month} onClick={()=>setMonth(month?"":localDate().slice(0,7))}>{month?"All months":"This month"}</button><button className={secondary} disabled={busy} onClick={()=>void refresh()}>Refresh</button><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyExpense());}}>Add expense</button></div></div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={receiptOnly} onChange={e=>setReceiptOnly(e.target.checked)}/> Receipt expenses only ({receiptCount} across all months)</label>
+      {!loading&&month&&receiptCount>0&&<p className="text-xs text-stone-500">Receipts are listed by purchase date, not scan date. Select All months to find older receipts.</p>}
+      {!loading&&<><div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-stone-500">Recorded in {month?"selected month":"all months"}</p><p className="text-2xl font-semibold">{euro(total)}</p></div><div><p className="text-xs text-stone-500">Outstanding (all months)</p><p className="text-2xl font-semibold">{euro(outstanding)}</p></div></div>
       {grouped.map(([name,value])=><div key={name}><div className="flex justify-between text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:expenseColor(name)}}/>{name}</span><span>{euro(value)}</span></div><div className="mt-1 h-2 rounded-full bg-stone-100 dark:bg-white/10"><div className="h-full rounded-full" style={{backgroundColor:expenseColor(name),width:(total>0?100*value/total:0)+"%"}}/></div></div>)}</>}
     </div>
     {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error} <button className="underline" onClick={()=>void refresh()}>Retry</button></p>}
@@ -148,8 +157,10 @@ function Finances() {
       <FormActions busy={busy} onCancel={()=>setDraft(null)}/>
     </form>}
     {loading&&<p>Loading expenses…</p>}
-    {!loading&&!visible.length&&<p className="text-sm text-stone-500">No expenses recorded this month.</p>}
-    {visible.map(e=><article key={e.id} className={panel+" space-y-2"}><div className="flex justify-between gap-2"><div><h2 className="font-semibold">{e.description}</h2><p className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:expenseColor(e.category)}}/>{e.category} · {e.expenseDate}{e.recurringExpenseId&&<span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-white/10">Recurring</span>}</p></div><strong>{euro(e.amount)}</strong></div>
+    {!loading&&!error&&targetId>0&&!target&&<p role="alert" className="text-sm text-amber-700 dark:text-amber-300">Expense #{targetId} was not found in the refreshed ledger. Do not import the receipt again until checked.</p>}
+    {!loading&&target&&!visible.some(e=>e.id===targetId)&&<button className={secondary} onClick={()=>{setMonth(target.expenseDate.slice(0,7));setReceiptOnly(false);}}>Show expense #{targetId} ({target.expenseDate})</button>}
+    {!loading&&!visible.length&&<p className="text-sm text-stone-500">No expenses match the selected filters.</p>}
+    {visible.map(e=><article key={e.id} id={"expense-"+e.id} className={panel+" space-y-2"+(targetId===e.id?" ring-2 ring-emerald-500":"")}><div className="flex justify-between gap-2"><div><h2 className="font-semibold">{e.description}</h2><p className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:expenseColor(e.category)}}/>{e.category} · {e.expenseDate}{isReceipt(e)&&<span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-white/10">Receipt</span>}{e.recurringExpenseId&&<span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-white/10">Recurring</span>}</p></div><strong>{euro(e.amount)}</strong></div>
       <p className={"text-xs "+(!e.paidDate?"text-amber-700 dark:text-amber-300":"text-stone-500")}>{e.paidDate?"Paid "+e.paidDate:e.dueDate?"Unpaid · Due "+e.dueDate:"Unpaid"}</p>{e.notes&&<p className="text-sm">{e.notes}</p>}
       <div className="flex flex-wrap gap-2">{!e.paidDate&&<button className={primary} disabled={busy} onClick={()=>void markPaid(e)}>Mark paid</button>}<button className={secondary} disabled={busy} onClick={()=>{setEditing(e.id);setDraft({...e});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(e.id)}>Delete</button></div></article>)}
   </section>;
