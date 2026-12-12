@@ -29,11 +29,14 @@ public class ReceiptImportTests
         var service = new PantryService(db);
         var request = new ImportReceiptRequest {ReceiptHash=Hash,PurchaseDate=Date,Expense=Expense,Items=[Item]};
         var result = await service.ImportReceiptAsync(request);
-        var expense = await db.HouseholdExpenses.SingleAsync();
+        // Read using a fresh context, matching the ledger\u0027s no-tracking read.
+        await using var ledger = new NookDbContext(new DbContextOptionsBuilder<NookDbContext>().UseSqlite(connection).Options);
+        var expense = await ledger.HouseholdExpenses.AsNoTracking().SingleAsync();
         Assert.Equal(33.98m,expense.Amount);
         Assert.Equal(Date,expense.ExpenseDate);
         Assert.Equal(Date,expense.PaidDate);
         Assert.Equal(expense.Id,result.ExpenseId);
+        Assert.Equal(Date,result.ExpenseDate);
         Assert.Equal(1,result.Imported);
         Assert.Equal(500m,(await db.PantryItems.SingleAsync()).Quantity);
         await Assert.ThrowsAsync<PantryValidationException>(()=>service.ImportReceiptAsync(request));

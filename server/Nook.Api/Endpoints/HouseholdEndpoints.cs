@@ -21,8 +21,9 @@ public static class HouseholdEndpoints
                 .OrderByDescending(x => x.CompletedDate).ThenByDescending(x => x.Id).ToListAsync(ct));
         g.MapDelete("/maintenance/{id:int}", DeleteMaintenance);
 
-        g.MapGet("/expenses", async (NookDbContext db, RecurringExpenseService recurring, CancellationToken ct) =>
+        g.MapGet("/expenses", async (NookDbContext db, RecurringExpenseService recurring, HttpContext context, CancellationToken ct) =>
         {
+            context.Response.Headers.CacheControl = "no-store";
             await recurring.GenerateAsync(ct);
             return await db.HouseholdExpenses.AsNoTracking().OrderByDescending(x => x.ExpenseDate).ThenByDescending(x => x.Id).ToListAsync(ct);
         });
