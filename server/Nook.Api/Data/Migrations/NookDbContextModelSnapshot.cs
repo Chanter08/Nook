@@ -64,6 +64,15 @@ namespace Nook.Api.Data.Migrations
                     b.ToTable("RecurringExpense", (string)null);
                 });
 
+            modelBuilder.Entity("Nook.Api.Models.ReceiptImportRecord", b =>
+                {
+                    b.Property<string>("ReceiptHash").HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.Property<bool>("PantryImported").HasColumnType("bit");
+                    b.Property<bool>("ExpenseRecorded").HasColumnType("bit");
+                    b.HasKey("ReceiptHash");
+                    b.ToTable("ReceiptImportRecord", (string)null);
+                });
+
             modelBuilder.Entity("Nook.Api.Models.HouseholdExpense", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");

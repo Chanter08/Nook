@@ -48,6 +48,8 @@ public class ReceiptScanResponse
     public string? StoreName { get; set; }
     public string? PurchaseDate { get; set; }
     public string? Currency { get; set; }
+    public decimal? TotalPaid { get; set; }
+    public string? ReceiptHash { get; set; }
     public List<ReceiptScanItemResponse> Items { get; set; } = [];
 }
 
@@ -66,9 +68,13 @@ public class ReceiptScanItemResponse
 
 public class ImportReceiptRequest
 {
+    public string? ReceiptHash { get; set; }
+    public ReceiptExpenseInput? Expense { get; set; }
     public DateOnly? PurchaseDate { get; set; }
     public List<ImportReceiptItemRequest> Items { get; set; } = [];
 }
+
+public sealed record ReceiptExpenseInput(string Description, string Category, decimal Amount, string Currency);
 
 public class ImportReceiptItemRequest
 {
@@ -85,4 +91,6 @@ public class ImportReceiptResult
     public int Imported { get; set; }
     public int Merged { get; set; }
     public int ShoppingItemsCompleted { get; set; }
+    public int? ExpenseId { get; set; }
+    public decimal? ExpenseAmount { get; set; }
 }

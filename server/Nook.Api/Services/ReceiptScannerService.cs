@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Nook.Api.DTOs.Pantry;
@@ -83,10 +84,12 @@ public class ReceiptScannerService
                             type = "input_text",
                             text =
                                 """
-                                Read this supermarket or household-shopping receipt and extract only purchased product lines.
+                                Read this supermarket or household-shopping receipt. Extract purchased product lines and receipt-level metadata.
 
                                 Rules:
-                                - Exclude totals, subtotals, VAT/tax, discounts, loyalty lines, payment lines, change, deposits, bag fees, and store metadata.
+                                - Exclude totals, subtotals, VAT/tax, discounts, loyalty lines, payment lines, change, deposits, bag fees, and store metadata from the items array.
+                                - totalPaid is the final grand total payable for the entire purchase, including VAT, fees and discounts, not the cash tendered, change, subtotal or sum of selected inventory lines. Return null if unclear, negative, or not visible. Never guess or reconstruct it from partial lines.
+                                - currency is the visible ISO currency code (EUR for euro amounts); return null if uncertain.
                                 - Do not invent a product if the receipt text is unclear.
                                 - Convert abbreviated receipt descriptions into a short human-readable product name only when reasonably confident.
                                 - Quantity should be the number purchased. If the receipt gives no explicit quantity, use 1.
@@ -127,6 +130,7 @@ public class ReceiptScannerService
                                 description = "ISO-8601 YYYY-MM-DD when visible, otherwise null."
                             },
                             currency = new { type = new[] { "string", "null" } },
+                            totalPaid = new { type = new[] { "number", "null" } },
                             items = new
                             {
                                 type = "array",
@@ -176,7 +180,7 @@ public class ReceiptScannerService
                                 }
                             }
                         },
-                        required = new[] { "storeName", "purchaseDate", "currency", "items" }
+                        required = new[] { "storeName", "purchaseDate", "currency", "totalPaid", "items" }
                     }
                 }
             }
@@ -256,6 +260,9 @@ public class ReceiptScannerService
                 "The receipt could not be interpreted.");
         }
 
+        result.ReceiptHash = Convert.ToHexString(SHA256.HashData(memory.ToArray()));
+        if (result.TotalPaid is < 0 or > 9999999999.99m ||
+            (result.TotalPaid is decimal amount && decimal.Round(amount,2) != amount)) result.TotalPaid = null;
         return result;
     }
 }
