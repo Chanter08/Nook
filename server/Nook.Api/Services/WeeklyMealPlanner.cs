@@ -17,7 +17,7 @@ public sealed record WeeklyPlanSlot(DateOnly Date, string MealType, string Statu
 public sealed record WeeklyPlanSelection(DateOnly Date, string MealType, int RecipeId, string? ExternalId = null, int? Servings = null);
 public sealed record WeeklyPlanDraft(WeeklyPlanSlot[] Slots, int SavedCandidates, int OnlineCandidates, string[] UnavailableSources);
 public sealed record WeeklyPlanSave(DateOnly Start, WeeklyPlanSelection[] Entries);
-public sealed class WeeklyDraftConflictException(string message) : Exception(message);
+public sealed class WeeklyDraftConflictException(string message) : Exception(message) { }
 
 public sealed class WeeklyMealPlanner(NookDbContext db, RecipeDiscoveryCatalog catalog)
 {
