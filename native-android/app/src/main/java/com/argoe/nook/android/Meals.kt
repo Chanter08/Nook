@@ -35,15 +35,21 @@ val cuisines=listOf("Italian","Mediterranean","Maltese","American","Mexican","Ch
     var checked by remember{mutableStateOf(setOf<Int>())}
     var step by remember{mutableIntStateOf(-1)}
     var schedule by remember{mutableStateOf(false)}
+    var categoryEdit by remember{mutableStateOf(false)}
+    var revision by remember{mutableIntStateOf(0)}
+    var options by remember{mutableStateOf(emptyList<String>())}
+    var categories by remember{mutableStateOf(setOf<String>())}
     var preview by remember{mutableStateOf<JSONObject?>(null)}
     var history by remember{mutableStateOf<List<JSONObject>?>(null)}
     var notice by remember{mutableStateOf("")}
-    Remote(load={api.get("/api/recipes/"+id)}){r,_->
+    Remote(revision,load={api.get("/api/recipes/"+id)}){r,_->
         val steps=r.rows("steps")
         LaunchedEffect(r){if(!initialized){servings=r.optInt("servings",2).coerceIn(1,12);initialized=true}}
         Page {
             Text(r.text("name"),style=MaterialTheme.typography.headlineMedium)
             Text(r.text("description"))
+            Text(r.strings("mealTypes").joinToString(" · "))
+            Action("Edit categories"){options=api.get("/api/recipes/options").strings("mealTypes");categories=r.strings("mealTypes").toSet();categoryEdit=true}
             Section("Ingredients"){
                 Row{Text("Servings: "+servings,Modifier.weight(1f));TextButton(onClick={servings=(servings-1).coerceAtLeast(1)}){Text("−")};TextButton(onClick={servings=(servings+1).coerceAtMost(12)}){Text("+")}}
                 r.rows("ingredients").forEach{i->
@@ -68,6 +74,7 @@ val cuisines=listOf("Italian","Mediterranean","Maltese","American","Mexican","Ch
             if(notice.isNotEmpty()) Text(notice)
         }
     }
+    if(categoryEdit)AlertDialog(onDismissRequest={categoryEdit=false},title={Text("Recipe categories")},text={Column(Modifier.heightIn(max=450.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())){(options+categories).distinct().forEach{c->Toggle(c,c in categories,{on->categories=if(on)categories+c else categories-c})}}},confirmButton={Action("Save categories",categories.isNotEmpty()){api.request("/api/recipes/"+id+"/categories","PUT",obj("categories" to arr(categories)));categoryEdit=false;revision++}},dismissButton={TextButton(onClick={categoryEdit=false}){Text("Cancel")}})
     if(schedule) EditorDialog("Schedule meal",listOf(Field("date","Date YYYY-MM-DD",today(),type="date",required=true),Field("mealType","Meal","Dinner",mealTypes)),onDismiss={schedule=false}){p->p.put("recipeId",id);api.send("/api/meal-plan",p);notice="Meal scheduled."}
     preview?.let{p->CookingReview(id,servings,p,{preview=null}){notice=it;preview=null}}
     history?.let{rows->
@@ -246,14 +253,66 @@ fun planSelection(slot:JSONObject):JSONObject {
     }
 }
 @Composable fun DiscoverScreen(){
-    val api=LocalSession.current.api()
+    val api=LocalSession.current.api();val go=LocalNavigate.current
     var query by remember{mutableStateOf("")}
+    var mode by remember{mutableStateOf("available")}
+    var source by remember{mutableStateOf("all")}
+    var online by remember{mutableStateOf(true)}
+    var missing by remember{mutableStateOf("5")}
     var results by remember{mutableStateOf(emptyList<JSONObject>())}
+    var unavailable by remember{mutableStateOf(emptyList<String>())}
     var detail by remember{mutableStateOf<JSONObject?>(null)}
+    var offset by remember{mutableIntStateOf(0)}
+    var saved by remember{mutableStateOf<Int?>(null)}
+    suspend fun search(more:Boolean){
+        val start=if(more)offset else 0
+        val max=missing.toIntOrNull()?.takeIf{it in 0..100}?:error("Invalid missing ingredient limit")
+        val response=api.get("/api/meal-plan/suggestions?date="+today()+"&today="+today()+"&mode="+mode+"&source="+source+"&maxMissing="+max+"&external="+online+"&q="+pathEncode(query)+"&offset="+start+"&withSources=true&includeNearMatches=true")
+        val next=response.rows("results")
+        results=if(more)(results+next).distinctBy{it.optJSONObject("webRecipe")?.text("externalId")?:"saved:"+it.text("recipeId")}else next
+        offset=start+next.size;unavailable=response.strings("unavailableSources");detail=null;saved=null
+    }
     Page {
-        Input("Search online recipes",query,{query=it})
-        Action("Search",query.isNotBlank()){results=api.list("/api/discover/search?q="+pathEncode(query));detail=null}
-        results.forEach{r->Section(r.text("name",r.text("title"))){Text(r.text("sourceName"));Action("View recipe"){detail=api.get("/api/discover/"+pathEncode(r.text("externalId")))}}}
-        detail?.let{r->Section("Recipe details"){Text(r.toString(2));Text("Review source attribution before adding to your library.")}}
+        Section("Search and pantry matching"){
+            Input("Recipe or ingredient",query,{query=it})
+            Choice("Sort",mode,listOf("available","expiry","quick","variety","discover")){mode=it}
+            Toggle("Include online recipes",online,{online=it})
+            if(online)Choice("Source",source,listOf("all","everyday","open-corpus","forkue","publishers","unitools")){source=it}
+            Input("Max missing ingredients",missing,{missing=it})
+            Action("Find recipes"){search(false)}
+            if(unavailable.isNotEmpty())Text("Unavailable sources: "+unavailable.joinToString(", "))
+        }
+        detail?.let{web->
+            val recipe=web.optJSONObject("recipe")
+            Section(recipe?.text("name")?:"Recipe review"){
+                Text(web.text("sourceName")+" · "+web.text("license"))
+                Text(web.text("sourceUrl"));Text(web.text("licenseUrl"));Text(web.text("attribution"))
+                recipe?.rows("ingredients")?.forEach{Text(it.text("name")+" · "+it.text("quantity")+" "+it.text("unit"))}
+                recipe?.rows("steps")?.forEach{Text(it.text("instruction"))}
+                if(saved!=null)LinkRow("Open saved recipe","Recipe/"+saved)else if(web.optBoolean("canImport",true)&&recipe!=null&&recipe.rows("ingredients").isNotEmpty()&&recipe.rows("steps").isNotEmpty()){
+                    Action("Save reviewed recipe"){
+                        val payload=JSONObject(recipe.toString())
+                        payload.put("description",recipe.text("description")+"\n\nRecipe data: "+web.text("sourceName")+" — "+web.text("sourceUrl")+" · "+web.text("license")+" ("+web.text("licenseUrl")+") · "+web.text("attribution")+" · "+web.text("externalId"))
+                        saved=api.send("/api/recipes",payload).id()
+                    }
+                }else Text("Link-only source. Import unavailable.")
+                TextButton(onClick={detail=null;saved=null}){Text("Close review")}
+            }
+        }
+        results.forEach{r->
+            val web=r.optJSONObject("webRecipe")
+            Section(r.text("name")){
+                if(web?.optBoolean("hasIngredientData",true)!=false){
+                    Text(r.text("availablePercent")+"% available · "+r.text("servings")+" servings")
+                    Text("Missing: "+r.strings("missingIngredients").joinToString(", "))
+                    if(r.strings("unverifiedIngredients").isNotEmpty())Text("Check: "+r.strings("unverifiedIngredients").joinToString(", "))
+                }
+                if(web==null)LinkRow("Open recipe","Recipe/"+r.text("recipeId"))else{
+                    Text(web.text("sourceName"))
+                    Button(onClick={detail=web;saved=null}){Text("Review recipe")}
+                }
+            }
+        }
+        if(results.isNotEmpty())Action("Load more"){search(true)}
     }
 }
