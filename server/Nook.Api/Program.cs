@@ -20,6 +20,7 @@ builder.Services.AddDbContext<NookDbContext>(options =>
 );
 
 builder.Services.AddScoped<WebPushSender>();
+builder.Services.AddSingleton<NativePushSender>();
 builder.Services.AddScoped<RecurringExpenseService>();
 builder.Services.AddHostedService<RecurringExpenseWorker>();
 builder.Services.AddHostedService<PushReminderWorker>();
