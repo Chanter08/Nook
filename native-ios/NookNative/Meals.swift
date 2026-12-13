@@ -29,80 +29,118 @@ struct MealsScreen: View {
     }
 }
 
+private struct ShoppingIngredients: Encodable { let recipeIngredientIds: [Int] }
+
 struct RecipeScreen: View {
     let id: Int; let title: String
     var plannedServings: Int? = nil
+    var body: some View {
+        Remote(load: { api in try await api.get("/api/recipes/\(id)", as: RecipeDetail.self) }) { recipe in
+            RecipeContent(recipe: recipe, plannedServings: plannedServings)
+        }.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct RecipeContent: View {
+    let recipe: RecipeDetail
+    let plannedServings: Int?
     @EnvironmentObject private var session: NookSession
     @State private var servings = 2
     @State private var checked: Set<Int> = []
-    @State private var step = 0
     @State private var cooking = false
     @State private var date = Date.now
     @State private var mealType = "Dinner"
     @State private var message: String?
     var body: some View {
-        Remote(load: { api in try await api.get("/api/recipes/\(id)", as: RecipeDetail.self) }) { recipe in
-            List {
-                if let description = recipe.description, !description.isEmpty { Text(description) }
-                Section("Ingredients") {
-                    Stepper("\(servings) servings", value: $servings, in: 1...12)
-                    ForEach(recipe.ingredients) { ingredient in
-                        Button {
-                            if !checked.insert(ingredient.id).inserted { checked.remove(ingredient.id) }
-                        } label: {
-                            HStack {
-                                Image(systemName: checked.contains(ingredient.id) ? "checkmark.circle.fill" : "circle")
-                                Text(ingredient.name).strikethrough(checked.contains(ingredient.id))
-                                Spacer()
-                                if let qty = ingredient.quantity {
-                                    Text((qty * Double(servings) / Double(max(1, recipe.servings ?? 1))).formatted(.number.precision(.fractionLength(0...2))) + " " + (ingredient.unit ?? "")).foregroundStyle(.secondary)
-                                }
-                            }.foregroundStyle(.primary)
-                        }.buttonStyle(.plain)
-                    }
-                    ActionButton(title: "Add all ingredients to shopping", symbol: "cart.badge.plus") {
-                        struct Payload: Encodable { let recipeIngredientIds: [Int] }
-                        _ = try await session.api().request("/api/shopping/from-recipe/\(id)", method: "POST", body: JSONEncoder().encode(Payload(recipeIngredientIds: recipe.ingredients.map(\.id))))
-                        message = "Recipe ingredients sent to shopping at their original quantities."
-                    }
-                }
-                Section("Method") {
-                    ForEach(recipe.steps) { item in
-                        VStack(alignment: .leading, spacing: 8) { Text("Step \(item.stepNumber)").font(.headline); Text(item.instruction) }
-                    }
-                    if !recipe.steps.isEmpty { Button("Start cooking guide") { step = 0; cooking = true } }
-                    Text("Ingredient amounts scale with servings. Method text and shopping quantities remain as originally saved.").font(.caption).foregroundStyle(.secondary)
-                }
-                Section("Add to meal plan") {
-                    DatePicker("Date", selection: $date, displayedComponents: .date)
-                    Picker("Meal", selection: $mealType) { ForEach(["Breakfast","Lunch","Dinner","Snack"], id: \.self) { Text($0) } }
-                    ActionButton(title: "Schedule recipe", symbol: "calendar.badge.plus") {
-                        let _: IDResult = try await session.api().send("/api/meal-plan", body: PlanSelection(date: NookDate.day(date), mealType: mealType, recipeId: id))
-                        message = "Added to your calendar at the recipe's saved serving count."
-                    }
-                    if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
-                }
-            }.onAppear { servings = min(12,max(1,plannedServings ?? recipe.servings ?? 2)) }
-            .sheet(isPresented: $cooking) {
-                NavigationStack {
-                    VStack(alignment: .leading, spacing: 20) {
-                        ProgressView(value: Double(step + 1), total: Double(max(1,recipe.steps.count)))
-                        if recipe.steps.indices.contains(step) {
-                            Text("Step \(step+1) of \(recipe.steps.count)").font(.headline)
-                            ScrollView { Text(recipe.steps[step].instruction).font(.title2).frame(maxWidth: .infinity, alignment: .leading) }
-                            HStack {
-                                Button("Previous") { step -= 1 }.disabled(step == 0)
-                                Spacer()
-                                Button(step == recipe.steps.count - 1 ? "Finish" : "Next") {
-                                    if step == recipe.steps.count - 1 { cooking = false } else { step += 1 }
-                                }.buttonStyle(.borderedProminent)
-                            }
-                        }
-                        Text("Guide only: finishing does not deduct pantry stock.").font(.caption).foregroundStyle(.secondary)
-                    }.padding().navigationTitle("Cooking guide").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { cooking = false } } }
+        List {
+            if let description = recipe.description, !description.isEmpty { Text(description) }
+            ingredientsSection
+            methodSection
+            scheduleSection
+        }
+        .onAppear { servings = min(12,max(1,plannedServings ?? recipe.servings ?? 2)) }
+        .sheet(isPresented: $cooking) { CookingGuide(steps: recipe.steps) }
+    }
+    private var ingredientsSection: some View {
+        Section("Ingredients") {
+            Stepper("\(servings) servings", value: $servings, in: 1...12)
+            ForEach(recipe.ingredients) { ingredient in
+                IngredientCheckRow(ingredient: ingredient, scale: Double(servings) / Double(max(1,recipe.servings ?? 1)), checked: checked.contains(ingredient.id)) {
+                    if !checked.insert(ingredient.id).inserted { checked.remove(ingredient.id) }
                 }
             }
-        }.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            ActionButton(title: "Add all ingredients to shopping", symbol: "cart.badge.plus") {
+                let payload = ShoppingIngredients(recipeIngredientIds: recipe.ingredients.map(\.id))
+                _ = try await session.api().request("/api/shopping/from-recipe/\(recipe.id)", method: "POST", body: JSONEncoder().encode(payload))
+                message = "Recipe ingredients sent to shopping at their original quantities."
+            }
+        }
+    }
+    private var methodSection: some View {
+        Section("Method") {
+            ForEach(recipe.steps) { item in
+                VStack(alignment: .leading, spacing: 8) { Text("Step \(item.stepNumber)").font(.headline); Text(item.instruction) }
+            }
+            if !recipe.steps.isEmpty { Button("Start cooking guide") { cooking = true } }
+            Text("Ingredient amounts scale with servings. Method text and shopping quantities remain as originally saved.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+    private var scheduleSection: some View {
+        Section("Add to meal plan") {
+            DatePicker("Date", selection: $date, displayedComponents: .date)
+            Picker("Meal", selection: $mealType) { ForEach(["Breakfast","Lunch","Dinner","Snack"], id: \.self) { Text($0) } }
+            ActionButton(title: "Schedule recipe", symbol: "calendar.badge.plus") {
+                let payload = PlanSelection(date: NookDate.day(date), mealType: mealType, recipeId: recipe.id)
+                let _: IDResult = try await session.api().send("/api/meal-plan", body: payload)
+                message = "Added to your calendar at the recipe's saved serving count."
+            }
+            if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+        }
+    }
+}
+private struct IngredientCheckRow: View {
+    let ingredient: Ingredient
+    let scale: Double
+    let checked: Bool
+    let toggle: () -> Void
+    private var amount: String {
+        guard let quantity = ingredient.quantity else { return "" }
+        return (quantity * scale).formatted(.number.precision(.fractionLength(0...2))) + " " + (ingredient.unit ?? "")
+    }
+    var body: some View {
+        Button(action: toggle) {
+            HStack {
+                Image(systemName: checked ? "checkmark.circle.fill" : "circle")
+                Text(ingredient.name).strikethrough(checked)
+                Spacer()
+                Text(amount).foregroundStyle(.secondary)
+            }.foregroundStyle(.primary)
+        }.buttonStyle(.plain)
+        .accessibilityAddTraits(checked ? .isSelected : [])
+    }
+}
+private struct CookingGuide: View {
+    let steps: [RecipeStep]
+    @Environment(\.dismiss) private var dismiss
+    @State private var step = 0
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 20) {
+                ProgressView(value: Double(step + 1), total: Double(max(1,steps.count)))
+                if steps.indices.contains(step) {
+                    Text("Step \(step+1) of \(steps.count)").font(.headline)
+                    ScrollView { Text(steps[step].instruction).font(.title2).frame(maxWidth: .infinity, alignment: .leading) }
+                    HStack {
+                        Button("Previous") { step -= 1 }.disabled(step == 0)
+                        Spacer()
+                        Button(step == steps.count - 1 ? "Finish" : "Next") {
+                            if step == steps.count - 1 { dismiss() } else { step += 1 }
+                        }.buttonStyle(.borderedProminent)
+                    }
+                }
+                Text("Guide only: finishing does not deduct pantry stock.").font(.caption).foregroundStyle(.secondary)
+            }.padding().navigationTitle("Cooking guide").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
     }
 }
 
@@ -155,7 +193,7 @@ struct PlannerScreen: View {
     var body: some View {
         List {
             Section("Planner preferences") {
-                DatePicker("Start", selection: $start, in: Date.now...Calendar.current.date(byAdding: .day,value: 84,to: .now)!, displayedComponents: .date)
+                DatePicker("Start", selection: $start, in: Calendar.current.startOfDay(for: .now)...(Calendar.current.date(byAdding: .day,value: 84,to: .now) ?? .now), displayedComponents: .date)
                 Stepper("\(servings) servings per meal", value: $servings, in: 1...12)
                 ForEach(["Breakfast","Lunch","Dinner","Snack"], id: \.self) { type in
                     Toggle(type, isOn: Binding(get: { mealTypes.contains(type) }, set: { enabled in
