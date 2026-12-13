@@ -13,6 +13,7 @@ import SwiftUI
 }
 
 @main struct NookNativeApp: App {
+    @UIApplicationDelegateAdaptor(NookAppDelegate.self) private var delegate
     @StateObject private var session = NookSession()
     var body: some Scene {
         WindowGroup {
@@ -20,6 +21,7 @@ import SwiftUI
                 if session.address.isEmpty { ServerSetup() }
                 else { MainTabs() }
             }
+            .task(id:session.address) { await NativeNotifications.shared.configure(server:session.address) }
             .environmentObject(session)
             .tint(Color(red: 0.13, green: 0.40, blue: 0.29))
         }
@@ -58,13 +60,27 @@ struct ServerSetup: View {
 }
 
 struct MainTabs: View {
+    @State private var tab = 0
+    @ObservedObject private var push = NativeNotifications.shared
+    @State private var reminderDestination: String?
     var body: some View {
-        TabView {
-            NavigationStack { HomeScreen() }.tabItem { Label("Home", systemImage: "house") }
-            NavigationStack { MealsScreen() }.tabItem { Label("Meals", systemImage: "fork.knife") }
-            NavigationStack { PantryScreen() }.tabItem { Label("Pantry", systemImage: "cabinet") }
-            NavigationStack { ShoppingScreen() }.tabItem { Label("Shopping", systemImage: "cart") }
-            NavigationStack { HouseholdScreen() }.tabItem { Label("Household", systemImage: "person.2") }
+        TabView(selection:$tab) {
+            NavigationStack { HomeScreen() }.tabItem { Label("Home", systemImage: "house") }.tag(0)
+            NavigationStack { MealsScreen() }.tabItem { Label("Meals", systemImage: "fork.knife") }.tag(1)
+            NavigationStack { PantryScreen() }.tabItem { Label("Pantry", systemImage: "cabinet") }.tag(2)
+            NavigationStack { ShoppingScreen() }.tabItem { Label("Shopping", systemImage: "cart") }.tag(3)
+            NavigationStack { HouseholdScreen() }.tabItem { Label("Household", systemImage: "person.2") }.tag(4)
+        }.onReceive(push.$pendingRoute) { route in
+            guard let route else { return }
+            if route == "/pantry" { tab = 2 }
+            else if route == "/plans" { tab = 0; reminderDestination = "plans" }
+            else if route == "/us" { tab = 4; reminderDestination = "household" }
+            push.pendingRoute = nil
+        }.sheet(isPresented:Binding(get:{reminderDestination != nil},set:{if !$0 { reminderDestination=nil }})) {
+            NavigationStack {
+                Group { if reminderDestination == "plans" { WeekScreen() } else { ChoresScreen() } }
+                    .toolbar { ToolbarItem(placement:.cancellationAction) { Button("Close") { reminderDestination=nil } } }
+            }
         }
     }
 }
@@ -153,6 +169,7 @@ struct HomeScreen: View {
 struct HouseholdScreen: View {
     @EnvironmentObject private var session: NookSession
     @State private var confirm = false
+    @State private var disconnectError: String?
     var body: some View {
         List {
             Section("Manage") {
@@ -166,11 +183,13 @@ struct HouseholdScreen: View {
                 Text(session.address).font(.footnote).textSelection(.enabled)
                 Button("Change server", role: .destructive) { confirm = true }
             } header: { Text("Connection") } footer: { Text("Private server connection. No account data is stored in this app.") }
+            Section("Notifications") { NavigationLink { NotificationSettings() } label: { Label("Push notifications",systemImage:"bell") } }
             Section("About") { LabeledContent("Native preview", value: "0.1.0") }
         }.navigationTitle("Household")
         .confirmationDialog("Disconnect from this server?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Disconnect", role: .destructive) { session.disconnect() }
+            Button("Disconnect", role: .destructive) { Task { do { try await NativeNotifications.shared.disable(); session.disconnect() } catch { disconnectError = error.localizedDescription } } }
         } message: { Text("Your server data will not be deleted.") }
+        .alert("Could not disconnect",isPresented:Binding(get:{disconnectError != nil},set:{if !$0 {disconnectError=nil}})) { Button("OK") {disconnectError=nil} } message:{Text(disconnectError ?? "")}
     }
 }
 
