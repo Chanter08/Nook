@@ -264,14 +264,25 @@ struct MaintenanceScreen: View {
     }
 }
 struct PlantsScreen: View {
+    @State private var revision=0
+    @State private var add=false
+    @State private var edit:Plant?
+    @State private var bulk=false
     var body: some View {
-        Remote(load:{api in try await api.get("/api/plants",as:[Plant].self)}) { plants in
-            List(plants) { plant in
+        Remote(revision:revision,load:{api in try await api.get("/api/plants",as:[Plant].self)}) { plants in
+            List {
+                Section { Button("Log bulk care"){bulk=true}.disabled(plants.isEmpty) }
+                ForEach(plants) { plant in
                 NavigationLink { PlantScreen(plant:plant) } label: {
                     VStack(alignment:.leading) { Text(plant.name).font(.headline); Text([plant.species,plant.location].compactMap{$0}.joined(separator:" · ")).font(.caption).foregroundStyle(.secondary) }
                 }
-            }.overlay { if plants.isEmpty { ContentUnavailableView("No plants",systemImage:"leaf") } }
+                .swipeActions(edge:.trailing,allowsFullSwipe:false){Button("Edit"){edit=plant}.tint(.blue)}
+                }
+            }.sheet(isPresented:$bulk){BulkPlantCare(plants:plants){bulk=false;revision+=1}}.overlay { if plants.isEmpty { ContentUnavailableView("No plants",systemImage:"leaf") } }
         }.navigationTitle("Plants")
+        .toolbar{ToolbarItem(placement:.primaryAction){Button{add=true}label:{Image(systemName:"plus")}}}
+        .sheet(isPresented:$add){PlantEditor(item:nil){revision+=1;add=false}}
+        .sheet(item:$edit){item in PlantEditor(item:item){revision+=1;edit=nil}}
     }
 }
 struct PlantScreen: View {
@@ -279,12 +290,14 @@ struct PlantScreen: View {
     @EnvironmentObject private var session: NookSession
     @State private var revision = 0
     @State private var notice: String?
+    @State private var photo=false
     var body: some View {
         Remote(revision:revision,load:{api in try await api.get("/api/plants/\(plant.id)/advice",as:PlantAdvice.self)}) { advice in
             List {
                 Section("Care advice") { Text(advice.title).font(.headline); Text(advice.summary); ForEach(advice.reasons.indices,id:\.self) { i in Text(advice.reasons[i]).font(.caption) } }
+                Section { NavigationLink("Observation and care history"){PlantHistory(id:plant.id)}; Button("Photo diagnosis / observation"){photo=true} }
                 Section("Log care") {
-                    ForEach(["Watered","Fed","Pruned","Repotted"],id:\.self) { event in
+                    ForEach(["Watered","Fed","Pruned","Repotted","Treated","Moved","Other"],id:\.self) { event in
                         ActionButton(title:event) {
                             let _: IDResult = try await session.api().send("/api/plants/\(plant.id)/care",body:CareInput(eventType:event,occurredAtUtc:ISO8601DateFormatter().string(from:.now)))
                             notice = event+" recorded."; revision += 1
@@ -294,5 +307,6 @@ struct PlantScreen: View {
                 }
             }
         }.navigationTitle(plant.name)
+        .sheet(isPresented:$photo){PlantPhotoScreen(plant:plant){photo=false;revision+=1}}
     }
 }
