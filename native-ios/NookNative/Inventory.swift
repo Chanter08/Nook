@@ -11,6 +11,7 @@ struct PantryScreen: View {
     @State private var query = ""
     @State private var location = "All"
     @State private var showAdd = false
+    @State private var editItem: PantryItem?
     @State private var showReceipt = false
     @State private var notice: String?
     var body: some View {
@@ -29,17 +30,19 @@ struct PantryScreen: View {
                     if let notice { Text(notice).font(.footnote); NavigationLink("Open finances") { FinancesScreen() } }
                 }
                 ForEach(pantry.items.filter { (location == "All" || $0.storageLocation == location) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }) { item in
-                    VStack(alignment: .leading, spacing: 5) {
+                    Button { editItem=item } label: { VStack(alignment: .leading, spacing: 5) {
                         Text(item.name).font(.headline)
                         Text(quantityText(item.quantity,item.unit) + " · " + item.storageLocation).font(.subheadline).foregroundStyle(.secondary)
                         if let expiry = item.expiryDate { Text("Expires \(expiry)").font(.caption) }
                         if item.isLowStock || item.isExpiringSoon { Text(item.isLowStock ? "Low stock" : "Expiring soon").font(.caption).foregroundStyle(.orange) }
-                    }
+                        if let type=item.packageType,let size=item.packageSize {Text("Package: "+type+" · "+size.formatted()).font(.caption)}
+                    }.foregroundStyle(.primary) }
                 }
             }.searchable(text: $query)
         }.navigationTitle("Pantry")
         .toolbar { ToolbarItem(placement: .primaryAction) { Button { showAdd = true } label: { Label("Add item", systemImage: "plus") } } }
-        .sheet(isPresented: $showAdd) { AddStockScreen(pantry: true) { revision += 1; showAdd = false } }
+        .sheet(isPresented: $showAdd) { PantryEditor(item:nil) { revision += 1; showAdd = false } }
+        .sheet(item:$editItem){item in PantryEditor(item:item){revision += 1;editItem=nil}}
         .sheet(isPresented: $showReceipt) { ReceiptScreen { result, verified in
             revision += 1
             notice = "Imported \(result.imported + result.merged) items." + (result.expenseId.map { " Expense #\($0) " + (verified ? "verified in Finances." : "reported saved; ledger verification unavailable. Do not reimport.") } ?? "")
@@ -57,12 +60,20 @@ struct AddStockScreen: View {
     @State private var quantity = ""
     @State private var unit = "each"
     @State private var location = "Pantry"
+    @State private var package = ""
+    @State private var packageSize = ""
+    @State private var category = "Groceries"
+    @State private var notes = ""
     var body: some View {
         NavigationStack {
             Form {
                 TextField("Product name", text: $name)
                 TextField("Quantity (optional)", text: $quantity).keyboardType(.decimalPad)
                 TextField("Unit", text: $unit)
+                TextField("Category",text:$category)
+                TextField("Package type (optional)",text:$package)
+                TextField("Package size",text:$packageSize).keyboardType(.decimalPad)
+                TextField("Notes",text:$notes,axis:.vertical)
                 if pantry { Picker("Location", selection: $location) { ForEach(["Pantry","Fridge","Freezer","Cleaning","Bathroom","Pet","Medicine","Other"], id: \.self) { Text($0) } } }
                 ActionButton(title: "Save") {
                     let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -70,7 +81,7 @@ struct AddStockScreen: View {
                     if pantry {
                         let _: PantryItem = try await session.api().send("/api/pantry/items", body: PantryInput(name: cleaned, quantity: Double(quantity), unit: unit, storageLocation: location))
                     } else {
-                        let _: IDResult = try await session.api().send("/api/shopping/items", body: ShoppingInput(name: cleaned, quantity: Double(quantity), unit: unit))
+                        let _: IDResult = try await session.api().send("/api/shopping/items", body: ShoppingInput(name: cleaned, quantity: Double(quantity), unit: unit, packageType:package.isEmpty ? nil:package, packageSize:Double(packageSize), category:category, notes:notes.isEmpty ? nil:notes))
                     }
                     done()
                 }
