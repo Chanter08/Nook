@@ -10,7 +10,7 @@ final class NookNativeTests: XCTestCase {
     }
     func testKeepSelectionPreservesExternalIdentityAndPortions() throws {
         let json = """
-        {"date":"2026-12-14","mealType":"Dinner","status":"suggested","suggestion":{"recipeId":0,"name":"Chicken","servings":3,"availablePercent":80,"missingIngredients":[],"unverifiedIngredients":[],"webRecipe":{"externalId":"everyday:chicken","sourceName":"Nook Everyday"}}}
+        {"date":"2026-12-14","mealType":"Dinner","status":"suggested","suggestion":{"recipeId":0,"name":"Chicken","servings":3,"availablePercent":80,"missingIngredients":[],"unverifiedIngredients":[],"webRecipe":{"externalId":"everyday:chicken","sourceName":"Nook Everyday","sourceUrl":"","license":"Original","licenseUrl":"","recipe":{"name":"Chicken","mealTypes":["Dinner"],"cuisines":[],"ingredients":[{"name":"Chicken","quantity":300,"unit":"g"}],"steps":[{"instruction":"Cook until done."}]}}}}
         """
         let slot = try JSONDecoder().decode(DraftSlot.self, from: Data(json.utf8))
         XCTAssertEqual(slot.selection?.externalId, "everyday:chicken")
