@@ -68,7 +68,7 @@ struct MainTabs: View {
             NavigationStack { HomeScreen() }.tabItem { Label("Home", systemImage: "house") }.tag(0)
             NavigationStack { MealsScreen() }.tabItem { Label("Meals", systemImage: "fork.knife") }.tag(1)
             NavigationStack { PantryScreen() }.tabItem { Label("Pantry", systemImage: "cabinet") }.tag(2)
-            NavigationStack { ShoppingScreen() }.tabItem { Label("Shopping", systemImage: "cart") }.tag(3)
+            NavigationStack { OfflineShoppingScreen() }.tabItem { Label("Shopping", systemImage: "cart") }.tag(3)
             NavigationStack { HouseholdScreen() }.tabItem { Label("Household", systemImage: "person.2") }.tag(4)
         }.onReceive(push.$pendingRoute) { route in
             guard let route else { return }
