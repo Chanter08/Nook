@@ -155,6 +155,7 @@ private struct CookingGuide: View {
 struct WeekScreen: View {
     @State private var start = Date.now
     @State private var revision = 0
+    @State private var editMeal:PlannedMeal?
     @EnvironmentObject private var session: NookSession
     var body: some View {
         VStack {
@@ -170,13 +171,14 @@ struct WeekScreen: View {
                             ForEach(entries) { meal in
                                 NavigationLink { RecipeScreen(id: meal.recipe.id, title: meal.recipe.name, plannedServings: meal.plannedServings, plannedEntryId:meal.id) } label: {
                                     VStack(alignment: .leading) { Text(meal.recipe.name); Text(meal.mealType + (meal.plannedServings.map { " · \($0) servings" } ?? "")).font(.caption).foregroundStyle(.secondary) }
-                                }
+                                }.swipeActions(edge:.trailing,allowsFullSwipe:false){Button("Manage"){editMeal=meal}.tint(.blue)}
                             }
                         }
                     }
                 }
             }
         }.navigationTitle("Weekly plan")
+        .sheet(item:$editMeal){meal in MealPlanEditor(meal:meal){editMeal=nil;revision+=1}}
     }
 }
 
@@ -301,7 +303,7 @@ struct PlannerScreen: View {
 private struct PlannerAdvanced {
     var maxMinutes=0;var maxCalories=0;var minProtein=0;var dutyMaxMinutes=30
     var assumeStaples=true;var allowRepeats=false
-    var skipDates:Set<String>=[];var dutyDates:Set<String>=[]
+    var skipDates: Set<String> = [];var dutyDates: Set<String> = []
     var cuisines=Set(DraftOptions(start:"").preferredCuisines)
 }
 private struct PlannerAdvancedScreen:View {
@@ -338,5 +340,27 @@ private struct PlannerAdvancedScreen:View {
     }
     private func member(_ key:String,_ values:Binding<Set<String>>)->Binding<Bool>{
         Binding(get:{values.wrappedValue.contains(key)},set:{enabled in var next=values.wrappedValue;if enabled{next.insert(key)}else{next.remove(key)};values.wrappedValue=next})
+    }
+}
+
+private struct MealPlanEditor:View {
+    let meal:PlannedMeal;let done:()->Void
+    @EnvironmentObject private var session:NookSession
+    @Environment(\.dismiss) private var dismiss
+    @State private var date=Date.now
+    struct Move:Encodable {let date:String}
+    var body:some View {
+        NavigationStack {
+            Form{
+                Text(meal.recipe.name).font(.headline)
+                DatePicker("Move to date",selection:$date,displayedComponents:.date)
+                ActionButton(title:"Move planned meal"){
+                    _ = try await session.api().request("/api/meal-plan/\(meal.id)/move",method:"PATCH",body:JSONEncoder().encode(Move(date:NookDate.day(date))))
+                    done()
+                }
+                ConfirmDelete(title:"planned "+meal.recipe.name){_ = try await session.api().request("/api/meal-plan/\(meal.id)",method:"DELETE");done()}
+            }.navigationTitle("Manage meal").toolbar{ToolbarItem(placement:.cancellationAction){Button("Close"){dismiss()}}}
+            .onAppear{date=NookDate.date(meal.date) ?? .now}
+        }
     }
 }
