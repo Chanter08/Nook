@@ -9,7 +9,7 @@ import SwiftUI
         address = url.absoluteString
         UserDefaults.standard.set(address, forKey: "nook.native.server")
     }
-    func disconnect() { address = ""; UserDefaults.standard.removeObject(forKey: "nook.native.server") }
+    func disconnect() { WidgetRefresh.clear(); address = ""; UserDefaults.standard.removeObject(forKey: "nook.native.server") }
 }
 
 @main struct NookNativeApp: App {
@@ -60,6 +60,8 @@ struct ServerSetup: View {
 }
 
 struct MainTabs: View {
+    @EnvironmentObject private var session: NookSession
+    @Environment(\.scenePhase) private var phase
     @State private var tab = 0
     @ObservedObject private var push = NativeNotifications.shared
     @State private var reminderDestination: String?
@@ -70,7 +72,9 @@ struct MainTabs: View {
             NavigationStack { PantryScreen() }.tabItem { Label("Pantry", systemImage: "cabinet") }.tag(2)
             NavigationStack { OfflineShoppingScreen() }.tabItem { Label("Shopping", systemImage: "cart") }.tag(3)
             NavigationStack { HouseholdScreen() }.tabItem { Label("Household", systemImage: "person.2") }.tag(4)
-        }.onReceive(push.$pendingRoute) { route in
+        }.task(id:phase) { if phase == .active,let api=try? session.api(){await WidgetRefresh.refresh(api)} }
+        .onOpenURL { url in if url.scheme=="nooknative" && url.host=="home" {tab=0} }
+        .onReceive(push.$pendingRoute) { route in
             guard let route else { return }
             if route == "/pantry" { tab = 2 }
             else if route == "/plans" { tab = 0; reminderDestination = "plans" }
@@ -184,6 +188,7 @@ struct HouseholdScreen: View {
                 Button("Change server", role: .destructive) { confirm = true }
             } header: { Text("Connection") } footer: { Text("Private server connection. No account data is stored in this app.") }
             Section("Notifications") { NavigationLink { NotificationSettings() } label: { Label("Push notifications",systemImage:"bell") } }
+            Section("Widgets") { NavigationLink { WidgetSettings() } label:{Label("Home Screen widgets",systemImage:"square.grid.2x2")} }
             Section("About") { LabeledContent("Native preview", value: "0.1.0") }
         }.navigationTitle("Household")
         .confirmationDialog("Disconnect from this server?", isPresented: $confirm, titleVisibility: .visible) {
