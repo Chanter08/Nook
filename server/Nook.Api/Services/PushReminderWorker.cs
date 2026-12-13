@@ -17,7 +17,9 @@ public sealed class PushReminderWorker(IServiceScopeFactory scopes,IConfiguratio
   }
  }
  private async Task Dispatch(CancellationToken ct) {
-  if(new[]{"WebPush:PublicKey","WebPush:PrivateKey","WebPush:Subject"}.Any(k=>string.IsNullOrWhiteSpace(config[k])))return;
+  var webReady=new[]{"WebPush:PublicKey","WebPush:PrivateKey","WebPush:Subject"}.All(k=>!string.IsNullOrWhiteSpace(config[k]));
+  var appleReady=ApplePushSender.Configured(config);
+  if(!webReady&&!appleReady)return;
   var local=TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,Zone);
   var today=DateOnly.FromDateTime(local);
   var tomorrow=today.AddDays(1);
@@ -25,6 +27,7 @@ public sealed class PushReminderWorker(IServiceScopeFactory scopes,IConfiguratio
   var db=scope.ServiceProvider.GetRequiredService<NookDbContext>();
   var sender=scope.ServiceProvider.GetRequiredService<WebPushSender>();
   var devices=await db.PushSubscriptions.Where(x=>x.ReminderHour==local.Hour).ToListAsync(ct);
+  devices=devices.Where(d=>ApplePushSender.IsNative(d.Endpoint)?appleReady&&d.Endpoint.StartsWith("apns:"+config["ApplePush:Environment"]+":",StringComparison.Ordinal):webReady).ToList();
   if(devices.Count==0)return;
   var reminders=new List<(string kind,string key,string title,string body,string url)>();
   if(devices.Any(x=>x.MealsEnabled)) {
@@ -58,6 +61,8 @@ public sealed class PushReminderWorker(IServiceScopeFactory scopes,IConfiguratio
     await sender.SendAsync(d,r.title,r.body,r.url,ct);
     db.PushDeliveries.Add(new PushDelivery {SubscriptionId=d.Id,EventKey=key,SentAtUtc=DateTime.UtcNow});
     await db.SaveChangesAsync(ct);
+   } catch(ApplePushExpiredException) {
+    db.PushSubscriptions.Remove(d);await db.SaveChangesAsync(ct);break;
    } catch(WebPush.WebPushException ex) when(ex.StatusCode is HttpStatusCode.Gone or HttpStatusCode.NotFound) {
     db.PushSubscriptions.Remove(d);await db.SaveChangesAsync(ct);break;
    } catch(Exception ex) { log.LogWarning(ex,"Push delivery failed for {SubscriptionId}",d.Id); }
