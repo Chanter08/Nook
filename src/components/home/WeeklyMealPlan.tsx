@@ -17,21 +17,7 @@ import {
   getMealPlanningEventKind,
 } from "@/lib/calendarEvents";
 
-const wasteTypes = {
-  organic: { label: "Organic waste (white bag)", color: "bg-white" },
-  mixed: { label: "Mixed waste (black bag)", color: "bg-black" },
-  recyclable: { label: "Recyclable waste (grey or green bag)", color: "bg-green-500" },
-};
-
-const wasteSchedule: Record<number, keyof typeof wasteTypes | undefined> = {
-  0: undefined,
-  1: "organic",
-  2: "mixed",
-  3: "organic",
-  4: "recyclable",
-  5: "organic",
-  6: "mixed",
-};
+import { wasteSchedule, wasteTypes } from "@/lib/wasteSchedule";
 
 const mealTypeOrder = ["Breakfast", "Lunch", "Dinner", "Snack"];
 
@@ -81,7 +67,7 @@ function WeeklyMealPlan({
   });
 
   return (
-    <section id="meal-plan" className="mt-8 scroll-mt-6">
+    <section id="meal-plan" className="mt-8 min-w-0 scroll-mt-6">
       <div className="mb-4">
         <p className="text-sm text-stone-500 dark:text-stone-400">
           What's cooking
@@ -109,7 +95,7 @@ function WeeklyMealPlan({
           Loading meal plan...
         </div>
       ) : (
-        <div className="-mx-6 overflow-x-auto px-6 pb-6 pt-2 sm:mx-0 sm:px-2">
+        <div className="-mx-4 overflow-x-auto px-4 pb-6 pt-2 sm:mx-0 sm:px-2">
           <div className="flex min-w-max snap-x snap-mandatory items-stretch gap-3 2xl:grid 2xl:min-w-0 2xl:grid-cols-7 2xl:snap-none">
             {days.map((date) => {
               const dateKey = getDateKey(date);
