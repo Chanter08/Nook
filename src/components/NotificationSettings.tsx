@@ -14,7 +14,7 @@ export default function NotificationSettings(){
  })();return()=>{active=false;};},[]);
  async function run(work:()=>Promise<void>){setBusy(true);setStatus("");try{await work();}catch(e){setStatus(e instanceof Error?e.message:"Something went wrong.");}finally{setBusy(false);}}
  async function save(next:PushPreferences){await run(async()=>{setPrefs(await updatePushPreferences(next));setStatus("Preferences saved.");});}
- return <section className="mt-10 rounded-3xl border border-stone-200 p-5 dark:border-white/10">
+ return <section id="notifications" className="scroll-mt-6 mt-10 rounded-3xl border border-stone-200 p-5 dark:border-white/10">
   <div className="flex items-center gap-2"><Bell size={20}/><h2 className="text-xl font-semibold">Notifications</h2></div>
   <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Enable on each device. Reminders arrive at the selected hour in Malta time. On iPhone, launch Nook from its Home Screen icon.</p>
   {!supported&&<p className="mt-3 text-sm text-amber-700">Web Push is unavailable in this browser.</p>}
