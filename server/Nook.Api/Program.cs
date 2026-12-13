@@ -19,6 +19,8 @@ builder.Services.AddDbContext<NookDbContext>(options =>
     )
 );
 
+builder.Services.AddHttpClient("apple-push").ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler {AllowAutoRedirect=false});
+builder.Services.AddSingleton<ApplePushSender>();
 builder.Services.AddScoped<WebPushSender>();
 builder.Services.AddScoped<RecurringExpenseService>();
 builder.Services.AddHostedService<RecurringExpenseWorker>();
