@@ -5,10 +5,27 @@ on:
     paths:
       - 'native-ios/**'
       - '.github/workflows/native-ios.yml'
+      - 'server/**'
   workflow_dispatch:
+concurrency:
+  group: native-ios-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Build backend and run regression tests
+        run: dotnet test server/Nook.Api.Tests/Nook.Api.Tests.csproj -c Release --filter 'FullyQualifiedName!~RecipeDiscoveryLiveSmoke'
+      - name: Verify database snapshot
+        run: dotnet run --project server/Nook.Api/Nook.Api.csproj -c Release --no-build -- --verify-migrations
+        env:
+          ConnectionStrings__NookDb: 'Server=localhost;Database=NookMigrationValidation;User Id=sa;Password=NotARealPassword123!;Encrypt=False'
   simulator:
     runs-on: macos-15
     timeout-minutes: 30
