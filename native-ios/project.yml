@@ -19,6 +19,13 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: NookNative/Info.plist
         GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: NookNative/NookNative.entitlements
+      configs:
+        Debug:
+          NOOK_APS_ENVIRONMENT: development
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+        Release:
+          NOOK_APS_ENVIRONMENT: production
     scheme:
       testTargets: [NookNativeTests]
   NookNativeTests:
