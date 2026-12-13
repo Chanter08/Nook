@@ -7,6 +7,7 @@ struct FinancesScreen: View {
     @State private var receiptsOnly = false
     @State private var revision = 0
     @State private var add = false
+    @State private var edit:Expense?
     var body: some View {
         Remote(revision: revision, load: { api in try await api.get("/api/household/expenses", as: [Expense].self) }) { expenses in
             let visible = expenses.filter { (month.isEmpty || $0.expenseDate.hasPrefix(month)) && (!receiptsOnly || ($0.notes?.contains("Recorded from a reviewed shopping receipt.") ?? false)) }
@@ -28,6 +29,7 @@ struct FinancesScreen: View {
                             Text(expense.category + " · " + expense.expenseDate).font(.caption).foregroundStyle(.secondary)
                             Text(expense.paidDate == nil ? "Unpaid" : "Paid").font(.caption).foregroundStyle(expense.paidDate == nil ? Color.orange : Color.secondary)
                             if let notes = expense.notes { Text(notes).font(.caption).foregroundStyle(.secondary) }
+                            Button("Edit expense"){edit=expense}.buttonStyle(.borderless)
                         }
                     }
                     if visible.isEmpty { Text("No expenses match these filters.").foregroundStyle(.secondary) }
@@ -35,10 +37,12 @@ struct FinancesScreen: View {
             }
         }.navigationTitle("Finances").toolbar { ToolbarItem(placement: .primaryAction) { Button { add = true } label: { Label("Add expense", systemImage: "plus") } } }
         .sheet(isPresented: $add) { ExpenseForm { revision += 1; add = false } }
+        .sheet(item:$edit){item in ExpenseForm(item:item){revision+=1;edit=nil}}
     }
 }
 
 struct ExpenseForm: View {
+    var item:Expense? = nil
     let done: () -> Void
     @EnvironmentObject private var session: NookSession
     @Environment(\.dismiss) private var dismiss
@@ -47,6 +51,10 @@ struct ExpenseForm: View {
     @State private var amount = ""
     @State private var date = Date.now
     @State private var paid = true
+    @State private var paidDate = Date.now
+    @State private var due = Date.now
+    @State private var hasDue = false
+    @State private var notes = ""
     var body: some View {
         NavigationStack {
             Form {
@@ -55,12 +63,17 @@ struct ExpenseForm: View {
                 Picker("Category", selection: $category) { ForEach(["Groceries","Electricity & water","Internet & subscriptions","Home maintenance","Pets","Household","Other"], id: \.self) { Text($0) } }
                 DatePicker("Expense date", selection: $date, displayedComponents: .date)
                 Toggle("Paid", isOn: $paid)
+                if paid{DatePicker("Paid on",selection:$paidDate,displayedComponents:.date)}
+                Toggle("Has due date",isOn:$hasDue)
+                if hasDue{DatePicker("Due",selection:$due,displayedComponents:.date)}
+                TextField("Notes",text:$notes,axis:.vertical)
                 ActionButton(title: "Save expense") {
                     guard let total = Double(amount), total.isFinite, total >= 0, !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw NookAPI.Failure.server(400,"Enter a valid description and EUR amount.") }
-                    let _: Expense = try await session.api().send("/api/household/expenses", body: ExpenseInput(description: description, category: category, amount: total, expenseDate: NookDate.day(date), paidDate: paid ? NookDate.day(date) : nil))
+                    let _: Expense = try await session.api().send(item.map{"/api/household/expenses/\($0.id)"} ?? "/api/household/expenses",method:item == nil ? "POST":"PUT", body: ExpenseInput(description: description, category: category, amount: total, expenseDate: NookDate.day(date), paidDate: paid ? NookDate.day(paidDate) : nil,dueDate:hasDue ? NookDate.day(due):nil,notes:notes.isEmpty ? nil:notes))
                     done()
                 }
-            }.navigationTitle("Add expense").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                if let item { ConfirmDelete(title:item.description){_ = try await session.api().request("/api/household/expenses/\(item.id)",method:"DELETE");done()} }
+            }.onAppear{if let item{description=item.description;category=item.category;amount=String(item.amount);date=NookDate.date(item.expenseDate) ?? .now;paid=item.paidDate != nil;paidDate=item.paidDate.flatMap(NookDate.date) ?? .now;hasDue=item.dueDate != nil;due=item.dueDate.flatMap(NookDate.date) ?? .now;notes=item.notes ?? ""}}.navigationTitle(item == nil ? "Add expense":"Edit expense").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
 }
@@ -124,6 +137,7 @@ struct UtilitiesScreen: View {
     @State private var manualWater = ""
     @State private var revision = 0
     @State private var add = false
+    @State private var editReading:UtilityReading?
     var body: some View {
         Remote(revision: revision, load: { api in try await api.get("/api/household/readings", as: [UtilityReading].self) }) { readings in
             let electricNames = Array(Set(readings.filter { $0.utilityType == "Electricity" }.map(\.meterName))).sorted()
@@ -161,12 +175,13 @@ struct UtilitiesScreen: View {
                     UsageGraph(rows:wRows,unit:"m³",color:.blue)
                 }
                 Section("Reading history") {
-                    ForEach(readings) { r in VStack(alignment: .leading) { Text("\(r.utilityType) · \(r.meterName)"); Text("\(r.readingDate) · \(r.reading.formatted())").font(.caption).foregroundStyle(.secondary) } }
+                    ForEach(readings) { r in Button{editReading=r}label:{VStack(alignment: .leading) { Text("\(r.utilityType) · \(r.meterName)"); Text("\(r.readingDate) · \(r.reading.formatted())").font(.caption).foregroundStyle(.secondary) }} }
                 }
             }
         }.navigationTitle("Utilities")
         .toolbar { ToolbarItem(placement: .primaryAction) { Button { add = true } label: { Label("Add reading",systemImage:"plus") } } }
         .sheet(isPresented: $add) { ReadingForm { revision += 1; add = false } }
+        .sheet(item:$editReading){item in ReadingForm(item:item){revision+=1;editReading=nil}}
     }
     private func assumed(_ manual: String, rows: [UtilityReading]) -> Double? {
         if manual.isEmpty { return UtilityEstimate.rate(rows).map { $0*Double(days) } }
@@ -192,12 +207,14 @@ struct UsageGraph: View {
     }
 }
 struct ReadingForm: View {
+    var item:UtilityReading? = nil
     let done: () -> Void
     @EnvironmentObject private var session: NookSession
     @Environment(\.dismiss) private var dismiss
     @State private var utility = "Electricity"
     @State private var meter = "Main"
     @State private var reading = ""
+    @State private var notes=""
     @State private var date = Date.now
     var body: some View {
         NavigationStack {
@@ -206,12 +223,14 @@ struct ReadingForm: View {
                 TextField("Meter name",text:$meter)
                 TextField(utility == "Electricity" ? "Cumulative kWh" : "Cumulative m³",text:$reading).keyboardType(.decimalPad)
                 DatePicker("Reading date",selection:$date,in: ...Date.now,displayedComponents:.date)
+                TextField("Notes",text:$notes,axis:.vertical)
                 ActionButton(title:"Save reading") {
                     guard let value = Double(reading), value.isFinite,value >= 0,!meter.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { throw NookAPI.Failure.server(400,"Enter a valid meter reading.") }
-                    let _: UtilityReading = try await session.api().send("/api/household/readings",body:ReadingInput(utilityType:utility,meterName:meter,reading:value,readingDate:NookDate.day(date)))
+                    let _: UtilityReading = try await session.api().send(item.map{"/api/household/readings/\($0.id)"} ?? "/api/household/readings",method:item == nil ? "POST":"PUT",body:ReadingInput(utilityType:utility,meterName:meter,reading:value,readingDate:NookDate.day(date),notes:notes.isEmpty ? nil:notes))
                     done()
                 }
-            }.navigationTitle("Add reading").toolbar { ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } } }
+                if let item{ConfirmDelete(title:item.meterName+" reading"){_ = try await session.api().request("/api/household/readings/\(item.id)",method:"DELETE");done()}}
+            }.onAppear{if let item{utility=item.utilityType;meter=item.meterName;reading=String(item.reading);date=NookDate.date(item.readingDate) ?? .now;notes=item.notes ?? ""}}.navigationTitle(item == nil ? "Add reading":"Edit reading").toolbar { ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
 }
