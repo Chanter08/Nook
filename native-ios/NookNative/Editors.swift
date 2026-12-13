@@ -180,9 +180,7 @@ private struct RecurringEditor:View {
     @State private var title=""
     @State private var category="Internet & subscriptions"
     @State private var amount=""
-    @State private var date=Calendar.current.date(byAdding:.month
-    @State private var value:1
-    @State private var to:.now) ?? .now
+    @State private var date=Calendar.current.date(byAdding:.month,value:1,to:.now) ?? .now
     @State private var active=true
     struct Input:Encodable {let description:String;let category:String;let amount:Double;let nextDate:String;let isActive:Bool}
     var body:some View {
