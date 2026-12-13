@@ -26,11 +26,18 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Configure Firebase client if supplied
+        id: firebase
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.NOOK_ANDROID_GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > native-android/app/google-services.json
+            python -c 'import json; d=json.load(open("native-android/app/google-services.json")); assert any(c.get("client_info",{}).get("android_client_info",{}).get("package_name")=="com.argoe.nook.android" for c in d.get("client",[])), "Firebase Android package mismatch"'
+            echo "artifact=NookAndroid-Firebase-debug" >> "$GITHUB_OUTPUT"
+            echo "Firebase client configured."
+          else
+            echo "artifact=NookAndroid-local-only-debug" >> "$GITHUB_OUTPUT"
+            echo "::warning::Firebase configuration missing; local reminders only."
           fi
       - name: Compile APK and run contract tests
         working-directory: native-android
@@ -38,7 +45,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: NookAndroid-debug
+          name: ${{ steps.firebase.outputs.artifact }}
           path: native-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
