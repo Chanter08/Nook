@@ -34,9 +34,10 @@ private struct ShoppingIngredients: Encodable { let recipeIngredientIds: [Int] }
 struct RecipeScreen: View {
     let id: Int; let title: String
     var plannedServings: Int? = nil
+    var plannedEntryId: Int? = nil
     var body: some View {
         Remote(load: { api in try await api.get("/api/recipes/\(id)", as: RecipeDetail.self) }) { recipe in
-            RecipeContent(recipe: recipe, plannedServings: plannedServings)
+            RecipeContent(recipe: recipe, plannedServings: plannedServings, plannedEntryId: plannedEntryId)
         }.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -44,10 +45,12 @@ struct RecipeScreen: View {
 private struct RecipeContent: View {
     let recipe: RecipeDetail
     let plannedServings: Int?
+    let plannedEntryId: Int?
     @EnvironmentObject private var session: NookSession
     @State private var servings = 2
     @State private var checked: Set<Int> = []
     @State private var cooking = false
+    @State private var reviewCooking = false
     @State private var date = Date.now
     @State private var mealType = "Dinner"
     @State private var message: String?
@@ -60,6 +63,7 @@ private struct RecipeContent: View {
         }
         .onAppear { servings = min(12,max(1,plannedServings ?? recipe.servings ?? 2)) }
         .sheet(isPresented: $cooking) { CookingGuide(steps: recipe.steps) }
+        .sheet(isPresented: $reviewCooking) { CookReview(recipeId:recipe.id,plannedEntryId:plannedEntryId,servings:servings){reviewCooking=false;message="Cooking recorded and pantry updated."} }
     }
     private var ingredientsSection: some View {
         Section("Ingredients") {
@@ -82,6 +86,8 @@ private struct RecipeContent: View {
                 VStack(alignment: .leading, spacing: 8) { Text("Step \(item.stepNumber)").font(.headline); Text(item.instruction) }
             }
             if !recipe.steps.isEmpty { Button("Start cooking guide") { cooking = true } }
+            Button("Mark as cooked and review stock") { reviewCooking=true }
+            NavigationLink("Cooking history") { CookingHistoryScreen(recipeId:recipe.id) }
             Text("Ingredient amounts scale with servings. Method text and shopping quantities remain as originally saved.").font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -160,7 +166,7 @@ struct WeekScreen: View {
                             let entries = meals.filter { $0.date == day }
                             if entries.isEmpty { Text("Nothing planned").foregroundStyle(.secondary) }
                             ForEach(entries) { meal in
-                                NavigationLink { RecipeScreen(id: meal.recipe.id, title: meal.recipe.name, plannedServings: meal.plannedServings) } label: {
+                                NavigationLink { RecipeScreen(id: meal.recipe.id, title: meal.recipe.name, plannedServings: meal.plannedServings, plannedEntryId:meal.id) } label: {
                                     VStack(alignment: .leading) { Text(meal.recipe.name); Text(meal.mealType + (meal.plannedServings.map { " · \($0) servings" } ?? "")).font(.caption).foregroundStyle(.secondary) }
                                 }
                             }
