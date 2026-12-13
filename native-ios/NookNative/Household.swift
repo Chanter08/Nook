@@ -20,6 +20,7 @@ struct FinancesScreen: View {
                     }
                     Toggle("Receipt expenses only", isOn: $receiptsOnly)
                 }
+                Section { NavigationLink("Recurring expenses") {RecurringScreen()} }
                 Section("Expenses") {
                     ForEach(visible) { expense in
                         VStack(alignment: .leading, spacing: 5) {
@@ -217,6 +218,8 @@ struct ReadingForm: View {
 struct ChoresScreen: View {
     @EnvironmentObject private var session: NookSession
     @State private var revision = 0
+    @State private var add=false
+    @State private var edit:Chore?
     var body: some View {
         Remote(revision:revision,load:{ api in try await api.get("/api/chores",as:[Chore].self) }) { rows in
             List(rows) { chore in
@@ -226,20 +229,27 @@ struct ChoresScreen: View {
                         revision += 1
                     }
                     Text([chore.assignedTo,chore.dueDate].compactMap{$0}.joined(separator:" · ")).font(.caption).foregroundStyle(.secondary)
+                    Button("Edit"){edit=chore}.buttonStyle(.borderless)
                 }
             }.overlay { if rows.isEmpty { ContentUnavailableView("No chores",systemImage:"checklist") } }
         }.navigationTitle("Chores")
+        .toolbar{ToolbarItem(placement:.primaryAction){Button{add=true}label:{Image(systemName:"plus")}}}
+        .sheet(isPresented:$add){ChoreEditor(item:nil){revision+=1;add=false}}
+        .sheet(item:$edit){item in ChoreEditor(item:item){revision+=1;edit=nil}}
     }
 }
 struct MaintenanceScreen: View {
     @EnvironmentObject private var session: NookSession
     @State private var revision = 0
+    @State private var add=false
+    @State private var edit:Maintenance?
     var body: some View {
         Remote(revision:revision,load:{api in try await api.get("/api/household/maintenance",as:[Maintenance].self)}) { tasks in
             List(tasks) { task in
                 VStack(alignment:.leading,spacing:6) {
                     Text(task.title).font(.headline); Text(task.asset).font(.caption)
                     if let due = task.dueDate { Text("Due \(due)").font(.caption).foregroundStyle(.secondary) }
+                    Button("Edit"){edit=task}.buttonStyle(.borderless)
                     if let completed = task.lastCompletedDate { Text("Last completed \(completed)").font(.caption) }
                     ActionButton(title:"Mark completed",symbol:"checkmark.circle") {
                         _ = try await session.api().request("/api/household/maintenance/\(task.id)/complete",method:"POST",body:JSONEncoder().encode(CompletionInput(completedDate:NookDate.day())))
@@ -248,6 +258,9 @@ struct MaintenanceScreen: View {
                 }
             }.overlay { if tasks.isEmpty { ContentUnavailableView("No maintenance tasks",systemImage:"wrench") } }
         }.navigationTitle("Maintenance")
+        .toolbar{ToolbarItem(placement:.primaryAction){Button{add=true}label:{Image(systemName:"plus")}}}
+        .sheet(isPresented:$add){MaintenanceEditor(item:nil){revision+=1;add=false}}
+        .sheet(item:$edit){item in MaintenanceEditor(item:item){revision+=1;edit=nil}}
     }
 }
 struct PlantsScreen: View {
