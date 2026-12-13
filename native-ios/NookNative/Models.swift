@@ -44,8 +44,8 @@ struct PantryItem: Decodable, Identifiable {
 }
 struct PantryResponse: Decodable { let itemCount: Int; let lowStockCount: Int; let expiringSoonCount: Int; let items: [PantryItem] }
 struct PantryInput: Encodable { let name: String; let quantity: Double?; let unit: String?; let storageLocation: String }
-struct ShoppingItem: Decodable, Identifiable { let id: Int; let name: String; let quantity: Double?; let unit: String?; let category: String? }
-struct ShoppingResponse: Decodable { let items: [ShoppingItem]; let completedItems: [ShoppingItem] }
+struct ShoppingItem: Codable, Identifiable { let id: Int; let name: String; let quantity: Double?; let unit: String?; let category: String? }
+struct ShoppingResponse: Codable { var items: [ShoppingItem]; var completedItems: [ShoppingItem] }
 struct ShoppingInput: Encodable { let name: String; var quantity: Double?; var unit: String? }
 struct Expense: Decodable, Identifiable { let id: Int; let description: String; let category: String; let amount: Double; let expenseDate: String; let paidDate: String?; let notes: String? }
 struct ExpenseInput: Encodable { let description: String; let category: String; let amount: Double; let expenseDate: String; let paidDate: String? }
