@@ -9,6 +9,7 @@ struct MealsScreen: View {
                     NavigationLink { WeekScreen() } label: { Label("Weekly meal plan", systemImage: "calendar") }
                     NavigationLink { PlannerScreen() } label: { Label("Auto-plan a week", systemImage: "sparkles") }
                 }
+                Section { NavigationLink("Discover and pantry suggestions"){DiscoverScreen()}; NavigationLink("Create recipe"){RecipeEditor()} }
                 Section("Recipe library") {
                     ForEach(recipes.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }) { recipe in
                         NavigationLink { RecipeScreen(id: recipe.id, title: recipe.name) } label: {
@@ -88,6 +89,7 @@ private struct RecipeContent: View {
             if !recipe.steps.isEmpty { Button("Start cooking guide") { cooking = true } }
             Button("Mark as cooked and review stock") { reviewCooking=true }
             NavigationLink("Cooking history") { CookingHistoryScreen(recipeId:recipe.id) }
+            NavigationLink("Edit categories") { RecipeCategoryEditor(recipeId:recipe.id,current:recipe.mealTypes ?? []) }
             Text("Ingredient amounts scale with servings. Method text and shopping quantities remain as originally saved.").font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -187,6 +189,7 @@ struct PlannerScreen: View {
     @State private var maxMissing = 5
     @State private var includeOnline = true
     @State private var flexible = true
+    @State private var advanced = PlannerAdvanced()
     @State private var draft: PlanDraft?
     @State private var selected: Set<String> = []
     @State private var rejected: Set<String> = []
@@ -224,6 +227,7 @@ struct PlannerScreen: View {
                 Stepper("Missing ingredients: \(maxMissing)", value: $maxMissing, in: 0...20)
                 Toggle("Include new recipes", isOn: $includeOnline)
                 Toggle("Allow up to 3 extra missing ingredients", isOn: $flexible)
+                NavigationLink("Additional planning filters") { PlannerAdvancedScreen(settings:$advanced,start:start) }
             }.disabled(draft != nil || busy)
     }
     private func review(_ draft: PlanDraft) -> some View {
@@ -244,6 +248,7 @@ struct PlannerScreen: View {
                                     if let external = suggestion.webRecipe { Text(external.sourceName).font(.caption2).foregroundStyle(.secondary) }
                                 }
                             }.disabled(busy)
+                            if let web=suggestion.webRecipe { NavigationLink("Review new recipe"){ExternalReview(web:web,allowImport:false)}.disabled(busy) }
                         } else {
                             VStack(alignment: .leading) { Text("\(slot.date) · \(slot.mealType)").font(.caption); Text(slot.reason ?? slot.status).foregroundStyle(.secondary) }
                         }
@@ -265,6 +270,10 @@ struct PlannerScreen: View {
         var options = DraftOptions(start: NookDate.day(start))
         options.servings = servings; options.mealTypes = ["Breakfast","Lunch","Dinner","Snack"].filter { mealTypes.contains($0) }
         options.discoveryLevel = mode; options.maxMissing = maxMissing; options.includeOnline = includeOnline; options.preferMissingLimit = flexible
+        let validDays = Set((0..<7).map { NookDate.day(Calendar.current.date(byAdding:.day,value:$0,to:start) ?? start) })
+        options.skipDates = Array(advanced.skipDates.intersection(validDays)).sorted(); options.dutyDates = Array(advanced.dutyDates.intersection(validDays)).sorted()
+        options.maxMinutes = advanced.maxMinutes == 0 ? nil:advanced.maxMinutes; options.maxCalories = advanced.maxCalories == 0 ? nil:advanced.maxCalories; options.minProtein = advanced.minProtein == 0 ? nil:advanced.minProtein
+        options.assumeStaples=advanced.assumeStaples; options.allowRepeats=advanced.allowRepeats;options.dutyMaxMinutes=advanced.dutyMaxMinutes;options.preferredCuisines=Array(advanced.cuisines).sorted()
         seed += 1; options.seed = seed
         var exclusions = reset ? Set<String>() : rejected
         if let draft, !reset {
@@ -286,5 +295,48 @@ struct PlannerScreen: View {
             message = "Saved \(result.ids.count) meals, including \(result.imported) new recipes."
             self.draft = nil; selected = []; rejected = []
         } catch { self.error = error.localizedDescription }
+    }
+}
+
+private struct PlannerAdvanced {
+    var maxMinutes=0;var maxCalories=0;var minProtein=0;var dutyMaxMinutes=30
+    var assumeStaples=true;var allowRepeats=false
+    var skipDates:Set<String>=[];var dutyDates:Set<String>=[]
+    var cuisines=Set(DraftOptions(start:"").preferredCuisines)
+}
+private struct PlannerAdvancedScreen:View {
+    @Binding var settings:PlannerAdvanced
+    let start:Date
+    @EnvironmentObject private var session:NookSession
+    @State private var notice=""
+    var body:some View {
+        Form {
+            Section("Nutrition and time"){
+                Stepper(settings.maxMinutes==0 ? "Any time":"Maximum \(settings.maxMinutes) min",value:$settings.maxMinutes,in:0...240,step:15)
+                Stepper(settings.maxCalories==0 ? "Any calories":"Maximum \(settings.maxCalories) kcal",value:$settings.maxCalories,in:0...2000,step:100)
+                Stepper(settings.minProtein==0 ? "Any protein":"Minimum \(settings.minProtein) g protein",value:$settings.minProtein,in:0...100,step:5)
+                Toggle("Allow repeats",isOn:$settings.allowRepeats);Toggle("Assume staples",isOn:$settings.assumeStaples)
+            }
+            Section("Duty days"){
+                Stepper("Duty maximum \(settings.dutyMaxMinutes) min",value:$settings.dutyMaxMinutes,in:15...120,step:5)
+                ActionButton(title:"Load duty days from calendar"){
+                    let events:[Event]=try await session.api().get("/api/calendar/upcoming")
+                    settings.dutyDates=Set(events.filter{$0.title.range(of:"\\bduty\\b",options:[.regularExpression,.caseInsensitive]) != nil}.map{String($0.start.prefix(10))})
+                    notice="Duty days loaded. Review the dates below."
+                }
+                Text(notice).font(.caption)
+                ForEach(0..<7,id:\.self){offset in
+                    let day=NookDate.day(Calendar.current.date(byAdding:.day,value:offset,to:start) ?? start)
+                    Toggle("Duty · "+day,isOn:member(day,$settings.dutyDates))
+                    Toggle("Skip · "+day,isOn:member(day,$settings.skipDates))
+                }
+            }
+            Section("Preferred cuisines"){
+                ForEach(DraftOptions(start:"").preferredCuisines,id:\.self){cuisine in Toggle(cuisine,isOn:member(cuisine,$settings.cuisines))}
+            }
+        }.navigationTitle("Planning filters")
+    }
+    private func member(_ key:String,_ values:Binding<Set<String>>)->Binding<Bool>{
+        Binding(get:{values.wrappedValue.contains(key)},set:{enabled in var next=values.wrappedValue;if enabled{next.insert(key)}else{next.remove(key)};values.wrappedValue=next})
     }
 }
