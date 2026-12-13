@@ -257,7 +257,7 @@ fun List<JSONObject>.points()=mapNotNull{r->runCatching{MeterPoint(r.id(),LocalD
             Section("Care history"){detail.rows("careEvents").forEach{Text(it.text("eventType")+" · "+it.text("occurredAtUtc"))}}
             Section("Observations"){detail.rows("observations").forEach{Text(it.text("observedAtUtc")+" · "+it.text("notes")+" "+it.text("issueSummary"))}}
         }
-        if(edit)EditorDialog("Edit plant",plantFields,p,{edit=false}){payload->api.send("/api/plants/"+id,payload,"PUT");revision++}
+        if(edit)EditorDialog("Edit plant",plantFields,p,{edit=false}){payload->api.request("/api/plants/"+id,"PUT",payload);revision++}
         if(delete)DeleteConfirm(p.text("name"),{delete=false}){api.request("/api/plants/"+id,"DELETE");back()}
     }
 }
