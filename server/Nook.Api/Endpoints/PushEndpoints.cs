@@ -16,6 +16,7 @@ public static class PushEndpoints {
    ? Results.Problem("Web Push is not configured.",statusCode:503)
    : Results.Ok(new { publicKey=c["WebPush:PublicKey"] }));
   g.MapPost("/subscriptions",Register);
+  g.MapPost("/native",RegisterNative);
   g.MapGet("/subscriptions/{id:guid}",Read);
   g.MapPut("/subscriptions/{id:guid}",Save);
   g.MapDelete("/subscriptions/{id:guid}",Delete);
@@ -36,6 +37,27 @@ public static class PushEndpoints {
    host.EndsWith(".push.apple.com",StringComparison.OrdinalIgnoreCase) ||
    host.EndsWith(".notify.windows.com",StringComparison.OrdinalIgnoreCase) ||
    host.EndsWith(".wns.windows.com",StringComparison.OrdinalIgnoreCase);
+ }
+ public sealed record NativeRequest(string DeviceToken,string Environment,Guid? Id);
+ private static async Task<IResult> RegisterNative(NativeRequest data,HttpRequest req,NookDbContext db,IConfiguration config,CancellationToken ct) {
+  if(!ApplePushSender.Configured(config)) return Results.Problem("Apple Push is not configured.",statusCode:503);
+  if(!ApplePushSender.ValidToken(data.DeviceToken)||data.Environment!=config["ApplePush:Environment"])
+   return Results.BadRequest(new {message="Invalid device token or APNs environment."});
+  var endpoint="apns:"+data.Environment+":"+data.DeviceToken.ToLowerInvariant();
+  var existing=await db.PushSubscriptions.SingleOrDefaultAsync(x=>x.Endpoint==endpoint,ct);
+  PushSubscription? s=null;
+  if(data.Id.HasValue) {
+   s=await db.PushSubscriptions.FindAsync([data.Id.Value],ct);
+   if(s is null || !ApplePushSender.IsNative(s.Endpoint) || !Authorized(req,s)) return Results.NotFound();
+   if(existing is not null && existing.Id!=s.Id) return Results.Conflict(new {message="Device already registered."});
+  } else if(existing is not null) return Results.Conflict(new {message="Device already registered. Restore the original app registration or remove it on the server."});
+  if(s is null) {
+   s=new PushSubscription {Id=Guid.NewGuid(),CreatedAtUtc=DateTime.UtcNow,AccessToken=Convert.ToHexString(RandomNumberGenerator.GetBytes(32))};
+   db.PushSubscriptions.Add(s);
+  }
+  s.Endpoint=endpoint;
+  await db.SaveChangesAsync(ct);
+  return Results.Ok(new {s.Id,token=s.AccessToken,preferences=View(s)});
  }
  private static async Task<IResult> Register(RegisterRequest data,NookDbContext db,IConfiguration config,CancellationToken ct) {
   if(new[]{"WebPush:PublicKey","WebPush:PrivateKey","WebPush:Subject"}.Any(k=>string.IsNullOrWhiteSpace(config[k])))
@@ -75,6 +97,10 @@ public static class PushEndpoints {
   var s=await db.PushSubscriptions.FindAsync([id],ct);
   if(s is null || !Authorized(req,s))return Results.NotFound();
   try { await sender.SendAsync(s,"Nook notifications are ready","You can receive reminders on this device.","/us",ct);return Results.NoContent(); }
+  catch(ApplePushExpiredException) {
+   db.PushSubscriptions.Remove(s);await db.SaveChangesAsync(ct);
+   return Results.Problem("Subscription expired; enable again.",statusCode:410);
+  }
   catch(WebPush.WebPushException ex) when(ex.StatusCode is System.Net.HttpStatusCode.Gone or System.Net.HttpStatusCode.NotFound) {
    db.PushSubscriptions.Remove(s);await db.SaveChangesAsync(ct);
    return Results.Problem("Subscription expired; enable again.",statusCode:410);
