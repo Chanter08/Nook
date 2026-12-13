@@ -192,7 +192,19 @@ struct PlannerScreen: View {
 
     var body: some View {
         List {
-            Section("Planner preferences") {
+            preferences
+            if let draft { review(draft); actions(draft) }
+            else { Button("Generate week") { Task { await generate(reset: true) } }.disabled(busy || mealTypes.isEmpty) }
+            if busy { ProgressView() }
+            if let error { Text(error).foregroundStyle(.red).font(.footnote) }
+            if let message { Text(message).foregroundStyle(.secondary) }
+        }.navigationTitle("Auto-plan a week")
+        .confirmationDialog("Replace all draft suggestions?", isPresented: $confirmReset) {
+            Button("Regenerate all", role: .destructive) { Task { await generate(reset: true) } }
+        }
+    }
+    private var preferences: some View {
+        Section("Planner preferences") {
                 DatePicker("Start", selection: $start, in: Calendar.current.startOfDay(for: .now)...(Calendar.current.date(byAdding: .day,value: 84,to: .now) ?? .now), displayedComponents: .date)
                 Stepper("\(servings) servings per meal", value: $servings, in: 1...12)
                 ForEach(["Breakfast","Lunch","Dinner","Snack"], id: \.self) { type in
@@ -207,8 +219,9 @@ struct PlannerScreen: View {
                 Toggle("Include new recipes", isOn: $includeOnline)
                 Toggle("Allow up to 3 extra missing ingredients", isOn: $flexible)
             }.disabled(draft != nil || busy)
-            if let draft {
-                Section("Review suggestions") {
+    }
+    private func review(_ draft: PlanDraft) -> some View {
+        Section("Review suggestions") {
                     Text("\(draft.savedCandidates) saved · \(draft.onlineCandidates) new candidates").font(.caption).foregroundStyle(.secondary)
                     if !draft.unavailableSources.isEmpty { Text("Some recipe sources are unavailable.").font(.caption).foregroundStyle(.orange) }
                     ForEach(draft.slots) { slot in
@@ -219,7 +232,7 @@ struct PlannerScreen: View {
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text("\(slot.date) · \(slot.mealType)").font(.caption).foregroundStyle(.secondary)
                                     Text(suggestion.name).font(.headline)
-                                    Text("\(suggestion.servings) servings · \(suggestion.availablePercent.formatted(.number.precision(.fractionLength(0))))% available").font(.caption)
+                                    Text("\(suggestion.servings) servings · \(Int(suggestion.availablePercent.rounded()))% available").font(.caption)
                                     if !suggestion.missingIngredients.isEmpty { Text("Missing: " + suggestion.missingIngredients.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary) }
                                     if !suggestion.unverifiedIngredients.isEmpty { Text("Check: " + suggestion.unverifiedIngredients.joined(separator: ", ")).font(.caption).foregroundStyle(.orange) }
                                     if let external = suggestion.webRecipe { Text(external.sourceName).font(.caption2).foregroundStyle(.secondary) }
@@ -230,23 +243,15 @@ struct PlannerScreen: View {
                         }
                     }
                 }
-                Section {
+    }
+    private func actions(_ plan: PlanDraft) -> some View {
+        Section {
                     Button("Regenerate remaining") { Task { await generate(reset: false) } }
-                        .disabled(busy || !draft.slots.contains { $0.status == "unfilled" || ($0.suggestion != nil && !selected.contains($0.id)) })
+                        .disabled(busy || !plan.slots.contains { $0.status == "unfilled" || ($0.suggestion != nil && !selected.contains($0.id)) })
                     Button("Regenerate all") { confirmReset = true }.disabled(busy)
-                    Button("Change preferences") { draft = nil; selected = []; rejected = [] }.disabled(busy)
+                    Button("Change preferences") { self.draft = nil; selected = []; rejected = [] }.disabled(busy)
                     Button("Save \(selected.count) selected meals") { Task { await save() } }.disabled(busy || selected.isEmpty)
                 } footer: { Text("Ticked meals stay reserved during regeneration. Rejected recipes stay excluded until a full reset.") }
-            } else {
-                Button("Generate week") { Task { await generate(reset: true) } }.disabled(busy || mealTypes.isEmpty)
-            }
-            if busy { ProgressView() }
-            if let error { Text(error).foregroundStyle(.red).font(.footnote) }
-            if let message { Text(message).foregroundStyle(.secondary) }
-        }.navigationTitle("Auto-plan a week")
-        .confirmationDialog("Replace all draft suggestions?", isPresented: $confirmReset) {
-            Button("Regenerate all", role: .destructive) { Task { await generate(reset: true) } }
-        }
     }
     private func generate(reset: Bool) async {
         busy = true; error = nil; message = nil
