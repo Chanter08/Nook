@@ -143,7 +143,7 @@ val cuisines=listOf("Italian","Mediterranean","Maltese","American","Mexican","Ch
 fun slotKey(slot:JSONObject)=slot.text("date")+"|"+slot.text("mealType")
 fun planSelection(slot:JSONObject):JSONObject {
     val s=slot.getJSONObject("suggestion")
-    return obj("date" to slot.text("date"),"mealType" to slot.text("mealType"),"recipeId" to s.getInt("recipeId"),"externalId" to s.optJSONObject("webRecipe")?.text("externalId"),"servings" to s.getInt("servings"))
+    return obj("date" to slot.text("date"),"mealType" to slot.text("mealType"),"recipeId" to if(s.optJSONObject("webRecipe")!=null)0 else s.getInt("recipeId"),"externalId" to s.optJSONObject("webRecipe")?.text("externalId"),"servings" to s.getInt("servings"))
 }
 @Composable fun PlannerScreen(){
     val api=LocalSession.current.api()
