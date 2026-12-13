@@ -162,10 +162,10 @@ struct HouseholdScreen: View {
                 NavigationLink { ChoresScreen() } label: { Label("Chores", systemImage: "checklist") }
                 NavigationLink { MaintenanceScreen() } label: { Label("Maintenance", systemImage: "wrench.and.screwdriver") }
             }
-            Section("Connection") {
+            Section {
                 Text(session.address).font(.footnote).textSelection(.enabled)
                 Button("Change server", role: .destructive) { confirm = true }
-            } footer: { Text("Private server connection. No account data is stored in this app.") }
+            } header: { Text("Connection") } footer: { Text("Private server connection. No account data is stored in this app.") }
             Section("About") { LabeledContent("Native preview", value: "0.1.0") }
         }.navigationTitle("Household")
         .confirmationDialog("Disconnect from this server?", isPresented: $confirm, titleVisibility: .visible) {
