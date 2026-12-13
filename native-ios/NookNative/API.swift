@@ -2,6 +2,10 @@ import Foundation
 
 struct NookAPI {
     let base: URL
+    private static let transport=URLSession(configuration:.ephemeral,delegate:NoRedirect(),delegateQueue:nil)
+    private final class NoRedirect:NSObject,URLSessionTaskDelegate {
+        func urlSession(_ session:URLSession,task:URLSessionTask,willPerformHTTPRedirection response:HTTPURLResponse,newRequest request:URLRequest,completionHandler:@escaping (URLRequest?)->Void){completionHandler(nil)}
+    }
     enum Failure: LocalizedError {
         case invalidServer, invalidResponse, server(Int, String)
         var errorDescription: String? {
@@ -30,7 +34,7 @@ struct NookAPI {
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if body != nil { req.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         for (key,value) in headers { req.setValue(value,forHTTPHeaderField:key) }
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let (data, response) = try await Self.transport.data(for: req)
         guard let http = response as? HTTPURLResponse else { throw Failure.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let message = (try? JSONDecoder().decode(ServerMessage.self, from: data).message) ?? "Request failed"
