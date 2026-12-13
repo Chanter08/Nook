@@ -9,7 +9,7 @@ struct Ingredient: Decodable, Identifiable { let id: Int; let name: String; let 
 struct RecipeStep: Decodable, Identifiable { let stepNumber: Int; let instruction: String; var id: Int { stepNumber } }
 struct RecipeDetail: Decodable {
     let id: Int; let name: String; let description: String?; let servings: Int?
-    let ingredients: [Ingredient]; let steps: [RecipeStep]
+    let ingredients: [Ingredient]; let steps: [RecipeStep]; let mealTypes: [String]?
 }
 struct PlannedMeal: Decodable, Identifiable {
     struct Recipe: Decodable { let id: Int; let name: String }
@@ -26,9 +26,8 @@ struct DraftOptions: Encodable {
 }
 struct DraftSlot: Decodable, Identifiable {
     struct Suggestion: Decodable {
-        struct External: Decodable { let externalId: String; let sourceName: String }
         let recipeId: Int; let name: String; let servings: Int; let availablePercent: Double
-        let missingIngredients: [String]; let unverifiedIngredients: [String]; let webRecipe: External?
+        let missingIngredients: [String]; let unverifiedIngredients: [String]; let webRecipe: ExternalRecipe?
     }
     let date: String; let mealType: String; let status: String; let suggestion: Suggestion?; let reason: String?
     var id: String { date + "|" + mealType }
