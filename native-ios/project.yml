@@ -12,7 +12,10 @@ targets:
   NookNative:
     type: application
     platform: iOS
-    sources: [NookNative]
+    sources: [NookNative, Shared]
+    dependencies:
+      - target: NookWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.argoe.nook.native
@@ -28,6 +31,18 @@ targets:
           NOOK_APS_ENVIRONMENT: production
     scheme:
       testTargets: [NookNativeTests]
+  NookWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [NookWidgets, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.argoe.nook.native.widgets
+        INFOPLIST_FILE: NookWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: NookWidgets/NookWidgets.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
   NookNativeTests:
     type: bundle.unit-test
     platform: iOS
