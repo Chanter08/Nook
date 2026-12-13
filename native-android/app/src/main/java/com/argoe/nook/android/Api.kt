@@ -39,7 +39,7 @@ class NookApi(address: String) {
             return url
         }
     }
-    suspend fun request(path: String, method: String = "GET", json: JSONObject? = null, multipart: RequestBody? = null): String = withContext(Dispatchers.IO) {
+    suspend fun request(path: String, method: String = "GET", json: Any? = null, multipart: RequestBody? = null): String = withContext(Dispatchers.IO) {
         require(path.startsWith("/") && !path.startsWith("//")) { "Invalid API path" }
         val url = origin.resolve(path) ?: error("Invalid API path")
         require(url.scheme == origin.scheme && url.host == origin.host && url.port == origin.port)
