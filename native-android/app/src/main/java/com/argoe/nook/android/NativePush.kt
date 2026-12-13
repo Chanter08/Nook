@@ -128,7 +128,7 @@ object NativePush {
         manager.createNotificationChannel(NotificationChannel(channel,"Nook server reminders",NotificationManager.IMPORTANCE_DEFAULT))
         val intent=Intent(ctx,MainActivity::class.java).putExtra("nookPushRoute",route).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending=PendingIntent.getActivity(ctx,id,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        manager.notify(id,NotificationCompat.Builder(ctx,channel).setSmallIcon(R.drawable.ic_nook)
+        manager.notify(id,NotificationCompat.Builder(ctx,channel).setSmallIcon(R.drawable.ic_nook_notification)
             .setContentTitle("Nook · "+route).setContentText("You have a household reminder. Tap to view it.")
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(pending).setAutoCancel(true).build())
     }

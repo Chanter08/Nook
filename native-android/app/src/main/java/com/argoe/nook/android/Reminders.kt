@@ -68,7 +68,7 @@ class ReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
                 val manager=ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 manager.createNotificationChannel(NotificationChannel(channel,"Household reminders",NotificationManager.IMPORTANCE_DEFAULT))
                 val intent=PendingIntent.getActivity(ctx,0,Intent(ctx,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                manager.notify(10,NotificationCompat.Builder(ctx,channel).setSmallIcon(R.drawable.ic_nook).setContentTitle("Your Nook reminders")
+                manager.notify(10,NotificationCompat.Builder(ctx,channel).setSmallIcon(R.drawable.ic_nook_notification).setContentTitle("Your Nook reminders")
                     .setContentText(lines.joinToString(" · ")).setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n"))).setContentIntent(intent).setAutoCancel(true).build())
             }
             prefs.edit().putString("lastReminderDate",today()).apply()

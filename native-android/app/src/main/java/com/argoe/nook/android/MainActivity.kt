@@ -8,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -184,6 +186,7 @@ val LocalBack = staticCompositionLocalOf<()->Unit> { {} }
     val session=LocalSession.current
     var raw by remember { mutableStateOf("") }
     Page {
+        Image(painterResource(R.drawable.nook_brand_mark),contentDescription="Nook",modifier=Modifier.size(64.dp).align(Alignment.CenterHorizontally))
         Text("Your home, in your pocket.",style=MaterialTheme.typography.headlineMedium)
         Text("Connect to your existing Nook server. All household data stays on that server.")
         Input("HTTPS server address",raw,{raw=it})
