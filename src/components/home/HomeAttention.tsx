@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMaintenance, getExpenses, localDate, plusDays, euro, type MaintenanceTask, type HouseholdExpense } from "@/api/household";
 import { getPantry } from "@/api/pantry";
-import { CheckSquare, CalendarDays, CheckCircle2 } from "lucide-react";
+import { CheckSquare, CalendarDays, CheckCircle2, Package, Wrench, Wallet } from "lucide-react";
 import { getCalendarEventDateKey } from "@/lib/calendarEvents";
 import { getEventTime } from "@/lib/homeDashboard";
 import { wasteSchedule, wasteTypes } from "@/lib/wasteSchedule";
@@ -70,6 +70,17 @@ export default function HomeAttention({events,calendarLoading,calendarError}:{ev
     }catch{setActionError("Could not complete the chore. Refresh to check its status before trying again.");}
     finally{setBusy(null);}
   }
+  // Every item uses the same 44px icon slot and the same content gutter.
+  // Keep the chore completion target large without shifting its label.
+  const rowClass="flex min-h-14 min-w-0 items-center gap-2 py-2";
+  const iconSlot="flex h-11 w-11 shrink-0 items-center justify-center";
+  const contentClass="flex min-w-0 flex-1 items-center gap-2";
+  const statusClass="max-w-[35%] shrink-0 text-right text-xs text-stone-500 dark:text-stone-400";
+  const iconColor="text-emerald-800 dark:text-emerald-300";
+  function attentionIcon(a:Attention){
+    const Icon=a.to==="/maintenance"?Wrench:a.to==="/finances"?Wallet:a.to==="/pantry"?Package:CheckSquare;
+    return <span aria-hidden="true" className={iconSlot}><Icon size={20} className={iconColor}/></span>;
+  }
   function detail(a:Attention){
     return <><div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{a.title}</p><p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{a.detail}</p></div><span className={"max-w-[35%] shrink-0 text-right text-xs "+(a.overdue?"text-amber-700 dark:text-amber-300":"text-stone-500 dark:text-stone-400")}>{a.key.startsWith("l")?"Low stock":a.overdue?"Overdue":a.due===today?"Today":a.due} ›</span></>;
   }
@@ -80,13 +91,16 @@ export default function HomeAttention({events,calendarLoading,calendarError}:{ev
       {calendarError&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">Calendar unavailable.</p>}
       {actionError&&<p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{actionError}</p>}
       <div className="mt-2 divide-y divide-stone-100 dark:divide-white/10">
-        {waste&&<Link to="/plans" className="flex min-h-12 items-center gap-3 py-3"><span className={"h-4 w-4 shrink-0 rounded-full border border-stone-400 "+waste.color}/><span className="flex-1 text-sm font-medium">{waste.label}</span><span className="text-xs text-stone-500 dark:text-stone-400">Scheduled ›</span></Link>}
-        {(todayExpanded?todayItems:todayItems.slice(0,4)).map(a=><div key={a.key} className="flex items-center gap-2 py-2">
-          {a.key.startsWith("c")&&<button type="button" aria-label={"Complete "+a.title} disabled={busy!==null||failed.includes("chores")} onClick={()=>void complete(Number(a.key.slice(1)))} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-emerald-800 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-300 dark:hover:bg-white/10"><CheckSquare size={20}/></button>}
-          <Link to={a.to} className="flex min-w-0 flex-1 items-center gap-2 py-1">{detail(a)}</Link>
-        </div>)}
-        {(todayExpanded?todaysEvents:todaysEvents.slice(0,2)).map(e=><Link key={e.id+"-"+e.start} to="/plans" className="flex min-h-12 items-center gap-3 py-3"><CalendarDays size={18} className="shrink-0 text-emerald-800 dark:text-emerald-300"/><span className="min-w-0 flex-1 break-words text-sm font-medium">{e.title}</span><span className="shrink-0 text-xs text-stone-500 dark:text-stone-400">{getEventTime(e)}</span></Link>)}
-        {(todayExpanded?done:done.slice(0,2)).map(c=><Link to="/us" key={c.id} className="flex items-center gap-3 py-3 text-stone-500 dark:text-stone-400"><CheckCircle2 size={19} className="shrink-0 text-emerald-600"/><span className="min-w-0 flex-1 break-words text-sm line-through">{c.title}</span><span className="text-xs">Done</span></Link>)}
+        {waste&&<Link to="/plans" className={rowClass}><span aria-hidden="true" className={iconSlot}><span className={"h-4 w-4 rounded-full border border-stone-400 "+waste.color}/></span><span className={contentClass}><span className="min-w-0 flex-1 break-words text-sm font-medium">{waste.label}</span><span className={statusClass}>Scheduled ›</span></span></Link>}
+        {(todayExpanded?todayItems:todayItems.slice(0,4)).map(a=>a.key.startsWith("c")?
+          <div key={a.key} className={rowClass}>
+            <button type="button" aria-label={"Complete "+a.title} disabled={busy!==null||failed.includes("chores")} onClick={()=>void complete(Number(a.key.slice(1)))} className={iconSlot+" rounded-xl "+iconColor+" hover:bg-emerald-50 disabled:opacity-50 dark:hover:bg-white/10"}><CheckSquare size={20}/></button>
+            <Link to={a.to} className={contentClass}>{detail(a)}</Link>
+          </div>:
+          <Link key={a.key} to={a.to} className={rowClass}>{attentionIcon(a)}<div className={contentClass}>{detail(a)}</div></Link>
+        )}
+        {(todayExpanded?todaysEvents:todaysEvents.slice(0,2)).map(e=><Link key={e.id+"-"+e.start} to="/plans" className={rowClass}><span aria-hidden="true" className={iconSlot}><CalendarDays size={20} className={iconColor}/></span><span className={contentClass}><span className="min-w-0 flex-1 break-words text-sm font-medium">{e.title}</span><span className={statusClass}>{getEventTime(e)}</span></span></Link>)}
+        {(todayExpanded?done:done.slice(0,2)).map(c=><Link to="/us" key={c.id} className={rowClass+" text-stone-500 dark:text-stone-400"}><span aria-hidden="true" className={iconSlot}><CheckCircle2 size={20} className="text-emerald-600"/></span><span className={contentClass}><span className="min-w-0 flex-1 break-words text-sm line-through">{c.title}</span><span className={statusClass}>Done</span></span></Link>)}
       </div>
       {!loading&&!calendarLoading&&!failed.length&&!calendarError&&!total&&<p className="mt-3 text-sm text-stone-500 dark:text-stone-400">You're all caught up today.</p>}
       {(todayItems.length>4||todaysEvents.length>2||done.length>2)&&<button type="button" className="mt-3 min-h-10 text-sm font-medium text-emerald-800 dark:text-emerald-300" onClick={()=>setTodayExpanded(x=>!x)}>{todayExpanded?"Show less":"View all today's items"}</button>}
@@ -97,7 +111,7 @@ export default function HomeAttention({events,calendarLoading,calendarError}:{ev
       {loading&&<p className="mt-3 text-sm text-stone-500">Checking household records…</p>}
       {!loading&&!failed.length&&!upcoming.length&&<p className="mt-3 text-sm text-stone-500 dark:text-stone-400">Nothing else due soon.</p>}
       {!!failed.length&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">Some information could not be refreshed.</p>}
-      <div className="mt-3 divide-y divide-stone-100 dark:divide-white/10">{(expanded?upcoming:upcoming.slice(0,5)).map(a=><Link key={a.key} to={a.to} className="flex items-center justify-between gap-2 py-3">{detail(a)}</Link>)}</div>
+      <div className="mt-3 divide-y divide-stone-100 dark:divide-white/10">{(expanded?upcoming:upcoming.slice(0,5)).map(a=><Link key={a.key} to={a.to} className={rowClass}>{attentionIcon(a)}<div className={contentClass}>{detail(a)}</div></Link>)}</div>
       {upcoming.length>5&&<button type="button" className="mt-2 text-sm font-medium text-emerald-700 dark:text-emerald-300" onClick={()=>setExpanded(x=>!x)}>{expanded?"Show less":"View all "+upcoming.length+" items"}</button>}
       <div className="mt-4 grid grid-cols-3 gap-2">{[["/maintenance","Maintenance"],["/finances","Finances"],["/utilities","Utilities"]].map(([to,label])=><Link key={to} to={to} className="flex min-h-11 items-center justify-center rounded-xl bg-stone-100 px-1 py-2 text-center text-xs font-medium dark:bg-white/10">{label}</Link>)}</div>
     </section>
