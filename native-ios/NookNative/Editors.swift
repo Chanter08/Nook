@@ -22,7 +22,15 @@ struct PantryEditor: View {
     let done: () -> Void
     @EnvironmentObject private var session:NookSession
     @Environment(\.dismiss) private var dismiss
-    @State private var name="",quantity="",unit="each",category="Groceries",location="Pantry",package="",size="",threshold="",notes=""
+    @State private var name=""
+    @State private var quantity=""
+    @State private var unit="each"
+    @State private var category="Groceries"
+    @State private var location="Pantry"
+    @State private var package=""
+    @State private var size=""
+    @State private var threshold=""
+    @State private var notes=""
     @State private var hasExpiry=false
     @State private var expiry=Date.now
     @State private var loaded=false
@@ -73,7 +81,9 @@ struct ChoreEditor: View {
     let done:()->Void
     @EnvironmentObject private var session:NookSession
     @Environment(\.dismiss) private var dismiss
-    @State private var title="",person="",recurrence="None"
+    @State private var title=""
+    @State private var person=""
+    @State private var recurrence="None"
     @State private var due=Date.now
     @State private var hasDue=true
     struct Input:Encodable {let title:String;let assignedTo:String?;let dueDate:String?;let recurrence:String}
@@ -100,7 +110,12 @@ struct MaintenanceEditor:View {
     let done:()->Void
     @EnvironmentObject private var session:NookSession
     @Environment(\.dismiss) private var dismiss
-    @State private var title="",asset="",model="",manual="",notes="",interval=""
+    @State private var title=""
+    @State private var asset=""
+    @State private var model=""
+    @State private var manual=""
+    @State private var notes=""
+    @State private var interval=""
     @State private var hasDue=true
     @State private var hasWarranty=false
     @State private var due=Date.now
@@ -162,8 +177,12 @@ private struct RecurringEditor:View {
     let item:RecurringExpense?;let done:()->Void
     @EnvironmentObject private var session:NookSession
     @Environment(\.dismiss) private var dismiss
-    @State private var title="",category="Internet & subscriptions",amount=""
-    @State private var date=Calendar.current.date(byAdding:.month,value:1,to:.now) ?? .now
+    @State private var title=""
+    @State private var category="Internet & subscriptions"
+    @State private var amount=""
+    @State private var date=Calendar.current.date(byAdding:.month
+    @State private var value:1
+    @State private var to:.now) ?? .now
     @State private var active=true
     struct Input:Encodable {let description:String;let category:String;let amount:Double;let nextDate:String;let isActive:Bool}
     var body:some View {
