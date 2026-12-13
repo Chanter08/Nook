@@ -21,7 +21,7 @@ struct NookAPI {
         return url
     }
 
-    func request(_ path: String, method: String = "GET", body: Data? = nil, contentType: String = "application/json") async throws -> Data {
+    func request(_ path: String, method: String = "GET", body: Data? = nil, contentType: String = "application/json", headers: [String:String] = [:]) async throws -> Data {
         guard let url = URL(string: path, relativeTo: base)?.absoluteURL, url.host == base.host,
               url.scheme == base.scheme, url.port == base.port else { throw Failure.invalidServer }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 90)
@@ -29,6 +29,7 @@ struct NookAPI {
         req.httpBody = body
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if body != nil { req.setValue(contentType, forHTTPHeaderField: "Content-Type") }
+        for (key,value) in headers { req.setValue(value,forHTTPHeaderField:key) }
         let (data, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse else { throw Failure.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
