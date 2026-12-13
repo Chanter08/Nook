@@ -26,6 +26,8 @@ fun money(n: Double) = java.text.NumberFormat.getCurrencyInstance(java.util.Loca
 fun number(n: Double) = java.text.DecimalFormat("0.##").format(n)
 fun pathEncode(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
+class ApiFailure(val status:Int,message:String): IllegalStateException(message)
+
 class NookApi(address: String) {
     val origin = validateOrigin(address)
     companion object {
@@ -39,16 +41,16 @@ class NookApi(address: String) {
             return url
         }
     }
-    suspend fun request(path: String, method: String = "GET", json: Any? = null, multipart: RequestBody? = null): String = withContext(Dispatchers.IO) {
+    suspend fun request(path: String, method: String = "GET", json: Any? = null, multipart: RequestBody? = null, pushToken: String? = null): String = withContext(Dispatchers.IO) {
         require(path.startsWith("/") && !path.startsWith("//")) { "Invalid API path" }
         val url = origin.resolve(path) ?: error("Invalid API path")
         require(url.scheme == origin.scheme && url.host == origin.host && url.port == origin.port)
         val body = multipart ?: json?.toString()?.toRequestBody("application/json".toMediaType())
             ?: if (method == "POST" || method == "PATCH" || method == "PUT") ByteArray(0).toRequestBody(null) else null
-        val req = Request.Builder().url(url).header("Accept","application/json").header("Cache-Control","no-store").method(method,body).build()
+        val req = Request.Builder().url(url).header("Accept","application/json").header("Cache-Control","no-store").method(method,body).apply { if(pushToken!=null) header("X-Push-Token",pushToken) }.build()
         client.newCall(req).execute().use { response ->
             val raw = response.body?.string().orEmpty()
-            check(response.isSuccessful) { (runCatching { JSONObject(raw).text("message") }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Request failed") + " (HTTP " + response.code + ")" }
+            if(!response.isSuccessful) throw ApiFailure(response.code, (runCatching { JSONObject(raw).text("message") }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Request failed") + " (HTTP " + response.code + ")")
             raw
         }
     }

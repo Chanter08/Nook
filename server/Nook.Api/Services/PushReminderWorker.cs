@@ -17,14 +17,18 @@ public sealed class PushReminderWorker(IServiceScopeFactory scopes,IConfiguratio
   }
  }
  private async Task Dispatch(CancellationToken ct) {
-  if(new[]{"WebPush:PublicKey","WebPush:PrivateKey","WebPush:Subject"}.Any(k=>string.IsNullOrWhiteSpace(config[k])))return;
+  var webReady=new[]{"WebPush:PublicKey","WebPush:PrivateKey","WebPush:Subject"}.All(k=>!string.IsNullOrWhiteSpace(config[k]));
+  var nativeReady=NativePushSender.Configured(config);
+  if(!webReady&&!nativeReady)return;
   var local=TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,Zone);
   var today=DateOnly.FromDateTime(local);
   var tomorrow=today.AddDays(1);
   await using var scope=scopes.CreateAsyncScope();
   var db=scope.ServiceProvider.GetRequiredService<NookDbContext>();
   var sender=scope.ServiceProvider.GetRequiredService<WebPushSender>();
+  var native=scope.ServiceProvider.GetRequiredService<NativePushSender>();
   var devices=await db.PushSubscriptions.Where(x=>x.ReminderHour==local.Hour).ToListAsync(ct);
+  devices=devices.Where(x=>NativePushSender.IsNative(x)?nativeReady:webReady).ToList();
   if(devices.Count==0)return;
   var reminders=new List<(string kind,string key,string title,string body,string url)>();
   if(devices.Any(x=>x.MealsEnabled)) {
@@ -55,12 +59,15 @@ public sealed class PushReminderWorker(IServiceScopeFactory scopes,IConfiguratio
    var key=r.key.Length<=300?r.key:Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(r.key)));
    if(await db.PushDeliveries.AnyAsync(x=>x.SubscriptionId==d.Id&&x.EventKey==key,ct))continue;
    try {
-    await sender.SendAsync(d,r.title,r.body,r.url,ct);
+    if(NativePushSender.IsNative(d)) await native.SendAsync(d,r.title,r.body,r.url,r.kind+":"+key,ct);
+    else await sender.SendAsync(d,r.title,r.body,r.url,ct);
     db.PushDeliveries.Add(new PushDelivery {SubscriptionId=d.Id,EventKey=key,SentAtUtc=DateTime.UtcNow});
     await db.SaveChangesAsync(ct);
+   } catch(FirebaseAdmin.Messaging.FirebaseMessagingException ex) when(ex.MessagingErrorCode==FirebaseAdmin.Messaging.MessagingErrorCode.Unregistered) {
+    db.PushSubscriptions.Remove(d);await db.SaveChangesAsync(ct);break;
    } catch(WebPush.WebPushException ex) when(ex.StatusCode is HttpStatusCode.Gone or HttpStatusCode.NotFound) {
     db.PushSubscriptions.Remove(d);await db.SaveChangesAsync(ct);break;
-   } catch(Exception ex) { log.LogWarning(ex,"Push delivery failed for {SubscriptionId}",d.Id); }
+   } catch(Exception ex) { log.LogWarning("Push delivery failed for {SubscriptionId}: {ErrorType}",d.Id,ex.GetType().Name); }
   }
  }
 }

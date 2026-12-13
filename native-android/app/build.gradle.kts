@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// Debug builds without Firebase configuration keep local reminders available.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 android {
     namespace = "com.argoe.nook.android"
     compileSdk = 35
@@ -19,6 +21,7 @@ android {
     buildFeatures { compose = true }
 }
 dependencies {
+    implementation("com.google.firebase:firebase-messaging:24.1.2")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.ui:ui")

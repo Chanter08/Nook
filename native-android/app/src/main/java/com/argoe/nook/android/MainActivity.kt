@@ -1,6 +1,7 @@
 package com.argoe.nook.android
 
 import android.os.Bundle
+import android.content.Intent
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,12 +25,19 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
+    private var pushRoute by mutableStateOf<String?>(null)
+    private fun readPushRoute(intent:Intent){
+        pushRoute=intent.getStringExtra("nookPushRoute")?.takeIf{it in setOf("Weekly plan","Chores","Pantry","Calendar","Reminders")}
+        intent.removeExtra("nookPushRoute")
+    }
+    override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);readPushRoute(intent)}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        readPushRoute(intent)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme(primary=Color(0xFFA8D6B6)) else lightColorScheme(primary=Color(0xFF245D43),surface=Color(0xFFF9FAF6))) {
-                NookApp()
+                NookApp(pushRoute){pushRoute=null}
             }
         }
     }
@@ -57,10 +65,13 @@ val LocalNavigate = staticCompositionLocalOf<(String)->Unit> { error("Navigation
 val LocalBack = staticCompositionLocalOf<()->Unit> { {} }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun NookApp() {
+@Composable fun NookApp(pushRoute:String?=null,consumePush:()->Unit={}) {
     val context = LocalContext.current
     val session = remember { Session(context.applicationContext) }
     val stack = remember(session.address) { mutableStateListOf("Home") }
+    LaunchedEffect(pushRoute,session.address){
+        if(pushRoute!=null){if(session.address.isNotEmpty()){stack.clear();stack.add("Home");stack.add(pushRoute)};consumePush()}
+    }
     val route = stack.last()
     val tabs = listOf("Home","Meals","Pantry","Shopping","Household")
     val icons = listOf(Icons.Default.Home,Icons.Default.List,Icons.Default.Menu,Icons.Default.ShoppingCart,Icons.Default.Person)
@@ -208,7 +219,8 @@ val LocalBack = staticCompositionLocalOf<()->Unit> { {} }
         }
         Section("Connection") {
             Text(session.address)
-            OutlinedButton(onClick={confirm=true}){Text("Change server")}
+            OutlinedButton(onClick={confirm=true},enabled=!session.preferences.contains("pushId")){Text("Change server")}
+            if(session.preferences.contains("pushId"))Text("Disable server push in Reminders before changing servers.")
             Text("Native Android preview · 0.1.0",style=MaterialTheme.typography.bodySmall)
         }
     }

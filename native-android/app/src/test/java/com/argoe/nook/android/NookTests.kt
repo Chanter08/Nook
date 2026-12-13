@@ -6,6 +6,14 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 class NookTests {
+    @Test fun pushRoutesAreAllowlisted(){
+        assertEquals("Weekly plan",pushDestination("/plans","meal:hash"))
+        assertEquals("Calendar",pushDestination("/plans","event:hash"))
+        assertEquals("Chores",pushDestination("/us","chore:hash"))
+        assertEquals("Pantry",pushDestination("/pantry","pantry:hash"))
+        assertEquals("Reminders",pushDestination("/us","test:hash"))
+        assertEquals("Reminders",pushDestination("https://example.test","meal:hash"))
+    }
     @Test fun originMustBePrivateHttpsOrigin(){
         assertEquals("nook.example.test",NookApi.validateOrigin("https://nook.example.test").host)
         listOf("http://nook.example.test","https://user:pass@nook.example.test","https://nook.example.test/path","https://nook.example.test/?a=b").forEach{

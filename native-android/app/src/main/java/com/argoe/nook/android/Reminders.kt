@@ -42,7 +42,7 @@ class ReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
         val ctx=applicationContext
         val prefs=ctx.getSharedPreferences("nook-native",Context.MODE_PRIVATE)
         val server=prefs.getString("server","").orEmpty()
-        if(server.isEmpty()||!prefs.getBoolean("remindersEnabled",false))return Result.success()
+        if(server.isEmpty()||prefs.contains("pushId")||!prefs.getBoolean("remindersEnabled",false))return Result.success()
         if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(ctx,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return Result.success()
         if(prefs.getString("lastReminderDate","")==today())return Result.success()
         val api=NookApi(server);val lines=mutableListOf<String>()
@@ -80,6 +80,7 @@ class ReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
     val ctx=LocalContext.current
     val prefs=LocalSession.current.preferences
     var enabled by remember{mutableStateOf(prefs.getBoolean("remindersEnabled",false))}
+    var remote by remember{mutableStateOf(prefs.contains("pushId"))}
     var hour by remember{mutableStateOf(prefs.getInt("reminderHour",8).toString())}
     var meals by remember{mutableStateOf(prefs.getBoolean("reminderMeals",true))}
     var chores by remember{mutableStateOf(prefs.getBoolean("reminderChores",true))}
@@ -89,10 +90,10 @@ class ReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->status=if(granted)"Permission granted. Save preferences to schedule reminders." else "Notifications not permitted."}
     Page{
         Section("Daily household reminders"){
-            Toggle("Enable local reminders",enabled,{enabled=it})
+            Toggle("Enable local reminders",enabled,{enabled=it},enabled=!remote)
             Choice("Approximate reminder hour",hour,(0..23).map{it.toString()}){hour=it}
             Toggle("Meals",meals,{meals=it});Toggle("Chores",chores,{chores=it});Toggle("Events",events,{events=it});Toggle("Pantry",pantry,{pantry=it})
-            Action("Save preferences"){
+            Action("Save local preferences",!remote){
                 if(enabled&&Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(ctx,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){permission.launch(Manifest.permission.POST_NOTIFICATIONS)}
                 else{
                     prefs.edit().putBoolean("remindersEnabled",enabled).putInt("reminderHour",hour.toInt()).putBoolean("reminderMeals",meals).putBoolean("reminderChores",chores).putBoolean("reminderEvents",events).putBoolean("reminderPantry",pantry).apply()
@@ -101,7 +102,26 @@ class ReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
                 }
             }
             if(status.isNotEmpty())Text(status)
-            Text("Android WorkManager checks your private server in the background when a connection is available. Delivery time is approximate and can be delayed by battery restrictions, VPN availability or force-stop. These are local notifications, not Firebase Cloud Messaging push.",style=MaterialTheme.typography.bodySmall)
+            Text("Local reminders check your private server daily. They can be delayed by battery restrictions or VPN availability. Server push uses the settings above, with the reminder hour in Malta time.",style=MaterialTheme.typography.bodySmall)
+        }
+        Section("Server push (Firebase)"){
+            Text(if(remote)"Registered on this device" else if(NativePush.available(ctx))"Not registered" else "Firebase not configured in this build")
+            Text("Google transports a generic alert, not recipe names or other household content. The server sends due reminders even if the app is closed. Opening details still needs access to Nook.",style=MaterialTheme.typography.bodySmall)
+            Action(if(remote)"Update push preferences" else "Enable server push",NativePush.available(ctx)){
+                if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(ctx,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }else{
+                    val settings=obj("mealsEnabled" to meals,"choresEnabled" to chores,"eventsEnabled" to events,"pantryEnabled" to pantry,"reminderHour" to hour.toInt())
+                    NativePush.enable(ctx,settings)
+                    remote=true;enabled=false;status="Server push preferences saved."
+                }
+            }
+            if(remote){
+                Action("Send test notification"){NativePush.test(ctx);status="Test accepted by the server."}
+                Action("Disable server push"){NativePush.disable(ctx);remote=false;status="Server push disabled."}
+            }else if(NativePush.available(ctx)){
+                Action("Reset Firebase token"){NativePush.resetUnregisteredToken(ctx);status="Token reset. Enable server push again."}
+            }
         }
     }
 }
