@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="nook_settings" android:enabled="true" android:icon="@drawable/ic_nook" android:shortcutShortLabel="@string/nook_settings">
+        <intent android:action="com.argoe.nook.android.SETTINGS" android:targetPackage="com.argoe.nook.android" android:targetClass="com.argoe.nook.android.MainActivity"/>
+    </shortcut>
+</shortcuts>

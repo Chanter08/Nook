@@ -25,19 +25,22 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
+    internal val fileChooser by lazy { NookFileChooser(this) }
     private var pushRoute by mutableStateOf<String?>(null)
     private fun readPushRoute(intent:Intent){
-        pushRoute=intent.getStringExtra("nookPushRoute")?.takeIf{it in setOf("Weekly plan","Chores","Pantry","Calendar","Reminders")}
+        pushRoute=if(intent.action=="com.argoe.nook.android.SETTINGS")"Reminders" else intent.getStringExtra("nookPushRoute")?.takeIf{it in setOf("Weekly plan","Chores","Pantry","Calendar","Reminders")}
         intent.removeExtra("nookPushRoute")
     }
+    override fun onDestroy(){fileChooser.cancel();super.onDestroy()}
     override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);readPushRoute(intent)}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        fileChooser // register the activity result before STARTED
         readPushRoute(intent)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme(primary=Color(0xFFA8D6B6)) else lightColorScheme(primary=Color(0xFF245D43),surface=Color(0xFFF9FAF6))) {
-                NookApp(pushRoute){pushRoute=null}
+                SharedNookApp(this,pushRoute){pushRoute=null}
             }
         }
     }

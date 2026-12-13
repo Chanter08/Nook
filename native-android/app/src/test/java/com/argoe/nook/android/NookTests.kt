@@ -6,6 +6,22 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 class NookTests {
+    @Test fun sharedInterfaceKeepsExactHttpsOrigin(){
+        val origin="https://nook.example.test:8443/"
+        assertTrue(isNookOrigin(origin,"https://nook.example.test:8443/pantry"))
+        assertFalse(isNookOrigin(origin,"https://nook.example.test/pantry"))
+        assertFalse(isNookOrigin(origin,"https://nook.example.test.evil.test:8443/"))
+        assertFalse(isNookOrigin(origin,"http://nook.example.test:8443/"))
+        assertFalse(isNookOrigin(origin,"https://user@nook.example.test:8443/"))
+        assertFalse(isNookOrigin(origin,"file:///data/local/tmp/test"))
+    }
+    @Test fun notificationsOpenSharedWebRoutes(){
+        assertEquals("/plans",sharedDestination("Weekly plan"))
+        assertEquals("/plans",sharedDestination("Calendar"))
+        assertEquals("/us",sharedDestination("Chores"))
+        assertEquals("/pantry",sharedDestination("Pantry"))
+        assertEquals("/",sharedDestination("https://example.test/"))
+    }
     @Test fun pushRoutesAreAllowlisted(){
         assertEquals("Weekly plan",pushDestination("/plans","meal:hash"))
         assertEquals("Calendar",pushDestination("/plans","event:hash"))
