@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         readPushRoute(intent)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme(primary=Color(0xFFA8D6B6)) else lightColorScheme(primary=Color(0xFF245D43),surface=Color(0xFFF9FAF6))) {
+            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme(primary=Color(0xFFA4F4CF)) else lightColorScheme(primary=Color(0xFF006045),surface=Color(0xFFF5F5F4))) {
                 SharedNookApp(this,pushRoute){pushRoute=null}
             }
         }
