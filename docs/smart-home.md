@@ -51,3 +51,6 @@ The release workflow replaces only docker-compose.yml with the tracked base. Kee
 
 ### HDMI input customization
 Use Edit inputs on the Sync Box card to set names and icons. Original Home Assistant source values remain unchanged. Preferences are shared across clients, stored per source entity in the nook-smart-home named volume, separate from the SQL database. Include that volume when backing up Nook. No new environment variable or database migration is required. Reset an input to its original name and cable icon from the editor.
+
+### AC integration reload
+Use the circular reload icon beside the AC header to request Home Assistant's homeassistant.reload_config_entry action. Nook resolves the config entry from the approved climate entity through Home Assistant's template API, then sends only the resolved entry ID. This also works for an approved climate entity missing from the states list during a failed setup. The configured Home Assistant token must belong to an administrator to reload integration entries. There is a 60-second cooldown per entry and a 45-second service timeout; a successful response is not proof the AC recovered. Normal state polling continues afterward. No new environment variables. This cannot repair a changed IP address or a disconnected Wi-Fi module.

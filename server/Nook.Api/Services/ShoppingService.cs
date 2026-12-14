@@ -15,11 +15,11 @@ public class ShoppingService
         _db = db;
     }
 
-    public async Task<ShoppingListResponse> GetShoppingListAsync()
+    public async Task<ShoppingListResponse> GetShoppingListAsync(CancellationToken ct = default)
     {
         var shoppingList = await _db.ShoppingLists
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => !x.IsArchived && x.Name == "Shopping");
+            .FirstOrDefaultAsync(x => !x.IsArchived && x.Name == "Shopping", ct);
 
         if (shoppingList is null)
         {
@@ -52,7 +52,7 @@ public class ShoppingService
                 Category = x.Category,
                 Origin = x.IngredientId != null ? "recipe" : "manual"
             })
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var completedItems = await _db.ShoppingListItems
             .AsNoTracking()
@@ -74,7 +74,7 @@ public class ShoppingService
                 Category = x.Category,
                 Origin = x.IngredientId != null ? "recipe" : "manual"
             })
-            .ToListAsync();
+            .ToListAsync(ct);
 
         return new ShoppingListResponse
         {

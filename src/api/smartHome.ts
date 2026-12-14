@@ -43,3 +43,7 @@ export const sendClimateCommand = (id:string,command:ClimateCommand) =>
   apiRequest<SmartClimate>("/api/smart-home/devices/"+encodeURIComponent(id)+"/command",{
     method:"POST",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
   });
+
+export const reloadClimateIntegration=(id:string)=>apiRequest<void>("/api/smart-home/devices/"+encodeURIComponent(id)+"/reload",{
+  method:"POST",headers:{"X-Nook-Smart-Home":"1"}
+});

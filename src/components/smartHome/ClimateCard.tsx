@@ -9,7 +9,7 @@ const modes:Record<string,{label:string;icon:LucideIcon}> = {
   fan_only:{label:"Fan",icon:Fan},auto:{label:"Auto",icon:RefreshCw},heat_cool:{label:"Heat / cool",icon:RefreshCw},off:{label:"Off",icon:Power}
 };
 const modeLabel=(mode:string)=>modes[mode]?.label??mode.replaceAll("_"," ");
-export default function ClimateCard({device:d,disabled,onCommand}:{device:SmartClimate;disabled:boolean;onCommand:(c:ClimateCommand)=>void}){
+export default function ClimateCard({device:d,disabled,onCommand,onReload,reloading,reloadDisabled,reloadNotice}:{device:SmartClimate;disabled:boolean;onCommand:(c:ClimateCommand)=>void;onReload:()=>void;reloading:boolean;reloadDisabled:boolean;reloadNotice?:string}){
   const locked=disabled||!d.approved||!d.available;
   const on=d.available&&d.state!=="off";
   const unit=d.temperatureUnit??"";
@@ -24,8 +24,10 @@ export default function ClimateCard({device:d,disabled,onCommand}:{device:SmartC
     <div className="flex items-center gap-3">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200"><AirVent size={25}/></span>
       <div className="min-w-0 flex-1"><h2 className="break-words text-base font-semibold">{d.name}</h2><p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400"><span className={"h-1.5 w-1.5 rounded-full "+(on?"bg-emerald-600 dark:bg-emerald-400":"bg-stone-400")}/>{!d.available?"Unavailable":d.state==="off"?"Off":d.hvacAction?modeLabel(d.hvacAction):"On"}</p></div>
+      {d.approved&&<button type="button" aria-label={"Reload "+d.name+" integration"} title="Reload AC integration in Home Assistant" disabled={reloadDisabled||reloading} onClick={onReload} className={btn+" h-11 w-11 shrink-0 rounded-full text-stone-600 dark:text-stone-300"}><RefreshCw size={18} className={reloading?"motion-safe:animate-spin":""}/></button>}
       {on&&d.hvacModes.includes("off")&&<button type="button" aria-label={"Turn off "+d.name} disabled={locked} onClick={()=>onCommand({action:"hvac_mode",mode:"off"})} className={btn+" h-11 w-11 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"}><Power size={20}/></button>}
     </div>
+    {reloading?<p role="status" className="mt-3 text-xs text-stone-500">Reloading AC integration in Home Assistant…</p>:reloadNotice&&<p role="status" className="mt-3 text-xs text-stone-500">{reloadNotice} {d.available?"AC is reporting online.":"AC is still unavailable."}</p>}
     {!d.approved?<div className="mt-4 rounded-xl bg-stone-100 p-3 text-sm dark:bg-white/5"><p>Discovered — approval required to control.</p><code className="mt-1 block break-all text-xs">{d.entityId}</code></div>:<>
       <TemperatureDial target={target} min={d.minTemperature} max={d.maxTemperature} step={step} unit={unit} disabled={locked||!canAdjust} modeLabel={currentLabel} ModeIcon={CurrentIcon} onChange={temperature=>onCommand({action:"temperature",temperature})}/>
       {temperatureReason&&<p className="mt-2 text-xs text-stone-500 dark:text-stone-400">{temperatureReason}.</p>}
