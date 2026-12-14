@@ -54,3 +54,6 @@ Use Edit inputs on the Sync Box card to set names and icons. Original Home Assis
 
 ### AC integration reload
 Use the circular reload icon beside the AC header to request Home Assistant's homeassistant.reload_config_entry action. Nook resolves the config entry from the approved climate entity through Home Assistant's template API, then sends only the resolved entry ID. This also works for an approved climate entity missing from the states list during a failed setup. The configured Home Assistant token must belong to an administrator to reload integration entries. There is a 60-second cooldown per entry and a 45-second service timeout; a successful response is not proof the AC recovered. Normal state polling continues afterward. No new environment variables. This cannot repair a changed IP address or a disconnected Wi-Fi module.
+
+### Airflow controls
+The AC card's Airflow row opens a compact bottom-sheet modal on phones and a centered dialog on desktop. Swing mode and fixed-angle icons retain the exact Home Assistant option strings; unknown positions retain text labels. Fixed vertical arrows are shown from the side, and horizontal arrows from above. Selected buttons are green, unavailable positions cannot be sent, and the dialog remains open during command confirmation. No Home Assistant configuration changes are required.
