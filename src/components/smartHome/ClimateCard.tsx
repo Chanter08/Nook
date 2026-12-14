@@ -1,5 +1,6 @@
 import { AirVent, Power, Minus, Plus, Snowflake, Sun, Droplet, Fan, RefreshCw } from "lucide-react";
 import type { SmartClimate, ClimateCommand } from "@/api/smartHome";
+import FanSpeedControl from "./FanSpeedControl";
 
 const modes:Record<string,{label:string;icon:typeof Fan}> = {
   cool:{label:"Cool",icon:Snowflake},heat:{label:"Heat",icon:Sun},dry:{label:"Dry",icon:Droplet},
@@ -32,7 +33,7 @@ export default function ClimateCard({device:d,disabled,onCommand}:{device:SmartC
       {d.hvacModes.length>0&&<div className="mt-5"><p className="mb-2 text-xs font-medium text-stone-500 dark:text-stone-400">{on?"Mode":"Select a mode to turn on"}</p><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {d.hvacModes.map(mode=>{const Icon=modes[mode]?.icon??AirVent;return <button key={mode} type="button" disabled={locked} aria-pressed={d.state===mode} onClick={()=>onCommand({action:"hvac_mode",mode})} className={btn+" flex-col gap-1 py-2 "+(d.state===mode?"border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-100":"")}><Icon size={18}/><span className="break-words text-xs">{modes[mode]?.label??mode}</span></button>;})}
       </div></div>}
-      {d.fanModes.length>0&&<label className="mt-4 flex items-center justify-between gap-3 text-sm"><span>Fan speed</span><select value={d.fanMode??""} disabled={locked||!on} onChange={e=>onCommand({action:"fan_mode",mode:e.target.value})} className="min-h-11 max-w-[60%] rounded-xl border bg-transparent px-3 dark:border-white/15"><option value="" disabled>Select</option>{d.fanModes.map(mode=><option key={mode} value={mode}>{mode}</option>)}</select></label>}
+      {d.fanModes.length>0&&<FanSpeedControl modes={d.fanModes} mode={d.fanMode} disabled={locked||!on} onChange={mode=>onCommand({action:"fan_mode",mode})}/>}
     </>}
   </article>;
 }

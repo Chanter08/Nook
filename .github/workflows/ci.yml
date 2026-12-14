@@ -30,7 +30,7 @@ jobs:
         run: npm run build
 
       - name: Test utility forecasts
-        run: node --experimental-strip-types --test tests/utilityForecast.test.mjs
+        run: node --experimental-strip-types --test tests/utilityForecast.test.mjs tests/fanControls.test.mjs
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
