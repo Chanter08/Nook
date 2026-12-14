@@ -12,6 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpClient();
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<HomeAssistantClient>(client => client.Timeout = TimeSpan.FromSeconds(8))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
 builder.Services.AddDbContext<NookDbContext>(options =>
     options.UseSqlServer(
@@ -217,6 +219,7 @@ app.MapPantryEndpoints();
 app.MapCookingEndpoints();
 app.MapPlantEndpoints();
 app.MapHouseholdEndpoints();
+app.MapSmartHomeEndpoints();
 
 app.MapGet("/health", async (NookDbContext db) =>
 {

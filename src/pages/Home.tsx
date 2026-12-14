@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bell, UserRound } from "lucide-react";
 import HomeGreeting from "@/components/home/HomeGreeting";
+import SmartHomeSummary from "@/components/smartHome/SmartHomeSummary";
 import WeekOverview from "@/components/home/WeekOverview";
 import ThemeToggle from "@/components/ThemeToggle";
 import HomeAttention from "@/components/home/HomeAttention";
@@ -86,6 +87,7 @@ function HomePage() {
       <div className="mt-5 grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <HomeAttention events={events} calendarLoading={calendarLoading} calendarError={calendarError} />
         <div className="grid min-w-0 gap-4">
+          <SmartHomeSummary />
           <NextMealCard meals={nextMeals} loading={livePlan.loading} error={livePlan.error} />
           <WeekOverview meals={livePlan.meals} start={todayStart} loading={livePlan.loading} error={livePlan.error} onOpen={() => {
             if (viewingOtherWeek) setPlanStart(todayStart);
