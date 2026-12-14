@@ -18,14 +18,18 @@ export function readShoppingSnapshot(): ShoppingSnapshot {
     const value = JSON.parse(raw) as ShoppingSnapshot;
     if (!value || !value.pending || (value.list && (!Array.isArray(value.list.items) || !Array.isArray(value.list.completedItems))))
       return emptyShoppingSnapshot();
-    return value;
+    const pending=Object.fromEntries(Object.entries(value.pending).filter(([id,check])=>/^\d+$/.test(id)&&check&&typeof check.completed==="boolean"&&typeof check.token==="string"));
+    try{return {...value,pending,list:value.list?normalizeShoppingList(value.list):null};}
+    catch{return {...emptyShoppingSnapshot(),pending};}
   } catch { return emptyShoppingSnapshot(); }
 }
 export function saveShoppingSnapshot(value: ShoppingSnapshot) {
   localStorage.setItem(storageKey, JSON.stringify(value));
 }
 export function normalizeShoppingList(list: ShoppingListResponse): ShoppingListResponse {
-  const items = list.items ?? [], completedItems = list.completedItems ?? [];
+  if(!list||typeof list!=="object"||!Number.isInteger(list.id)||typeof list.name!=="string"||!Array.isArray(list.items)||!Array.isArray(list.completedItems)||[...list.items,...list.completedItems].some(item=>!item||!Number.isInteger(item.id)||typeof item.name!=="string"))
+    throw new Error("Nook returned an invalid shopping list response. Check the server connection.");
+  const items = list.items, completedItems = list.completedItems;
   return { ...list, items, completedItems, itemCount: items.length, completedCount: completedItems.length };
 }
 export function applyCheck(list: ShoppingListResponse, id: number, completed: boolean): ShoppingListResponse {

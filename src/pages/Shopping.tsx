@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Plus, Trash2, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
 import AddShoppingItemModal from "@/components/shopping/AddShoppingItemModal";
@@ -87,7 +87,7 @@ function ShoppingPage() {
             <ArrowLeft size={20} />
           </button>
 
-          <ThemeToggle />
+          <div className="flex items-center gap-2"><button type="button" aria-label="Refresh shopping list" title="Refresh shopping list" onClick={()=>void refresh()} className="nook-header-action"><RefreshCw size={19}/></button><ThemeToggle /></div>
         </div>
 
         <div className="mt-7">
@@ -127,7 +127,7 @@ function ShoppingPage() {
         <div role="status" className="mb-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
           <p className="font-semibold">{offline ? "Offline shopping — saved on this device" : "Synchronising shopping changes"}</p>
           <p>{savedAt ? "Last synced: " + new Date(savedAt).toLocaleString() : "No sync timestamp"} · {pendingCount} pending changes</p>
-          <p>You can tick and undo items. Adding or clearing items requires the server.</p>
+          <p>You can tick and undo items. Adding or clearing items requires a successful sync.</p>
           <button type="button" className="mt-2 font-semibold underline" onClick={() => void refresh()}>Sync now</button>
         </div>
       )}
