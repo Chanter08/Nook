@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {airflowGlyph,airflowLabel,airflowSummary} from "../src/lib/airflowControls.ts";
+import {airflowGlyph,airflowLabel,airflowSummary,automaticSwing} from "../src/lib/airflowControls.ts";
 test("Midea vertical angle icons are distinct and in physical side-view order",()=>{
   assert.deepEqual(["up","up_mid","middle","down_mid","down"].map(p=>airflowGlyph("vertical",p).rotation),[-90,-45,0,45,90]);
 });
@@ -17,4 +17,21 @@ test("off and unknown positions never pretend to be known directions",()=>{
 test("compact summary reflects swing and available fixed angles",()=>{
   assert.equal(airflowSummary("off",null,"up_mid","left"),"Swing: Off · V: Up mid · H: Left");
   assert.equal(airflowSummary(null,null,null,null),"Swing and fixed direction");
+});
+
+test("combined swing switches preserve the other direction",()=>{
+ const modes=["off","vertical","horizontal","both"];
+ assert.deepEqual(automaticSwing("vertical",modes,"horizontal",[],null),{enabled:false,next:"both",action:"swing_mode"});
+ assert.deepEqual(automaticSwing("horizontal",modes,"both",[],null),{enabled:true,next:"vertical",action:"swing_mode"});
+ assert.equal(automaticSwing("vertical",modes,"vertical",[],null).next,"off");
+ assert.equal(automaticSwing("vertical",["off","vertical","horizontal"],"horizontal",[],null).next,null);
+});
+test("independent swing modes use their own commands",()=>{
+ assert.deepEqual(automaticSwing("horizontal",["off","on"],"on",["off","on"],"off"),{enabled:false,next:"on",action:"swing_horizontal_mode"});
+ assert.equal(automaticSwing("vertical",["off","vertical"],"vertical",["off","horizontal"],"horizontal").next,"off");
+});
+test("unknown states and unsupported mode combinations are not guessed",()=>{
+ assert.equal(automaticSwing("vertical",["off","vertical","custom"],"custom",[],null),null);
+ assert.equal(automaticSwing("horizontal",["off","vertical"],"off",[],null),null);
+ assert.equal(automaticSwing("vertical",["off","vertical"],null,[],null),null);
 });

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowDownUp, ArrowLeftRight, Move, Pause, AirVent, ArrowRight, Ban, ChevronRight, X, Wind, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, ArrowLeftRight, Move, Pause, AirVent, Ban, ChevronRight, X, Wind, type LucideIcon } from "lucide-react";
 import type { SmartClimate, ClimateCommand, AirflowPosition } from "@/api/smartHome";
-import { airflowGlyph, airflowLabel, airflowSummary, type AirflowAxis } from "@/lib/airflowControls";
+import { airflowGlyph, airflowLabel, airflowSummary, automaticSwing, type AutomaticSwing, type AirflowAxis } from "@/lib/airflowControls";
 
 const buttonClass="flex min-h-12 min-w-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 ";
 const selectedClass="border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-emerald-950";
@@ -15,26 +15,37 @@ function SwingGroup({title,modes,current,disabled,axis,onChange}:{title:string;m
     </div>
   </section>;
 }
-function FixedDirection({setting,axis,disabled,onChange}:{setting:AirflowPosition;axis:AirflowAxis;disabled:boolean;onChange:(position:string)=>void}){
-  const title=axis==="vertical"?"Fixed vertical angle":"Fixed horizontal angle";
+function LouverGlyph({axis,position}:{axis:AirflowAxis;position:string}){
+  const glyph=airflowGlyph(axis,position);
+  if(glyph.kind==="off")return <Ban size={22} aria-hidden="true"/>;
+  if(glyph.kind==="unknown")return <span className="break-all text-center text-[10px] leading-tight">{airflowLabel(position)}</span>;
+  return <svg viewBox="0 0 48 48" className="h-9 w-9" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {axis==="vertical"?<path d="M7 8v32M7 8h6M7 40h6" strokeWidth="2" opacity=".55"/>:<path d="M8 41h32M8 41v-6M40 41v-6" strokeWidth="2" opacity=".55"/>}
+    <circle cx="24" cy="24" r="2" fill="currentColor" stroke="none"/>
+    <g transform={"rotate("+glyph.rotation+" 24 24)"}><path d="M24 24h17m-5-5 5 5-5 5" strokeWidth="2.8"/><path d="M25 17h10M25 31h10" strokeWidth="1.7" opacity=".65"/></g>
+  </svg>;
+}
+function DirectionSection({setting,axis,automatic,disabled,onChange,onCommand}:{setting?:AirflowPosition|null;axis:AirflowAxis;automatic:AutomaticSwing|null;disabled:boolean;onChange:(position:string)=>void;onCommand:(command:ClimateCommand)=>void}){
+  const title=axis==="vertical"?"Up / Down":"Left / Right";
   const Icon=axis==="vertical"?ArrowDownUp:ArrowLeftRight;
-  return <section className="space-y-2" role="group" aria-label={title}>
-    <div className="flex items-center justify-between gap-2"><h4 className="flex items-center gap-1.5 text-sm font-semibold"><Icon size={17} aria-hidden="true"/>{title}</h4><span className="text-right text-xs font-medium text-stone-500 dark:text-stone-400">{setting.available?(setting.position?airflowLabel(setting.position):"Unknown"):"Unavailable"}</span></div>
-    <div className="grid grid-cols-6 gap-1.5">
-      {setting.positions.map(position=>{
-        const glyph=airflowGlyph(axis,position);
-        const label=airflowLabel(position);
-        return <button type="button" key={position} title={label} aria-label={title+": "+label} aria-pressed={setting.position===position} disabled={disabled||!setting.available} onClick={()=>{if(position!==setting.position)onChange(position);}} className={buttonClass+" aspect-square px-0.5 "+(setting.position===position?selectedClass:idleClass)}>
-          {glyph.kind==="off"?<Ban size={21} aria-hidden="true"/>:glyph.kind==="arrow"?<ArrowRight size={24} aria-hidden="true" style={{transform:"rotate("+glyph.rotation+"deg)"}}/>:<span className="break-all text-center text-[10px] leading-tight">{label}</span>}
-        </button>;
-      })}
-    </div>
-    <p className="text-[11px] text-stone-500 dark:text-stone-400">{axis==="vertical"?"Side view · right points straight ahead":"Top view · up points straight ahead"}</p>
+  if(!setting&&!automatic)return null;
+  return <section className="space-y-3 rounded-2xl bg-stone-50 p-3 sm:p-4 dark:bg-white/5" role="group" aria-label={title}>
+    <div className="flex items-center justify-between gap-2"><h4 className="flex items-center gap-2 text-sm font-semibold"><Icon size={18} aria-hidden="true"/>{title}</h4><span className="text-right text-xs font-medium text-stone-500 dark:text-stone-400">{automatic?.enabled?"Automatic":setting?(setting.available?(setting.position?airflowLabel(setting.position):"Unknown"):"Unavailable"):"Manual"}</span></div>
+    {automatic&&<div className="flex min-h-11 items-center justify-between gap-3"><span className="text-sm">Automatic swing</span><button type="button" role="switch" aria-label={title+" automatic swing"} aria-checked={automatic.enabled} disabled={disabled||automatic.next===null} onClick={()=>{if(automatic.next!==null)onCommand({action:automatic.action,mode:automatic.next});}} className={"relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 "+(automatic.enabled?"bg-emerald-700 dark:bg-emerald-500":"bg-stone-300 dark:bg-stone-600")}><span className={"absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform "+(automatic.enabled?"left-0.5 translate-x-5":"left-0.5")}/></button></div>}
+    {setting&&<>
+      <div className="grid grid-cols-6 gap-1">
+        {setting.positions.map(position=><button type="button" key={position} title={airflowLabel(position)} aria-label={title+": "+airflowLabel(position)} aria-pressed={!automatic?.enabled&&setting.position===position} disabled={disabled||!setting.available||!!automatic?.enabled} onClick={()=>{if(position!==setting.position)onChange(position);}} className={buttonClass+" aspect-square border px-0 "+(!automatic?.enabled&&setting.position===position?selectedClass:"border-stone-200 bg-white text-stone-600 dark:border-white/10 dark:bg-stone-900 dark:text-stone-300")}><LouverGlyph axis={axis} position={position}/></button>)}
+      </div>
+      {automatic?.enabled&&<p className="text-[11px] text-stone-500 dark:text-stone-400">Turn off automatic swing to choose a fixed direction.</p>}
+    </>}
   </section>;
 }
 
 export default function SwingControls({device,disabled,onCommand,busy=false,error=""}:{device:SmartClimate;disabled:boolean;onCommand:(command:ClimateCommand)=>void;busy?:boolean;error?:string}){
   const modes=[...new Set(device.swingModes??[])], horizontal=[...new Set(device.swingHorizontalModes??[])];
+  const verticalAuto=automaticSwing("vertical",modes,device.swingMode,horizontal,device.swingHorizontalMode);
+  const horizontalAuto=automaticSwing("horizontal",modes,device.swingMode,horizontal,device.swingHorizontalMode);
+  const fallbackCombined=horizontal.length===0&&modes.length>0&&(!verticalAuto&&!horizontalAuto||modes.some(m=>!["off","vertical","horizontal","both"].includes(m)));
   const hasControls=!!(modes.length||horizontal.length||device.verticalAirflow||device.horizontalAirflow);
   const dialog=useRef<HTMLDialogElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
@@ -69,13 +80,11 @@ export default function SwingControls({device,disabled,onCommand,busy=false,erro
           {busy&&<p role="status" className="text-xs text-stone-500">Applying setting — waiting for Home Assistant…</p>}
           {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-200">{error}</p>}
           {!hasControls&&<p className="text-sm text-stone-500">Home Assistant is not currently reporting airflow controls.</p>}
-          {!!modes.length&&<SwingGroup title={horizontal.length?"Vertical swing":"Swing mode"} modes={modes} current={device.swingMode} disabled={disabled} axis={horizontal.length?"vertical":"combined"} onChange={mode=>onCommand({action:"swing_mode",mode})}/>}
-          {!!horizontal.length&&<SwingGroup title="Horizontal swing" modes={horizontal} current={device.swingHorizontalMode} disabled={disabled} axis="horizontal" onChange={mode=>onCommand({action:"swing_horizontal_mode",mode})}/>}
-          {(device.verticalAirflow||device.horizontalAirflow)&&<div className="space-y-4 rounded-2xl border border-stone-100 p-3 dark:border-white/10">
-            {device.verticalAirflow&&<FixedDirection setting={device.verticalAirflow} axis="vertical" disabled={disabled} onChange={mode=>onCommand({action:"airflow_vertical",mode})}/>}
-            {device.horizontalAirflow&&<FixedDirection setting={device.horizontalAirflow} axis="horizontal" disabled={disabled} onChange={mode=>onCommand({action:"airflow_horizontal",mode})}/>}
-            <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">For a fixed direction, turn off swing for that axis if needed.</p>
-          </div>}
+          {(fallbackCombined||horizontal.length>0&&!verticalAuto&&modes.length>0)&&<SwingGroup title={horizontal.length?"Vertical swing":"Swing mode"} modes={modes} current={device.swingMode} disabled={disabled} axis={horizontal.length?"vertical":"combined"} onChange={mode=>onCommand({action:"swing_mode",mode})}/>}
+          {!!horizontal.length&&!horizontalAuto&&<SwingGroup title="Horizontal swing" modes={horizontal} current={device.swingHorizontalMode} disabled={disabled} axis="horizontal" onChange={mode=>onCommand({action:"swing_horizontal_mode",mode})}/>}
+          <DirectionSection setting={device.verticalAirflow} axis="vertical" automatic={verticalAuto} disabled={disabled} onCommand={onCommand} onChange={mode=>onCommand({action:"airflow_vertical",mode})}/>
+          <DirectionSection setting={device.horizontalAirflow} axis="horizontal" automatic={horizontalAuto} disabled={disabled} onCommand={onCommand} onChange={mode=>onCommand({action:"airflow_horizontal",mode})}/>
+
         </div>
         <footer className="shrink-0 border-t border-stone-100 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-white/10"><button type="button" onClick={close} className="min-h-11 w-full rounded-xl bg-emerald-900 px-4 text-sm font-semibold text-white dark:bg-emerald-700">Done</button></footer>
       </div>

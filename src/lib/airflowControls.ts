@@ -21,3 +21,23 @@ export function airflowSummary(mode:string|null|undefined,horizontalMode:string|
   if(horizontal&&horizontal!=="off")parts.push("H: "+airflowLabel(horizontal));
   return parts.join(" · ")||"Swing and fixed direction";
 }
+
+export type AutomaticSwing = {enabled:boolean;next:string|null;action:"swing_mode"|"swing_horizontal_mode"};
+// For combined HA modes, preserve the other axis on each toggle.
+// Independent on/off entities retain their own exact advertised mode strings.
+export function automaticSwing(axis:AirflowAxis,modes:string[],current:string|null|undefined,horizontalModes:string[],horizontalCurrent:string|null|undefined):AutomaticSwing|null{
+  const independent=horizontalModes.length>0;
+  if(independent){
+    const options=axis==="horizontal"?horizontalModes:modes;
+    const value=axis==="horizontal"?horizontalCurrent:current;
+    const on=options.find(m=>m==="on"||m===axis);
+    if(!on||!options.includes("off")||options.some(m=>m!=="off"&&m!==on)||!(value==="off"||value===on))return null;
+    return {enabled:value===on,next:value===on?"off":on,action:axis==="horizontal"?"swing_horizontal_mode":"swing_mode"};
+  }
+  if(modes.some(m=>!["off","vertical","horizontal","both"].includes(m))||!current||!modes.includes(current))return null;
+  if(!modes.includes(axis)&&!modes.includes("both"))return null;
+  const vertical=current==="vertical"||current==="both",horizontal=current==="horizontal"||current==="both";
+  const v=axis==="vertical"?!vertical:vertical,h=axis==="horizontal"?!horizontal:horizontal;
+  const next=v&&h?"both":v?"vertical":h?"horizontal":"off";
+  return {enabled:axis==="vertical"?vertical:horizontal,next:modes.includes(next)?next:null,action:"swing_mode"};
+}
