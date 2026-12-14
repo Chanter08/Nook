@@ -74,7 +74,7 @@ public static class SmartHomeEndpoints
             if (context.Request.Headers["X-Nook-Smart-Home"].ToString() != "1")
                 return Results.BadRequest(new { message = "Missing smart home command header." });
             try { await client.ReloadClimateIntegration(entityId, ct); return Results.NoContent(); }
-            catch (SmartHomeException ex) { return Results.Json(new { message = ex.Message }, statusCode = ex.Status); }
+            catch (SmartHomeException ex) { return Results.Json(new { message = ex.Message }, statusCode: ex.Status); }
         });
         group.MapPost("/devices/{entityId}/command", async (string entityId, ClimateCommand command,
             HomeAssistantClient client, HttpContext context, CancellationToken ct) =>
