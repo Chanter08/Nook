@@ -153,19 +153,12 @@ body {
   }
 }
 
-/* Shared outer frame: keep the original mobile/tablet layout and give desktop
-   screens room to breathe. The fixed navigation uses the same dimensions. */
+/* Full-bleed app shell and fixed navigation on every viewport.
+   Individual pages retain their own content padding and readable widths. */
 .nook-shell-width {
   width: 100%;
-  max-width: 64rem;
+  max-width: none;
 }
-@media (min-width: 1024px) {
-  .nook-shell-width {
-    width: calc(100% - 2rem);
-    max-width: 112.5rem;
-  }
-}
-
 
 /* Home dashboard visual system. Scoped to the dashboard so existing screens keep
    their layouts while the new design is reviewed. */
