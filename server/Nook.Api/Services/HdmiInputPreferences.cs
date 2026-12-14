@@ -9,7 +9,7 @@ public sealed record HdmiInputPreference(string Source, string? Label, string? I
 public sealed class HdmiInputPreferences(IConfiguration config, IWebHostEnvironment environment)
 {
     private static readonly HashSet<string> Icons = new(StringComparer.Ordinal)
-    { "cable", "gamepad", "tv", "streaming", "computer", "disc", "audio", "satellite", "apple", "film", "box" };
+    { "cable", "gamepad", "tv", "streaming", "computer", "disc", "audio", "satellite", "apple", "film", "box", "nintendo-switch" };
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private string Root => config["SmartHome:PreferencesPath"] ?? Path.Combine(environment.ContentRootPath, "data", "smart-home");
     private string FilePath(string entityId) =>

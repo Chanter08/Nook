@@ -13,6 +13,13 @@ public class HdmiInputPreferencesTests
         Assert.Equal("gamepad", item.Icon);
     }
     [Fact]
+    public void NintendoSwitchIconIsSupported()
+    {
+        var item = Assert.Single(HdmiInputPreferences.Validate(["HDMI 3"], [new("HDMI 3", "Nintendo Switch", "nintendo-switch")]));
+        Assert.Equal("HDMI 3", item.Source);
+        Assert.Equal("nintendo-switch", item.Icon);
+    }
+    [Fact]
     public void InvalidPreferencesAreRejected()
     {
         string[] sources = ["HDMI 1"];
