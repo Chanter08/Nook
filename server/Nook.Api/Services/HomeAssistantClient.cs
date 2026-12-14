@@ -25,6 +25,7 @@ public sealed record AirflowPosition(string EntityId, string? Position, string[]
 public sealed record SmartHomeSnapshot(bool Configured, SmartClimate[] Devices)
 {
     public SmartTelevision[] Televisions { get; init; } = [];
+    public SmartSyncBox[] SyncBoxes { get; init; } = [];
 }
 public sealed record ClimateCommand(string Action, string? Mode, decimal? Temperature);
 public sealed class SmartHomeException(int status, string message) : Exception(message)
@@ -91,7 +92,8 @@ public sealed partial class HomeAssistantClient(HttpClient http, IConfiguration 
         {
             Televisions = states.Where(s => IsTelevisionId(s.EntityId) && (IsTelevision(s) || allowed.Contains(s.EntityId)))
                 .Select(s => MapTelevision(s, allowed.Contains(s.EntityId)))
-                .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray()
+                .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray(),
+            SyncBoxes = DiscoverSyncBoxes(states)
         };
     }
 

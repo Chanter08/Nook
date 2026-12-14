@@ -16,7 +16,16 @@ export interface SmartTelevision {
   source:string|null; sources:string[]; volume:number|null; muted:boolean|null;
   supportsVolume:boolean; supportsSources:boolean;
 }
-export interface SmartHomeSnapshot { configured: boolean; devices: SmartClimate[]; televisions?: SmartTelevision[] }
+export interface SmartSyncBox {
+  entityId:string; name:string; approved:boolean; sourceAvailable:boolean; source:string|null;
+  sources:string[]; powerEntityId:string|null; powerState:string|null; powerAvailable:boolean;
+}
+export interface SmartHomeSnapshot { configured: boolean; devices: SmartClimate[]; televisions?: SmartTelevision[]; syncBoxes?: SmartSyncBox[] }
+export type SyncBoxCommand = {action:"source";value:string}|{action:"turn_on"|"turn_off"};
+export const sendSyncBoxCommand=(id:string,command:SyncBoxCommand)=>
+  apiRequest<void>("/api/smart-home/sync-boxes/"+encodeURIComponent(id)+"/command",{
+    method:"POST",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
+  });
 export type TelevisionCommand = {action:"button"|"source";value:string}|{action:"turn_on"|"turn_off"}|{action:"volume";volume:number};
 export const sendTelevisionCommand=(id:string,command:TelevisionCommand)=>
   apiRequest<void>("/api/smart-home/televisions/"+encodeURIComponent(id)+"/command",{
