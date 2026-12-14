@@ -26,7 +26,18 @@ self.addEventListener("fetch", event => {
  if (event.request.mode === "navigate") {
    event.respondWith((async () => {
      const cache = await caches.open(cacheName);
-     return await cache.match("/index.html") || fetch(event.request);
+     // Online navigation must use the currently deployed HTML, not a stale
+     // shell. Keep this worker's original cached HTML/assets together for
+     // offline use; do not overwrite them with a newer build's HTML.
+     try {
+       const response = await fetch(event.request, { cache: "no-cache" });
+       if (response.status < 500) return response;
+       return await cache.match("/index.html") || response;
+     } catch (error) {
+       const fallback = await cache.match("/index.html");
+       if (fallback) return fallback;
+       throw error;
+     }
    })());
  } else if (shell.assets.includes(url.pathname) && !url.search) {
    event.respondWith((async () => {
