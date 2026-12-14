@@ -59,7 +59,7 @@ export default function TemperatureDial({target,min,max,step,unit,disabled,modeL
           <circle cx={cx+r*Math.cos(angle)} cy={cy+r*Math.sin(angle)} r="9" strokeWidth="3" className={locked?"fill-stone-300 stroke-white dark:stroke-stone-700":"fill-[#006045] stroke-white dark:fill-emerald-300 dark:stroke-emerald-950"}/>
         </>}
       </svg>
-        <div className="pointer-events-none absolute inset-x-[20%] top-[28%] flex flex-col items-center gap-1 text-center">
+        <div className="pointer-events-none absolute inset-x-[20%] top-[36%] flex flex-col items-center gap-1 text-center">
           <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 dark:bg-stone-800/80 dark:text-emerald-100"><ModeIcon size={13}/>{modeLabel}</span>
           <div className="whitespace-nowrap text-[clamp(1.5rem,5vw,2.4rem)] font-semibold leading-tight tracking-tight tabular-nums text-emerald-950 dark:text-emerald-100">{value===null?"—":value}<span className="text-[0.56em]">{value===null?"":unit}</span></div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">Target temperature</div>
