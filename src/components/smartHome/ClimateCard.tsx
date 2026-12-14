@@ -14,7 +14,7 @@ export default function ClimateCard({device:d,disabled,onCommand}:{device:SmartC
   const unit=d.temperatureUnit??"";
   const step=d.temperatureStep&&d.temperatureStep>0?d.temperatureStep:1;
   const target=d.targetTemperature;
-  const canAdjust=on&&d.supportsTemperature&&target!==null&&d.minTemperature!==null&&d.maxTemperature!==null&&!["fan_only","heat_cool","dry"].includes(d.state);
+  const canAdjust=on&&d.supportsTemperature&&target!==null&&d.minTemperature!==null&&d.maxTemperature!==null&&!["fan_only","heat_cool"].includes(d.state);
   const currentLabel=!d.available?"Unavailable":modeLabel(d.state);
   const CurrentIcon=d.available?(modes[d.state]?.icon??AirVent):AirVent;
   const btn="flex min-h-11 items-center justify-center rounded-xl border border-stone-200 px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:border-white/15";

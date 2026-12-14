@@ -76,8 +76,31 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
         if (!device.Available) throw new SmartHomeException(409, "Device is unavailable.");
         var (service, data) = BuildCommand(device, command);
         await Request<JsonElement>(HttpMethod.Post, "/api/services/climate/" + service, data, ct);
-        return Map(await Request<HaState>(HttpMethod.Get, "/api/states/" + entityId, null, ct), true);
+        // A successful service call may precede the integration\u2019s state update.
+        // Read back without resending the command, and do not report stale state as success.
+        using var confirmation = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        confirmation.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            foreach (var delay in new[] { 0, 400, 800, 1500, 2500, 4000, 4000 })
+            {
+                if (delay > 0) await Task.Delay(delay, confirmation.Token);
+                var actual = Map(await Request<HaState>(HttpMethod.Get, "/api/states/" + entityId, null, confirmation.Token), true);
+                if (MatchesCommand(actual, command)) return actual;
+                if (!actual.Available) break;
+            }
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+        throw new SmartHomeException(409, "Home Assistant accepted the command but did not confirm the requested setting. Showing the reported device state; check Home Assistant if this continues.");
     }
+
+    public static bool MatchesCommand(SmartClimate device, ClimateCommand command) => device.Available && (command.Action switch
+    {
+        "hvac_mode" => string.Equals(device.State, command.Mode, StringComparison.Ordinal),
+        "fan_mode" => string.Equals(device.FanMode, command.Mode, StringComparison.Ordinal),
+        "temperature" => device.TargetTemperature is decimal actual && command.Temperature is decimal requested && Math.Abs(actual - requested) < 0.0001m,
+        _ => false
+    });
 
     public static (string Service, Dictionary<string, object> Data) BuildCommand(SmartClimate device, ClimateCommand command)
     {
@@ -92,7 +115,7 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
             case "fan_mode" when device.State != "off" && command.Mode is not null && device.FanModes.Contains(command.Mode, StringComparer.Ordinal):
                 data["fan_mode"] = command.Mode;
                 return ("set_fan_mode", data);
-            case "temperature" when device.State is not ("off" or "fan_only" or "heat_cool" or "dry") &&
+            case "temperature" when device.State is not ("off" or "fan_only" or "heat_cool") &&
                 device.SupportsTemperature && command.Temperature is decimal value &&
                 device.MinTemperature is decimal min && device.MaxTemperature is decimal max &&
                 value >= min && value <= max &&
