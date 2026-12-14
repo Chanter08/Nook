@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import {shoppingDeadline} from "../src/lib/shoppingDeadline.ts";
-import {normalizeShoppingList,emptyShoppingSnapshot,projectedList,applyCheck,removeCachedItem} from "../src/lib/offlineShopping.ts";
+import {normalizeShoppingList,readShoppingSnapshot,emptyShoppingSnapshot,projectedList,applyCheck,removeCachedItem} from "../src/lib/offlineShopping.ts";
 
 const list={id:1,name:"Shopping",items:[{id:1,name:"Milk"},{id:2,name:"Eggs"}],completedItems:[],itemCount:2,completedCount:0};
 test("deadline rejects even if WebView fetch ignores abort",async()=>{
@@ -57,4 +57,11 @@ test("failed queued write leaves list usable and change preserved",async()=>{
   assert.equal(s.view().error,false);
   assert.equal(s.view().pendingCount,1);
   assert.match(s.view().actionError,/still queued/);
+});
+
+test("a damaged cached list does not discard its valid pending changes",()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:()=>JSON.stringify({list:{items:"invalid"},pending:{"1":{completed:true,token:"keep"}},savedAt:null})}});
+  try{const saved=readShoppingSnapshot();assert.equal(saved.list,null);assert.equal(saved.pending["1"].token,"keep");}
+  finally{if(original)Object.defineProperty(globalThis,"localStorage",original);else delete globalThis.localStorage;}
 });

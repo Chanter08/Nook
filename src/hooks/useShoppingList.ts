@@ -58,9 +58,10 @@ function readLatest():Promise<boolean> {
       // let the next refresh reconcile; never overwrite it with an old GET.
       if(revision!==writesRevision)return true;
       const next={...snapshot,list,savedAt:new Date().toISOString()};
+      let storageError=false;
       try{persist(next);}
-      catch{snapshot=next;publish({actionError:"This device could not save the shopping list for offline use."});}
-      publish({offline:false,error:false,loading:false});
+      catch{snapshot=next;storageError=true;}
+      publish({offline:false,error:false,loading:false,...(storageError?{actionError:"This device could not save the shopping list for offline use."}:Object.keys(snapshot.pending).length===0?{actionError:null}:{})});
       return true;
     }catch(error){
       const message=error instanceof ApiError&&(error.status===401||error.status===403)
@@ -130,8 +131,11 @@ async function addItem(item: AddShoppingItemPayload) {
   const operation = deadline(signal=>addShoppingItem(item,signal));
   mutation = operation;
   try { await operation; }
-  finally { writesRevision++; mutation = null; }
-  await refresh();
+  catch(error) {
+    if(error instanceof Error&&error.name==="TimeoutError") throw new Error("The add request timed out. Refresh the list before trying again; the server may have received it.");
+    throw error;
+  }
+  finally { writesRevision++; mutation = null; void refresh(); }
 }
 async function clearCompleted() {
   if (mutation) return;
