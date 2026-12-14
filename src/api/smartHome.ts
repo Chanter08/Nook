@@ -1,0 +1,16 @@
+import { apiRequest } from "@/api/client";
+
+export interface SmartClimate {
+  entityId: string; name: string; state: string; approved: boolean; available: boolean;
+  currentTemperature: number | null; targetTemperature: number | null;
+  minTemperature: number | null; maxTemperature: number | null; temperatureStep: number | null;
+  temperatureUnit: string | null; hvacModes: string[]; fanMode: string | null; fanModes: string[];
+  hvacAction: string | null; supportsTemperature: boolean;
+}
+export interface SmartHomeSnapshot { configured: boolean; devices: SmartClimate[] }
+export type ClimateCommand = {action:"hvac_mode"|"fan_mode";mode:string} | {action:"temperature";temperature:number};
+export const getSmartHome = (signal?:AbortSignal) => apiRequest<SmartHomeSnapshot>("/api/smart-home/devices",{cache:"no-store",signal});
+export const sendClimateCommand = (id:string,command:ClimateCommand) =>
+  apiRequest<SmartClimate>("/api/smart-home/devices/"+encodeURIComponent(id)+"/command",{
+    method:"POST",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
+  });
