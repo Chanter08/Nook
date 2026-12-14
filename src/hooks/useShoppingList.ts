@@ -40,7 +40,8 @@ function persist(next: ShoppingSnapshot) {
 }
 function deadline<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 5000);
+  // Allow mobile/Tailscale connections time to wake up and complete the request.
+  const timeout = window.setTimeout(() => controller.abort(), 20000);
   return run(controller.signal).finally(() => window.clearTimeout(timeout));
 }
 let syncing: Promise<void> | null = null;
@@ -49,6 +50,7 @@ let mutation: Promise<unknown> | null = null;
 async function sync() {
   if (mutation) return;
   publish({ loading: !snapshot.list, error: false });
+  let pendingFailure: unknown = null;
   try {
     // PATCH sets an absolute completion state, so retry after an ambiguous failure is safe.
     for (const id of Object.keys(snapshot.pending)) {
@@ -61,14 +63,15 @@ async function sync() {
           : restoreShoppingItem(Number(id), signal));
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) removed = true;
-        else throw error;
+        else { pendingFailure = error; break; }
       }
       const pending = { ...snapshot.pending };
       if (pending[id]?.token === check.token) delete pending[id];
       const list = snapshot.list
         ? removed ? removeCachedItem(snapshot.list, Number(id)) : applyCheck(snapshot.list, Number(id), check.completed)
         : null;
-      persist({ ...snapshot, list, pending });
+      try { persist({ ...snapshot, list, pending }); }
+      catch (error) { pendingFailure = error; break; }
       publish(removed ? { actionError: "An item was removed on the server before your change could sync." } : {});
     }
     const list = normalizeShoppingList(await deadline(getShoppingList));
@@ -78,13 +81,19 @@ async function sync() {
       snapshot = next;
       publish({ actionError: "This device could not save the shopping list for offline use." });
     }
-    publish({ offline: false, error: false });
+    // A failed pending write must never prevent fetching the current list.
+    // Keep unsent changes queued and projected locally until a later sync.
+    publish({ offline: pendingFailure !== null, error: false,
+      ...(pendingFailure !== null ? { actionError: "Shopping list refreshed, but some saved changes could not sync. Your changes are still queued; use Sync now to retry." } : {}) });
   } catch (error) {
     // A server outage can occur even while navigator.onLine is true.
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       publish({ offline: true, error: !snapshot.list, actionError: "Server access denied. Local changes have not been synced." });
     } else {
-      publish({ offline: true, error: !snapshot.list });
+      const message = error instanceof Error && error.name === "AbortError"
+        ? "The shopping list request timed out. Check your Nook connection and retry."
+        : error instanceof Error ? error.message : "The shopping list could not be refreshed.";
+      publish({ offline: true, error: !snapshot.list, actionError: message });
     }
   } finally { publish({ loading: false }); }
 }
