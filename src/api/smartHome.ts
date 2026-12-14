@@ -6,9 +6,11 @@ export interface SmartClimate {
   minTemperature: number | null; maxTemperature: number | null; temperatureStep: number | null;
   temperatureUnit: string | null; hvacModes: string[]; fanMode: string | null; fanModes: string[];
   hvacAction: string | null; supportsTemperature: boolean;
+  swingMode?: string | null; swingModes?: string[];
+  swingHorizontalMode?: string | null; swingHorizontalModes?: string[];
 }
 export interface SmartHomeSnapshot { configured: boolean; devices: SmartClimate[] }
-export type ClimateCommand = {action:"hvac_mode"|"fan_mode";mode:string} | {action:"temperature";temperature:number};
+export type ClimateCommand = {action:"hvac_mode"|"fan_mode"|"swing_mode"|"swing_horizontal_mode";mode:string} | {action:"temperature";temperature:number};
 export const getSmartHome = (signal?:AbortSignal) => apiRequest<SmartHomeSnapshot>("/api/smart-home/devices",{cache:"no-store",signal});
 export const sendClimateCommand = (id:string,command:ClimateCommand) =>
   apiRequest<SmartClimate>("/api/smart-home/devices/"+encodeURIComponent(id)+"/command",{

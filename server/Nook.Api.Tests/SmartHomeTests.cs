@@ -44,6 +44,26 @@ public class SmartHomeTests
         Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(dry with { State = "heat_cool" }, new("temperature", null, 24)));
     }
 
+    [Theory]
+    [InlineData("swing_mode", "vertical", "set_swing_mode")]
+    [InlineData("swing_horizontal_mode", "on", "set_swing_horizontal_mode")]
+    public void SwingCommandsUseOnlyAdvertisedModes(string action, string mode, string serviceName)
+    {
+        var device = Device with { SwingMode = "off", SwingModes = ["off", "vertical", "both"], SwingHorizontalMode = "off", SwingHorizontalModes = ["off", "on"] };
+        var command = new ClimateCommand(action, mode, null);
+        var (service, data) = HomeAssistantClient.BuildCommand(device, command);
+        Assert.Equal(serviceName, service);
+        Assert.Equal(mode, data[action]);
+        Assert.Equal(device.EntityId, data["entity_id"]);
+        Assert.False(HomeAssistantClient.MatchesCommand(device, command));
+        Assert.True(HomeAssistantClient.MatchesCommand(action == "swing_mode" ? device with { SwingMode = mode } : device with { SwingHorizontalMode = mode }, command));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(device with { State = "off" }, command));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(device with { Approved = false }, command));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(device with { Available = false }, command));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(Device, command));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(device, command with { Mode = "invalid" }));
+    }
+
     [Fact]
     public void TemperatureAndFanRespectDeviceCapabilities()
     {

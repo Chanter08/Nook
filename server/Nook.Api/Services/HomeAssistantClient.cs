@@ -12,7 +12,13 @@ public sealed record SmartClimate(
     decimal? CurrentTemperature, decimal? TargetTemperature, decimal? MinTemperature,
     decimal? MaxTemperature, decimal? TemperatureStep, string? TemperatureUnit,
     string[] HvacModes, string? FanMode, string[] FanModes, string? HvacAction,
-    bool SupportsTemperature);
+    bool SupportsTemperature)
+{
+    public string? SwingMode { get; init; }
+    public string[] SwingModes { get; init; } = [];
+    public string? SwingHorizontalMode { get; init; }
+    public string[] SwingHorizontalModes { get; init; } = [];
+}
 public sealed record SmartHomeSnapshot(bool Configured, SmartClimate[] Devices);
 public sealed record ClimateCommand(string Action, string? Mode, decimal? Temperature);
 public sealed class SmartHomeException(int status, string message) : Exception(message)
@@ -98,6 +104,8 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
         {
             "temperature" => lastReported?.TargetTemperature?.ToString(System.Globalization.CultureInfo.InvariantCulture),
             "fan_mode" => lastReported?.FanMode,
+            "swing_mode" => lastReported?.SwingMode,
+            "swing_horizontal_mode" => lastReported?.SwingHorizontalMode,
             _ => lastReported?.State
         };
         throw new SmartHomeException(409, $"Home Assistant did not confirm {command.Action}: requested {requested ?? "unknown"}, reported {reported ?? "unknown"} (mode: {lastReported?.State ?? "unknown"}). Check this setting directly in Home Assistant.");
@@ -107,6 +115,8 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
     {
         "hvac_mode" => string.Equals(device.State, command.Mode, StringComparison.Ordinal),
         "fan_mode" => string.Equals(device.FanMode, command.Mode, StringComparison.Ordinal),
+        "swing_mode" => command.Mode is not null && string.Equals(device.SwingMode, command.Mode, StringComparison.Ordinal),
+        "swing_horizontal_mode" => command.Mode is not null && string.Equals(device.SwingHorizontalMode, command.Mode, StringComparison.Ordinal),
         "temperature" => device.TargetTemperature is decimal actual && command.Temperature is decimal requested && Math.Abs(actual - requested) < 0.0001m,
         _ => false
     });
@@ -124,6 +134,12 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
             case "fan_mode" when device.State != "off" && command.Mode is not null && device.FanModes.Contains(command.Mode, StringComparer.Ordinal):
                 data["fan_mode"] = command.Mode;
                 return ("set_fan_mode", data);
+            case "swing_mode" when device.State != "off" && command.Mode is not null && device.SwingModes.Contains(command.Mode, StringComparer.Ordinal):
+                data["swing_mode"] = command.Mode;
+                return ("set_swing_mode", data);
+            case "swing_horizontal_mode" when device.State != "off" && command.Mode is not null && device.SwingHorizontalModes.Contains(command.Mode, StringComparer.Ordinal):
+                data["swing_horizontal_mode"] = command.Mode;
+                return ("set_swing_horizontal_mode", data);
             case "temperature" when device.State is not ("off" or "fan_only" or "heat_cool") &&
                 device.SupportsTemperature && command.Temperature is decimal value &&
                 device.MinTemperature is decimal min && device.MaxTemperature is decimal max &&
@@ -152,7 +168,13 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
             Num("current_temperature"), Num("temperature"), Num("min_temp"), Num("max_temp"),
             Num("target_temp_step"), Str("temperature_unit"), List("hvac_modes"),
             Str("fan_mode"), List("fan_modes"), Str("hvac_action"),
-            features is decimal flags && ((int)flags & 1) != 0 && Num("temperature") is not null);
+            features is decimal flags && ((int)flags & 1) != 0 && Num("temperature") is not null)
+        {
+            SwingMode = Str("swing_mode"),
+            SwingModes = List("swing_modes"),
+            SwingHorizontalMode = Str("swing_horizontal_mode"),
+            SwingHorizontalModes = List("swing_horizontal_modes")
+        };
     }
 
     private sealed record HaState(

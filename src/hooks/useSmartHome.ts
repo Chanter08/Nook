@@ -3,6 +3,8 @@ import { getSmartHome, sendClimateCommand, type SmartHomeSnapshot, type ClimateC
 
 function requestedDevice(device:SmartClimate,command:ClimateCommand):SmartClimate {
   if(command.action==="fan_mode")return {...device,fanMode:command.mode};
+  if(command.action==="swing_mode")return {...device,swingMode:command.mode};
+  if(command.action==="swing_horizontal_mode")return {...device,swingHorizontalMode:command.mode};
   if(command.action==="temperature")return {...device,targetTemperature:command.temperature};
   return device;
 }
