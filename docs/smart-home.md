@@ -24,3 +24,12 @@ Check actual device state in Home Assistant after commands. A successful service
 
 ### Swing controls
 Nook reads the climate entity's advertised `swing_modes` and `swing_horizontal_modes`. Combined swing uses `climate.set_swing_mode`; independent horizontal swing uses `climate.set_swing_horizontal_mode`. Only advertised choices are shown and accepted, with state confirmation after a command. Controls are disabled while off, unavailable or unapproved. No swing controls appear if the integration exposes no supported modes.
+
+### Fixed airflow positions
+Midea exposes fixed up/down and left/right louvre angles as separate `select` entities (when the model supports them). In Home Assistant, open the AC device and locate its actual vertical/horizontal airflow select entity IDs. Associate them explicitly in the server's .env file, for example:
+
+```dotenv
+HA_AIRFLOW_ENTITIES=climate.bedroom|vertical|select.bedroom_airflow_vertical;climate.bedroom|horizontal|select.bedroom_airflow_horizontal
+```
+
+Replace the illustrative IDs with the actual IDs. Either axis can be omitted. The climate entity must be in HA_ALLOWED_ENTITIES. Recreate Nook to apply configuration. Nook reads each select's actual options, only sends a configured select's advertised option via select.select_option, and confirms the reported state before success. It does not invent degrees or assume the positions are ordered physically. No additional token is required.

@@ -14,11 +14,14 @@ public sealed record SmartClimate(
     string[] HvacModes, string? FanMode, string[] FanModes, string? HvacAction,
     bool SupportsTemperature)
 {
+    public AirflowPosition? VerticalAirflow { get; init; }
+    public AirflowPosition? HorizontalAirflow { get; init; }
     public string? SwingMode { get; init; }
     public string[] SwingModes { get; init; } = [];
     public string? SwingHorizontalMode { get; init; }
     public string[] SwingHorizontalModes { get; init; } = [];
 }
+public sealed record AirflowPosition(string EntityId, string? Position, string[] Positions, bool Available);
 public sealed record SmartHomeSnapshot(bool Configured, SmartClimate[] Devices);
 public sealed record ClimateCommand(string Action, string? Mode, decimal? Temperature);
 public sealed class SmartHomeException(int status, string message) : Exception(message)
@@ -33,6 +36,17 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
     private HashSet<string> Approved => (config["HomeAssistant:AllowedEntities"] ?? "")
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .ToHashSet(StringComparer.Ordinal);
+    // Explicit association with an approved climate entity prevents arbitrary select control.
+    private string? AirflowEntity(string climateId, string axis) =>
+        (config["HomeAssistant:AirflowEntities"] ?? "")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(entry => entry.Split('|', StringSplitOptions.TrimEntries))
+            .Where(parts => parts.Length == 3 && parts[0] == climateId && parts[1] == axis && IsAirflowSelectId(parts[2]))
+            .Select(parts => parts[2]).FirstOrDefault();
+
+    public static bool IsAirflowSelectId(string id) =>
+        Regex.IsMatch(id, @"\Aselect\.[a-z0-9_]+\z", RegexOptions.CultureInvariant);
+
     public bool Configured => !string.IsNullOrWhiteSpace(Token) &&
         Uri.TryCreate(BaseUrl, UriKind.Absolute, out var uri) &&
         (uri.Scheme is "http" or "https") && string.IsNullOrEmpty(uri.UserInfo) &&
@@ -69,7 +83,7 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
         if (!Configured) return new(false, []);
         var states = await Request<HaState[]>(HttpMethod.Get, "/api/states", null, ct);
         var allowed = Approved;
-        return new(true, states.Where(s => IsClimateId(s.EntityId)).Select(s => Map(s, allowed.Contains(s.EntityId)))
+        return new(true, states.Where(s => IsClimateId(s.EntityId)).Select(s => AttachAirflow(Map(s, allowed.Contains(s.EntityId)), states))
             .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray());
     }
 
@@ -80,6 +94,8 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
         var state = await Request<HaState>(HttpMethod.Get, "/api/states/" + entityId, null, ct);
         var device = Map(state, true);
         if (!device.Available) throw new SmartHomeException(409, "Device is unavailable.");
+        if (command.Action is "airflow_vertical" or "airflow_horizontal")
+            return await SetAirflow(device, command, ct);
         var (service, data) = BuildCommand(device, command);
         await Request<JsonElement>(HttpMethod.Post, "/api/services/climate/" + service, data, ct);
         // A successful service call may precede the integration\u2019s state update.
@@ -94,7 +110,7 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
                 if (delay > 0) await Task.Delay(delay, confirmation.Token);
                 var actual = Map(await Request<HaState>(HttpMethod.Get, "/api/states/" + entityId, null, confirmation.Token), true);
                 lastReported = actual;
-                if (MatchesCommand(actual, command)) return actual;
+                if (MatchesCommand(actual, command)) return await RefreshAirflow(actual, ct);
                 if (!actual.Available) break;
             }
         }
@@ -109,6 +125,74 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
             _ => lastReported?.State
         };
         throw new SmartHomeException(409, $"Home Assistant did not confirm {command.Action}: requested {requested ?? "unknown"}, reported {reported ?? "unknown"} (mode: {lastReported?.State ?? "unknown"}). Check this setting directly in Home Assistant.");
+    }
+
+    private static AirflowPosition MapAirflow(HaState state)
+    {
+        var options = state.Attributes.ValueKind == JsonValueKind.Object &&
+            state.Attributes.TryGetProperty("options", out var value) && value.ValueKind == JsonValueKind.Array
+            ? value.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToArray() : [];
+        var available = state.State is not ("unknown" or "unavailable") && options.Length > 0;
+        return new(state.EntityId, available ? state.State : null, options, available);
+    }
+
+    private SmartClimate AttachAirflow(SmartClimate device, HaState[] states)
+    {
+        if (!device.Approved) return device;
+        AirflowPosition? Find(string axis)
+        {
+            var id = AirflowEntity(device.EntityId, axis);
+            var state = states.FirstOrDefault(s => s.EntityId == id);
+            return state is null ? null : MapAirflow(state);
+        }
+        return device with { VerticalAirflow = Find("vertical"), HorizontalAirflow = Find("horizontal") };
+    }
+
+    private async Task<SmartClimate> RefreshAirflow(SmartClimate device, CancellationToken ct)
+    {
+        if (AirflowEntity(device.EntityId, "vertical") is null && AirflowEntity(device.EntityId, "horizontal") is null)
+            return device;
+        // A confirmed climate command is still successful if a companion entity cannot refresh.
+        try { return AttachAirflow(device, await Request<HaState[]>(HttpMethod.Get, "/api/states", null, ct)); }
+        catch (SmartHomeException) { return device; }
+    }
+
+    public static Dictionary<string, object> BuildAirflowCommand(SmartClimate device, AirflowPosition position, string? option)
+    {
+        if (!device.Approved || !device.Available || device.State == "off" || !IsClimateId(device.EntityId))
+            throw new SmartHomeException(403, "Airflow control is not available.");
+        if (!IsAirflowSelectId(position.EntityId) || !position.Available || option is null || !position.Positions.Contains(option, StringComparer.Ordinal))
+            throw new SmartHomeException(400, "The requested airflow position is not supported.");
+        return new() { ["entity_id"] = position.EntityId, ["option"] = option };
+    }
+
+    private async Task<SmartClimate> SetAirflow(SmartClimate device, ClimateCommand command, CancellationToken ct)
+    {
+        var axis = command.Action == "airflow_vertical" ? "vertical" : "horizontal";
+        var id = AirflowEntity(device.EntityId, axis);
+        if (id is null) throw new SmartHomeException(400, "No airflow position entity is configured for this direction.");
+        var position = MapAirflow(await Request<HaState>(HttpMethod.Get, "/api/states/" + id, null, ct));
+        if (position.EntityId != id) throw new SmartHomeException(400, "Unexpected airflow entity.");
+        var data = BuildAirflowCommand(device, position, command.Mode);
+        await Request<JsonElement>(HttpMethod.Post, "/api/services/select/select_option", data, ct);
+        using var confirmation = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        confirmation.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            foreach (var delay in new[] { 0, 400, 800, 1500, 2500, 4000, 4000 })
+            {
+                if (delay > 0) await Task.Delay(delay, confirmation.Token);
+                var actual = MapAirflow(await Request<HaState>(HttpMethod.Get, "/api/states/" + id, null, confirmation.Token));
+                if (!actual.Available) break;
+                if (actual.EntityId == id && actual.Position == command.Mode)
+                {
+                    var refreshed = await RefreshAirflow(Map(await Request<HaState>(HttpMethod.Get, "/api/states/" + device.EntityId, null, ct), true), ct);
+                    return axis == "vertical" ? refreshed with { VerticalAirflow = actual } : refreshed with { HorizontalAirflow = actual };
+                }
+            }
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+        throw new SmartHomeException(409, "Home Assistant did not confirm the requested airflow position. Check the position directly in Home Assistant.");
     }
 
     public static bool MatchesCommand(SmartClimate device, ClimateCommand command) => device.Available && (command.Action switch

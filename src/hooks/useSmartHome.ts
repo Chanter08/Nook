@@ -5,6 +5,8 @@ function requestedDevice(device:SmartClimate,command:ClimateCommand):SmartClimat
   if(command.action==="fan_mode")return {...device,fanMode:command.mode};
   if(command.action==="swing_mode")return {...device,swingMode:command.mode};
   if(command.action==="swing_horizontal_mode")return {...device,swingHorizontalMode:command.mode};
+  if(command.action==="airflow_vertical"&&device.verticalAirflow)return {...device,verticalAirflow:{...device.verticalAirflow,position:command.mode}};
+  if(command.action==="airflow_horizontal"&&device.horizontalAirflow)return {...device,horizontalAirflow:{...device.horizontalAirflow,position:command.mode}};
   if(command.action==="temperature")return {...device,targetTemperature:command.temperature};
   return device;
 }

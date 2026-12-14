@@ -44,6 +44,21 @@ public class SmartHomeTests
         Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(dry with { State = "heat_cool" }, new("temperature", null, 24)));
     }
 
+    [Fact]
+    public void FixedAirflowOnlyAllowsAdvertisedOptionsOnApprovedPoweredDevice()
+    {
+        var position = new AirflowPosition("select.bedroom_vertical_airflow", "pos_1", ["pos_1", "pos_2", "pos_3"], true);
+        var data = HomeAssistantClient.BuildAirflowCommand(Device, position, "pos_3");
+        Assert.Equal(position.EntityId, data["entity_id"]);
+        Assert.Equal("pos_3", data["option"]);
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildAirflowCommand(Device, position, "pos_9"));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildAirflowCommand(Device with { Approved = false }, position, "pos_3"));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildAirflowCommand(Device with { State = "off" }, position, "pos_3"));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildAirflowCommand(Device, position with { Available = false }, "pos_3"));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildAirflowCommand(Device, position with { EntityId = "switch.bedroom" }, "pos_3"));
+        Assert.False(HomeAssistantClient.IsAirflowSelectId("select.foo/../switch"));
+    }
+
     [Theory]
     [InlineData("swing_mode", "vertical", "set_swing_mode")]
     [InlineData("swing_horizontal_mode", "on", "set_swing_horizontal_mode")]

@@ -38,7 +38,7 @@ export default function ClimateCard({device:d,disabled,onCommand}:{device:SmartC
       <details className="mt-4 text-xs text-stone-500 dark:text-stone-400">
         <summary className="cursor-pointer">Device diagnostics</summary>
         <p className="mt-2">Values reported through the Nook API (requested values may be shown while a command is pending).</p>
-        <pre className="mt-2 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-stone-50 p-3 dark:bg-white/5">{JSON.stringify({state:d.state,approved:d.approved,available:d.available,supportsTemperature:d.supportsTemperature,targetTemperature:d.targetTemperature,minTemperature:d.minTemperature,maxTemperature:d.maxTemperature,temperatureStep:d.temperatureStep,temperatureUnit:d.temperatureUnit,fanMode:d.fanMode,fanModes:d.fanModes,swingMode:d.swingMode,swingModes:d.swingModes,swingHorizontalMode:d.swingHorizontalMode,swingHorizontalModes:d.swingHorizontalModes},null,2)}</pre>
+        <pre className="mt-2 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-stone-50 p-3 dark:bg-white/5">{JSON.stringify({state:d.state,approved:d.approved,available:d.available,supportsTemperature:d.supportsTemperature,targetTemperature:d.targetTemperature,minTemperature:d.minTemperature,maxTemperature:d.maxTemperature,temperatureStep:d.temperatureStep,temperatureUnit:d.temperatureUnit,fanMode:d.fanMode,fanModes:d.fanModes,swingMode:d.swingMode,swingModes:d.swingModes,swingHorizontalMode:d.swingHorizontalMode,swingHorizontalModes:d.swingHorizontalModes,verticalAirflow:d.verticalAirflow,horizontalAirflow:d.horizontalAirflow},null,2)}</pre>
       </details>
     </>}
   </article>;
