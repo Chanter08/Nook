@@ -45,3 +45,6 @@ HA_SYNC_BOXES=select.smart_ai_sync_box_hdmi_source|light.smart_ai_sync_box
 ```
 
 These IDs are examples, not defaults. Omit the pipe and power entity for HDMI-only operation. Multiple pairs can be separated by semicolons. Recreate Nook. The HDMI buttons use the reported options, and power uses the configured light or switch. Govee may control lighting power rather than the HDMI hardware's standby state; verify physical behavior. Source and power availability are independent; service acceptance is not physical confirmation. No new Govee token is needed in Nook.
+
+### HDMI input customization
+Use Edit inputs on the Sync Box card to set names and icons. Original Home Assistant source values remain unchanged. Preferences are shared across clients, stored per source entity in the nook-smart-home named volume, separate from the SQL database. Include that volume when backing up Nook. No new environment variable or database migration is required. Reset an input to its original name and cable icon from the editor.

@@ -25,6 +25,7 @@ services:
       OpenAI__PlantModel: "gpt-5.4-mini"
     volumes:
       - nook-plant-images:/app/wwwroot/images/plants
+      - nook-smart-home:/app/data/smart-home
     depends_on:
       - nook-db
 
@@ -43,5 +44,6 @@ services:
 volumes:
   nook-sql:
   nook-plant-images:
+  nook-smart-home:
 
   

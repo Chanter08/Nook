@@ -16,11 +16,17 @@ export interface SmartTelevision {
   source:string|null; sources:string[]; volume:number|null; muted:boolean|null;
   supportsVolume:boolean; supportsSources:boolean;
 }
+export interface HdmiInputPreference {source:string;label:string;icon:string}
 export interface SmartSyncBox {
   entityId:string; name:string; approved:boolean; sourceAvailable:boolean; source:string|null;
   sources:string[]; powerEntityId:string|null; powerState:string|null; powerAvailable:boolean;
+  inputPreferences?:HdmiInputPreference[]; inputPreferencesUnavailable?:boolean;
 }
 export interface SmartHomeSnapshot { configured: boolean; devices: SmartClimate[]; televisions?: SmartTelevision[]; syncBoxes?: SmartSyncBox[] }
+export const saveHdmiInputs=(id:string,input:HdmiInputPreference[])=>
+  apiRequest<HdmiInputPreference[]>("/api/smart-home/sync-boxes/"+encodeURIComponent(id)+"/inputs",{
+    method:"PUT",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(input)
+  });
 export type SyncBoxCommand = {action:"source";value:string}|{action:"turn_on"|"turn_off"};
 export const sendSyncBoxCommand=(id:string,command:SyncBoxCommand)=>
   apiRequest<void>("/api/smart-home/sync-boxes/"+encodeURIComponent(id)+"/command",{
