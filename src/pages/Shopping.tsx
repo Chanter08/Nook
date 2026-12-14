@@ -149,7 +149,7 @@ function ShoppingPage() {
             Couldn't load shopping
           </p>
           <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-            Check that the Nook API is running.
+            Check your server connection (including Tailscale if needed), then try again.
           </p>
 
           <button

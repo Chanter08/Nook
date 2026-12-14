@@ -21,3 +21,15 @@ Use Developer tools > States in Home Assistant, filter climate., and copy the ex
 After the release image is available, docker compose pull nook; docker compose up -d --no-deps nook. Open /smart-home from the Nook home page. No migration or APK rebuild. Dashboard card appears when configured. The page polls every 10 seconds when visible; the dashboard summary every 30 seconds. Controls use HA reported modes and limits, and never queue offline commands. No arbitrary service calls, light/switch/lock controls or automations in phase 1. Discovery returns climate metadata only. Commands validate entity allowlist and current capabilities; the app's custom header guards against simple cross-site submissions, but is not user authentication.
 
 Check actual device state in Home Assistant after commands. A successful service call means accepted by HA, not guaranteed physical actuation. Rotate the token from HA if exposed. If disabled, remove the token and recreate Nook.
+
+### Swing controls
+Nook reads the climate entity's advertised `swing_modes` and `swing_horizontal_modes`. Combined swing uses `climate.set_swing_mode`; independent horizontal swing uses `climate.set_swing_horizontal_mode`. Only advertised choices are shown and accepted, with state confirmation after a command. Controls are disabled while off, unavailable or unapproved. No swing controls appear if the integration exposes no supported modes.
+
+### Fixed airflow positions
+Midea exposes fixed up/down and left/right louvre angles as separate `select` entities (when the model supports them). In Home Assistant, open the AC device and locate its actual vertical/horizontal airflow select entity IDs. Associate them explicitly in the server's .env file, for example:
+
+```dotenv
+HA_AIRFLOW_ENTITIES=climate.bedroom|vertical|select.bedroom_airflow_vertical;climate.bedroom|horizontal|select.bedroom_airflow_horizontal
+```
+
+Replace the illustrative IDs with the actual IDs. Either axis can be omitted. The climate entity must be in HA_ALLOWED_ENTITIES. Recreate Nook to apply configuration. Nook reads each select's actual options, only sends a configured select's advertised option via select.select_option, and confirms the reported state before success. It does not invent degrees or assume the positions are ordered physically. No additional token is required.

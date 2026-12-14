@@ -2,7 +2,7 @@ import { apiRequest } from "@/api/client";
 import type { AddShoppingItemPayload, ShoppingCatalogSuggestion, ShoppingListResponse } from "@/types/shopping";
 
 export function getShoppingList(signal?: AbortSignal) {
-  return apiRequest<ShoppingListResponse>("/api/shopping", { signal });
+  return apiRequest<ShoppingListResponse>("/api/shopping", { signal, cache: "no-store" });
 }
 
 export function searchShoppingCatalog(query: string, signal?: AbortSignal) {
