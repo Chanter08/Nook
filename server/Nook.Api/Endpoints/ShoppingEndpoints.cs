@@ -20,9 +20,10 @@ public static class ShoppingEndpoints
         return app;
     }
 
-    private static async Task<IResult> GetShoppingList(ShoppingService service)
+    private static async Task<IResult> GetShoppingList(ShoppingService service, HttpContext context, CancellationToken ct)
     {
-        var result = await service.GetShoppingListAsync();
+        context.Response.Headers.CacheControl = "no-store";
+        var result = await service.GetShoppingListAsync(ct);
         return Results.Ok(result);
     }
 
