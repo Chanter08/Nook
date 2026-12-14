@@ -80,18 +80,27 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
         // Read back without resending the command, and do not report stale state as success.
         using var confirmation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         confirmation.CancelAfter(TimeSpan.FromSeconds(15));
+        SmartClimate? lastReported = null;
         try
         {
             foreach (var delay in new[] { 0, 400, 800, 1500, 2500, 4000, 4000 })
             {
                 if (delay > 0) await Task.Delay(delay, confirmation.Token);
                 var actual = Map(await Request<HaState>(HttpMethod.Get, "/api/states/" + entityId, null, confirmation.Token), true);
+                lastReported = actual;
                 if (MatchesCommand(actual, command)) return actual;
                 if (!actual.Available) break;
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
-        throw new SmartHomeException(409, "Home Assistant accepted the command but did not confirm the requested setting. Showing the reported device state; check Home Assistant if this continues.");
+        var requested = command.Action == "temperature" ? command.Temperature?.ToString(System.Globalization.CultureInfo.InvariantCulture) : command.Mode;
+        var reported = command.Action switch
+        {
+            "temperature" => lastReported?.TargetTemperature?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "fan_mode" => lastReported?.FanMode,
+            _ => lastReported?.State
+        };
+        throw new SmartHomeException(409, $"Home Assistant did not confirm {command.Action}: requested {requested ?? "unknown"}, reported {reported ?? "unknown"} (mode: {lastReported?.State ?? "unknown"}). Check this setting directly in Home Assistant.");
     }
 
     public static bool MatchesCommand(SmartClimate device, ClimateCommand command) => device.Available && (command.Action switch
