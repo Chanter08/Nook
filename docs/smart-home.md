@@ -1,0 +1,23 @@
+# Smart Home (phase 1)
+Nook uses the Home Assistant REST API. It does not store Midea credentials or contact Midea directly.
+
+## Setup on Windows Docker Desktop
+Keep your existing Home Assistant container running on port 8123. Create a long-lived access token in Home Assistant, preferably from a dedicated non-admin account if that account has permission to control your climate entity. Keep Nook behind your trusted LAN/Tailscale; Nook's existing API is not user-authenticated. Never publicly expose either service.
+
+In D:\Nook, add these environment mappings under the existing nook service's environment in your local docker-compose.yml (preserve other custom settings including Firebase):
+```yaml
+      HomeAssistant__BaseUrl: "${HA_BASE_URL:-}"
+      HomeAssistant__AccessToken: "${HA_ACCESS_TOKEN:-}"
+      HomeAssistant__AllowedEntities: "${HA_ALLOWED_ENTITIES:-}"
+```
+In the existing .env file add (do not commit it):
+```dotenv
+HA_BASE_URL=http://host.docker.internal:8123
+HA_ACCESS_TOKEN=YOUR_PRIVATE_TOKEN
+HA_ALLOWED_ENTITIES=climate.YOUR_ACTUAL_ENTITY_ID
+```
+Use Developer tools > States in Home Assistant, filter climate., and copy the exact entity ID. Multiple IDs can be separated by commas. If you leave the list empty, devices are discovered but not controllable. If Home Assistant runs on another machine, replace the URL with that trusted local address. Never include a path or credentials in the URL. Prefer HTTPS when crossing an untrusted network; the default URL is for the same Windows host.
+
+After the release image is available, docker compose pull nook; docker compose up -d --no-deps nook. Open /smart-home from the Nook home page. No migration or APK rebuild. Dashboard card appears when configured. The page polls every 10 seconds when visible; the dashboard summary every 30 seconds. Controls use HA reported modes and limits, and never queue offline commands. No arbitrary service calls, light/switch/lock controls or automations in phase 1. Discovery returns climate metadata only. Commands validate entity allowlist and current capabilities; the app's custom header guards against simple cross-site submissions, but is not user authentication.
+
+Check actual device state in Home Assistant after commands. A successful service call means accepted by HA, not guaranteed physical actuation. Rotate the token from HA if exposed. If disabled, remove the token and recreate Nook.
