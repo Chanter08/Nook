@@ -4,7 +4,7 @@ Nook uses the Home Assistant REST API. It does not store Midea credentials or co
 ## Setup on Windows Docker Desktop
 Keep your existing Home Assistant container running on port 8123. Create a long-lived access token in Home Assistant, preferably from a dedicated non-admin account if that account has permission to control your climate entity. Keep Nook behind your trusted LAN/Tailscale; Nook's existing API is not user-authenticated. Never publicly expose either service.
 
-In D:\Nook, add these environment mappings under the existing nook service's environment in your local docker-compose.yml (preserve other custom settings including Firebase):
+The tracked base Compose already contains these Home Assistant environment mappings. Put machine-specific settings in the existing .env or docker-compose.override.yml, not the managed base file:
 ```yaml
       HomeAssistant__BaseUrl: "${HA_BASE_URL:-}"
       HomeAssistant__AccessToken: "${HA_ACCESS_TOKEN:-}"
@@ -45,3 +45,6 @@ HA_SYNC_BOXES=select.smart_ai_sync_box_hdmi_source|light.smart_ai_sync_box
 ```
 
 These IDs are examples, not defaults. Omit the pipe and power entity for HDMI-only operation. Multiple pairs can be separated by semicolons. Recreate Nook. The HDMI buttons use the reported options, and power uses the configured light or switch. Govee may control lighting power rather than the HDMI hardware's standby state; verify physical behavior. Source and power availability are independent; service acceptance is not physical confirmation. No new Govee token is needed in Nook.
+
+### Persistent local Docker configuration
+The release workflow replaces only docker-compose.yml with the tracked base. Keep custom mounts and per-machine environment settings in D:\Nook\docker-compose.override.yml; .env and the override are never overwritten. The deploy workflow creates this override once if it finds C:\NookSecrets\firebase-service-account.json and no override exists, taking only the project ID from the key and mounting the original file read-only. An existing override is preserved and validated. Both migration and deployment use the same pair of Compose files, then verify the Firebase mount and /health. The old local deploy.ps1 is left unchanged but the automatic workflow now uses the tracked deployment script. For manual deployment explicitly use `docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --no-deps nook` when the override exists. Never copy or commit the service-account JSON.
