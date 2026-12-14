@@ -26,15 +26,21 @@ export default function TemperatureDial({target,min,max,step,unit,disabled,modeL
     const p=e.currentTarget.createSVGPoint();
     p.x=e.clientX;p.y=e.clientY;
     const local=p.matrixTransform(matrix.inverse());
+    // Avoid a sudden jump to either endpoint when the finger crosses the centre.
+    if(Math.hypot(local.x-cx,local.y-cy)<45)return;
     const v=temperatureFromArc(arcFraction(local.x,local.y,cx,cy),lower,upper,step);
     pending.current=v;setDraft(v);
   };
   return <section className="mt-4 rounded-[1.65rem] bg-gradient-to-br from-emerald-50 via-[#f2f6ec] to-stone-50 px-3 pb-4 pt-3 dark:from-emerald-950/60 dark:via-[#26382e] dark:to-stone-900 sm:px-5" aria-label="Target temperature">
     <div className="relative mx-auto max-w-[340px]">
       <svg viewBox="0 0 320 157" className={"block w-full overflow-visible rounded-2xl focus-visible:outline-2 focus-visible:outline-emerald-600 "+(locked?"":"cursor-pointer")} role="slider" tabIndex={locked?-1:0} aria-label="Target temperature" aria-disabled={locked} aria-valuemin={rangeValid?lower:undefined} aria-valuemax={rangeValid?upper:undefined} aria-valuenow={rangeValid&&value!==null?Math.max(lower,Math.min(upper,value)):undefined} aria-valuetext={value===null?"Unavailable":value+unit}
-        onPointerDown={e=>{if(locked||!e.isPrimary||e.button!==0)return;pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);update(e);}}
+        onPointerDown={e=>{if(locked||!e.isPrimary||e.button!==0)return;
+          const matrix=e.currentTarget.getScreenCTM();if(!matrix)return;
+          const p=e.currentTarget.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const local=p.matrixTransform(matrix.inverse());
+          if(Math.abs(Math.hypot(local.x-cx,local.y-cy)-r)>30||local.y>cy+20)return;
+          pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);update(e);}}
         onPointerMove={e=>{if(!locked&&pointer.current===e.pointerId)update(e);}}
-        onPointerUp={e=>{if(pointer.current!==e.pointerId)return;if(!locked)update(e);const v=pending.current;cancel();if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);if(v!==null)send(v);}}
+        onPointerUp={e=>{if(pointer.current!==e.pointerId)return;const v=pending.current;cancel();if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);if(v!==null)send(v);}}
         onPointerCancel={cancel} onLostPointerCapture={cancel}
         onKeyDown={e=>{if(locked||target===null)return;const change:Record<string,number>={ArrowLeft:-step,ArrowDown:-step,ArrowRight:step,ArrowUp:step,PageDown:-step*5,PageUp:step*5};if(e.key==="Home"||e.key==="End"||e.key in change){e.preventDefault();if(!e.repeat)send(next(e.key==="Home"?lower:e.key==="End"?upper:target+change[e.key]));}}}
         style={{touchAction:locked?"auto":"none"}}>
@@ -44,7 +50,7 @@ export default function TemperatureDial({target,min,max,step,unit,disabled,modeL
           <circle cx={cx+r*Math.cos(angle)} cy={cy+r*Math.sin(angle)} r="9" strokeWidth="3" className={locked?"fill-stone-300 stroke-white dark:stroke-stone-700":"fill-emerald-700 stroke-white dark:fill-emerald-300 dark:stroke-emerald-950"}/>
         </>}
       </svg>
-      <div className="pointer-events-none absolute inset-x-[18%] top-[29%] flex flex-col items-center gap-1">
+      <div className="pointer-events-none absolute inset-x-[14%] top-[29%] flex flex-col items-center gap-1">
         <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 dark:bg-stone-800/80 dark:text-emerald-100"><ModeIcon size={13}/>{modeLabel}</span>
         <div className="flex w-full items-center justify-between gap-1">
           <button type="button" className={button} aria-label="Lower target temperature" disabled={locked||target===null||next(target-step)>=target} onClick={()=>target!==null&&send(next(target-step))}><Minus size={18}/></button>

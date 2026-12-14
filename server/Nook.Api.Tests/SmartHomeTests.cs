@@ -21,6 +21,17 @@ public class SmartHomeTests
     }
 
     [Fact]
+    public void StaleStateDoesNotConfirmACommand()
+    {
+        Assert.False(HomeAssistantClient.MatchesCommand(Device, new("fan_mode", "low", null)));
+        Assert.True(HomeAssistantClient.MatchesCommand(Device with { FanMode = "low" }, new("fan_mode", "low", null)));
+        Assert.False(HomeAssistantClient.MatchesCommand(Device, new("temperature", null, 24)));
+        Assert.True(HomeAssistantClient.MatchesCommand(Device with { TargetTemperature = 24 }, new("temperature", null, 24)));
+        Assert.False(HomeAssistantClient.MatchesCommand(Device with { Available = false }, new("temperature", null, 23)));
+        Assert.True(HomeAssistantClient.MatchesCommand(Device, new("hvac_mode", "cool", null)));
+    }
+
+    [Fact]
     public void TemperatureAndFanRespectDeviceCapabilities()
     {
         var (service, data) = HomeAssistantClient.BuildCommand(Device, new("temperature", null, 23.5m));
