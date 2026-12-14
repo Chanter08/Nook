@@ -1,0 +1,41 @@
+using Nook.Api.Services;
+
+namespace Nook.Api.Tests;
+
+public class TelevisionRemoteTests
+{
+    private static SmartTelevision Tv => new("media_player.living_room_tv", "TV", "on", true, true, "HDMI 1", ["HDMI 1", "YouTube"], 0.3m, false, true, true);
+
+    [Fact]
+    public void RemoteButtonsAreAllowlistedAndTargetOnlyApprovedTelevision()
+    {
+        var (domain, service, data) = HomeAssistantClient.BuildTelevisionCommand(Tv, new("button", "UP"));
+        Assert.Equal("webostv", domain);
+        Assert.Equal("button", service);
+        Assert.Equal("UP", data["button"]);
+        Assert.Equal(Tv.EntityId, data["entity_id"]);
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildTelevisionCommand(Tv, new("button", "invalid")));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildTelevisionCommand(Tv, new("command", "arbitrary")));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildTelevisionCommand(Tv with { Approved = false }, new("button", "UP")));
+        Assert.False(HomeAssistantClient.IsTelevisionId("media_player.foo/../switch"));
+    }
+
+    [Fact]
+    public void SourcesAndVolumeRespectAdvertisedCapabilities()
+    {
+        Assert.Equal("YouTube", HomeAssistantClient.BuildTelevisionCommand(Tv, new("source", "YouTube")).Data["source"]);
+        Assert.Equal(0.4m, HomeAssistantClient.BuildTelevisionCommand(Tv, new("volume", Volume: 0.4m)).Data["volume_level"]);
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildTelevisionCommand(Tv, new("source", "unlisted")));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildTelevisionCommand(Tv, new("volume", Volume: 1.1m)));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildTelevisionCommand(Tv with { SupportsVolume = false }, new("volume", Volume: 0.4m)));
+    }
+
+    [Fact]
+    public void OnlyWakeRequestAllowedWhenTvUnavailable()
+    {
+        var off = Tv with { State = "unavailable", Available = false };
+        Assert.Equal("turn_on", HomeAssistantClient.BuildTelevisionCommand(off, new("turn_on")).Service);
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildTelevisionCommand(off, new("button", "HOME")));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildTelevisionCommand(off with { Approved = false }, new("turn_on")));
+    }
+}

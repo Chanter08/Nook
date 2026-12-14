@@ -11,7 +11,17 @@ export interface SmartClimate {
   swingMode?: string | null; swingModes?: string[];
   swingHorizontalMode?: string | null; swingHorizontalModes?: string[];
 }
-export interface SmartHomeSnapshot { configured: boolean; devices: SmartClimate[] }
+export interface SmartTelevision {
+  entityId:string; name:string; state:string; approved:boolean; available:boolean;
+  source:string|null; sources:string[]; volume:number|null; muted:boolean|null;
+  supportsVolume:boolean; supportsSources:boolean;
+}
+export interface SmartHomeSnapshot { configured: boolean; devices: SmartClimate[]; televisions?: SmartTelevision[] }
+export type TelevisionCommand = {action:"button"|"source";value:string}|{action:"turn_on"|"turn_off"}|{action:"volume";volume:number};
+export const sendTelevisionCommand=(id:string,command:TelevisionCommand)=>
+  apiRequest<void>("/api/smart-home/televisions/"+encodeURIComponent(id)+"/command",{
+    method:"POST",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
+  });
 export type ClimateCommand = {action:"hvac_mode"|"fan_mode"|"swing_mode"|"swing_horizontal_mode"|"airflow_vertical"|"airflow_horizontal";mode:string} | {action:"temperature";temperature:number};
 export const getSmartHome = (signal?:AbortSignal) => apiRequest<SmartHomeSnapshot>("/api/smart-home/devices",{cache:"no-store",signal});
 export const sendClimateCommand = (id:string,command:ClimateCommand) =>
