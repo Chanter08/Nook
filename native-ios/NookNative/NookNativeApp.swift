@@ -161,6 +161,9 @@ struct HomeScreen: View {
                 NavigationLink { ChoresScreen() } label: { Label("Chores", systemImage: "checklist") }
                 NavigationLink { MaintenanceScreen() } label: { Label("Home maintenance", systemImage: "wrench.and.screwdriver") }
             }
+            Section("Smart Home") {
+                NavigationLink { NativeSmartHomeScreen() } label: { Label("Climate controls", systemImage: "fan") }
+            }
             Section("Household") {
                 NavigationLink { FinancesScreen() } label: { Label("Finances", systemImage: "eurosign.circle") }
                 NavigationLink { UtilitiesScreen() } label: { Label("Utilities", systemImage: "chart.bar.xaxis") }
@@ -177,6 +180,7 @@ struct HouseholdScreen: View {
     var body: some View {
         List {
             Section("Manage") {
+                NavigationLink { NativeSmartHomeScreen() } label: { Label("Smart Home", systemImage: "fan") }
                 NavigationLink { FinancesScreen() } label: { Label("Finances", systemImage: "eurosign.circle") }
                 NavigationLink { UtilitiesScreen() } label: { Label("Utilities", systemImage: "bolt.circle") }
                 NavigationLink { PlantsScreen() } label: { Label("Plants", systemImage: "leaf") }
