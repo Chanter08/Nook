@@ -4,7 +4,11 @@ using System.Text.RegularExpressions;
 namespace Nook.Api.Services;
 
 public sealed record SmartSyncBox(string EntityId, string Name, bool Approved, bool SourceAvailable,
-    string? Source, string[] Sources, string? PowerEntityId, string? PowerState, bool PowerAvailable);
+    string? Source, string[] Sources, string? PowerEntityId, string? PowerState, bool PowerAvailable)
+{
+    public HdmiInputPreference[] InputPreferences { get; init; } = [];
+    public bool InputPreferencesUnavailable { get; init; }
+}
 public sealed record SyncBoxCommand(string Action, string? Value = null);
 
 public sealed partial class HomeAssistantClient

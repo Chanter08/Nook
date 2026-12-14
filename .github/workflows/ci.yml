@@ -17,6 +17,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Test persistent Compose configuration
+        shell: pwsh
+        run: ./tests/deploy-compose.tests.ps1
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -43,7 +47,7 @@ jobs:
       - name: Build backend
         run: dotnet build ./server/Nook.Api/Nook.Api.csproj --configuration Release --no-restore
       - name: Test meal suggestions, weekly planner and recurring expenses
-        run: dotnet test ./server/Nook.Api.Tests/Nook.Api.Tests.csproj -c Release --filter 'FullyQualifiedName~MealSuggestionTests|FullyQualifiedName~RecurringExpenseTests|FullyQualifiedName~WeeklyMealPlannerTests|FullyQualifiedName~RecipeDiscoveryProviderTests|FullyQualifiedName~ReceiptImportTests|FullyQualifiedName~SmartHomeTests|FullyQualifiedName~TelevisionRemoteTests|FullyQualifiedName~SyncBoxTests'
+        run: dotnet test ./server/Nook.Api.Tests/Nook.Api.Tests.csproj -c Release --filter 'FullyQualifiedName~MealSuggestionTests|FullyQualifiedName~RecurringExpenseTests|FullyQualifiedName~WeeklyMealPlannerTests|FullyQualifiedName~RecipeDiscoveryProviderTests|FullyQualifiedName~ReceiptImportTests|FullyQualifiedName~SmartHomeTests|FullyQualifiedName~TelevisionRemoteTests|FullyQualifiedName~SyncBoxTests|FullyQualifiedName~HdmiInputPreferencesTests'
       - name: Verify live recipe sources (network-dependent)
         continue-on-error: true
         run: dotnet test ./server/Nook.Api.Tests/Nook.Api.Tests.csproj -c Release --no-build --filter FullyQualifiedName~RecipeDiscoveryLiveSmoke --logger "console;verbosity=detailed"
