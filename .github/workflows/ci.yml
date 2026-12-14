@@ -17,6 +17,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Test persistent Compose configuration
+        shell: pwsh
+        run: ./tests/deploy-compose.tests.ps1
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
