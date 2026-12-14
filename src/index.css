@@ -153,15 +153,24 @@ body {
   }
 }
 
-/* Shared outer frame: keep the original mobile/tablet layout and give desktop
-   screens room to breathe. The fixed navigation uses the same dimensions. */
+/* Full-bleed app shell and fixed navigation on every viewport.
+   Individual pages retain their own content padding and readable widths. */
 .nook-shell-width {
   width: 100%;
-  max-width: 64rem;
+  max-width: none;
 }
-@media (min-width: 1024px) {
-  .nook-shell-width {
-    width: calc(100% - 2rem);
-    max-width: 112.5rem;
-  }
-}
+
+/* Home dashboard visual system. Scoped to the dashboard so existing screens keep
+   their layouts while the new design is reviewed. */
+.nook-home { background: #f7f7f2; color: #292524; }
+.nook-home .nook-panel, .nook-home .nook-action-tile { background: #fff; border: 1px solid #e7e5df; box-shadow: 0 3px 14px rgb(41 37 36 / .045); }
+.nook-home .nook-header-action { display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:999px; background:#fff; color:#57534e; border:1px solid #e7e5df; }
+.nook-home .nook-header-action:hover { background:#ecfdf5; color:#065f46; }
+.nook-home .nook-meal-card { background:#e9f4eb; }
+.nook-home .nook-greeting { background:linear-gradient(110deg,#f1f5e9 0%,#e0efe2 100%); }
+.dark .nook-home { background:#1c1917; color:#f5f5f4; }
+.dark .nook-home .nook-panel,.dark .nook-home .nook-action-tile { background:#262321; border-color:#3b3733; box-shadow:none; }
+.dark .nook-home .nook-header-action { background:#292524; color:#e7e5e4; border-color:#44403c; }
+.dark .nook-home .nook-header-action:hover { background:#064e3b; }
+.dark .nook-home .nook-meal-card { background:#163a2e; }
+.dark .nook-home .nook-greeting { background:linear-gradient(110deg,#25382c,#163a2e); }
