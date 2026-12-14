@@ -59,21 +59,25 @@ public sealed partial class HomeAssistantClient(HttpClient http, IConfiguration 
     public static bool IsClimateId(string id) =>
         Regex.IsMatch(id, @"\Aclimate\.[a-z0-9_]+\z", RegexOptions.CultureInvariant);
 
-    private async Task<T> Request<T>(HttpMethod method, string path, object? body, CancellationToken ct)
+    private async Task<T> Request<T>(HttpMethod method, string path, object? body, CancellationToken ct, TimeSpan? timeout = null)
     {
         if (!Configured) throw new SmartHomeException(503, "Home Assistant is not configured.");
         using var request = new HttpRequestMessage(method, new Uri(new Uri(BaseUrl!), path));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         if (body is not null) request.Content = JsonContent.Create(body);
+        using var requestTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        requestTimeout.CancelAfter(timeout ?? TimeSpan.FromSeconds(8));
         try
         {
-            using var response = await http.SendAsync(request, ct);
+            using var response = await http.SendAsync(request, requestTimeout.Token);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 throw new SmartHomeException(502, "Home Assistant rejected the configured access token or permissions.");
             if (!response.IsSuccessStatusCode)
                 throw new SmartHomeException(502, "Home Assistant rejected the request. Check the device in Home Assistant.");
-            return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct)
+            if (typeof(T) == typeof(string))
+                return (T)(object)await response.Content.ReadAsStringAsync(requestTimeout.Token);
+            return await response.Content.ReadFromJsonAsync<T>(cancellationToken: requestTimeout.Token)
                 ?? throw new SmartHomeException(502, "Home Assistant returned an empty response.");
         }
         catch (HttpRequestException) { throw new SmartHomeException(502, "Could not reach Home Assistant. Check its address and network."); }
@@ -87,7 +91,12 @@ public sealed partial class HomeAssistantClient(HttpClient http, IConfiguration 
         if (!Configured) return new(false, []);
         var states = await Request<HaState[]>(HttpMethod.Get, "/api/states", null, ct);
         var allowed = Approved;
-        return new(true, states.Where(s => IsClimateId(s.EntityId)).Select(s => AttachAirflow(Map(s, allowed.Contains(s.EntityId)), states))
+        var climates = states.Where(s => IsClimateId(s.EntityId)).ToList();
+        // Failed setup may leave an approved entity absent from /api/states, but
+        // the entity registry can still resolve its integration for recovery.
+        foreach (var id in allowed.Where(IsClimateId))
+            if (!climates.Any(s => s.EntityId == id)) climates.Add(new(id, "unavailable", default));
+        return new(true, climates.Select(s => AttachAirflow(Map(s, allowed.Contains(s.EntityId)), states))
             .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray())
         {
             Televisions = states.Where(s => IsTelevisionId(s.EntityId) && (IsTelevision(s) || allowed.Contains(s.EntityId)))
