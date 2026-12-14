@@ -34,7 +34,7 @@ jobs:
         run: npm run build
 
       - name: Test utility forecasts and climate controls
-        run: node --experimental-strip-types --test tests/utilityForecast.test.mjs tests/fanControls.test.mjs tests/temperatureDial.test.mjs tests/offlineNavigation.test.mjs tests/serverHealth.test.mjs tests/shoppingSync.test.mjs tests/airflowControls.test.mjs
+        run: node --experimental-strip-types --test tests/utilityForecast.test.mjs tests/fanControls.test.mjs tests/temperatureDial.test.mjs tests/offlineNavigation.test.mjs tests/serverHealth.test.mjs tests/shoppingSync.test.mjs tests/airflowControls.test.mjs tests/tvSources.test.mjs
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

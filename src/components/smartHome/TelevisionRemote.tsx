@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Tv, Power, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Home, CornerUpLeft, Menu, Volume2, VolumeX, Plus, Minus, Play, Pause, List, Info, Grid3X3, X, type LucideIcon } from "lucide-react";
+import TvSourcePicker from "./TvSourcePicker";
 import { sendTelevisionCommand, type SmartTelevision, type TelevisionCommand } from "@/api/smartHome";
 
 export default function TelevisionRemote({tv,disconnected,refresh}:{tv:SmartTelevision;disconnected:boolean;refresh:()=>Promise<void>}){
@@ -13,12 +14,12 @@ export default function TelevisionRemote({tv,disconnected,refresh}:{tv:SmartTele
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;if(timer.current!==null)clearTimeout(timer.current);};},[]);
   const on=tv.available&&!["off","standby"].includes(tv.state);
   const locked=disconnected||!tv.approved||busy;
-  async function send(command:TelevisionCommand){
-    if(active.current||disconnected||!tv.approved||(command.action!=="turn_on"&&!on))return;
+  async function send(command:TelevisionCommand):Promise<boolean>{
+    if(active.current||disconnected||!tv.approved||(command.action!=="turn_on"&&!on))return false;
     if(timer.current!==null){clearTimeout(timer.current);timer.current=null;}
     active.current=true;setBusy(true);setError("");
-    try{await sendTelevisionCommand(tv.entityId,command);}
-    catch(e){if(mounted.current)setError(e instanceof Error?e.message:"Remote command failed.");}
+    try{await sendTelevisionCommand(tv.entityId,command);return true;}
+    catch(e){if(mounted.current)setError(e instanceof Error?e.message:"Remote command failed.");return false;}
     finally{active.current=false;if(mounted.current){setBusy(false);timer.current=setTimeout(()=>{timer.current=null;void refresh();},500);}}
   }
   const key=(value:string)=>void send({action:"button",value});
@@ -45,7 +46,7 @@ export default function TelevisionRemote({tv,disconnected,refresh}:{tv:SmartTele
           {button("VOLUMEDOWN","Volume down",Minus)}{button("GUIDE","Guide",List)}{button("CHANNELDOWN","Channel down",ChevronDown)}
         </div>
         {tv.supportsVolume&&tv.volume!==null&&<div><div className="flex justify-between text-xs text-stone-500"><span>Volume</span><span>{level}%</span></div><input type="range" min={0} max={100} step={1} value={level} aria-label="Set television volume" disabled={locked||!on} className="block h-10 w-full accent-emerald-700 disabled:opacity-40" onChange={e=>setVolumeDraft(Number(e.target.value))} onPointerUp={e=>{const value=Number(e.currentTarget.value);setVolumeDraft(null);void send({action:"volume",volume:value/100});}} onPointerCancel={()=>setVolumeDraft(null)} onKeyUp={e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown"].includes(e.key)){const value=Number(e.currentTarget.value);setVolumeDraft(null);void send({action:"volume",volume:value/100});}}} onBlur={()=>setVolumeDraft(null)}/></div>}
-        {tv.supportsSources&&tv.sources.length>0&&<label className="block text-xs font-medium text-stone-600 dark:text-stone-300">Input / app<select className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm dark:border-white/10 dark:bg-stone-800" disabled={locked||!on} value={tv.source??""} onChange={e=>void send({action:"source",value:e.target.value})}><option value="" disabled>Choose input or app</option>{tv.source&&!tv.sources.includes(tv.source)&&<option value={tv.source} disabled>{tv.source}</option>}{tv.sources.map(source=><option key={source} value={source}>{source}</option>)}</select></label>}
+        <TvSourcePicker sources={tv.supportsSources?tv.sources:[]} current={tv.source} disabled={disconnected||!tv.approved||!on} busy={busy} error={error} onSelect={source=>send({action:"source",value:source})}/>
         <div className="grid grid-cols-3 gap-2">{button("PLAY","Play",Play)}{button("PAUSE","Pause",Pause)}{button("INFO","Info",Info)}</div>
         <div className="grid grid-cols-2 gap-2">{button("EXIT","Exit",X,"Exit")}{button("CC","Subtitles",undefined,"CC")}</div>
         <div className="grid grid-cols-4 gap-2">{button("RED","Red",undefined,<span className="h-3 w-6 rounded-full bg-red-500"/>)}{button("GREEN","Green",undefined,<span className="h-3 w-6 rounded-full bg-emerald-500"/>)}{button("YELLOW","Yellow",undefined,<span className="h-3 w-6 rounded-full bg-yellow-400"/>)}{button("BLUE","Blue",undefined,<span className="h-3 w-6 rounded-full bg-blue-500"/>)}</div>
