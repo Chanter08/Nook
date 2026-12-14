@@ -29,8 +29,8 @@ jobs:
       - name: Build frontend
         run: npm run build
 
-      - name: Test utility forecasts
-        run: node --experimental-strip-types --test tests/utilityForecast.test.mjs
+      - name: Test utility forecasts and climate controls
+        run: node --experimental-strip-types --test tests/utilityForecast.test.mjs tests/fanControls.test.mjs tests/temperatureDial.test.mjs
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
