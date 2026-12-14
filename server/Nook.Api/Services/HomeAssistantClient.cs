@@ -115,7 +115,7 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
             case "fan_mode" when device.State != "off" && command.Mode is not null && device.FanModes.Contains(command.Mode, StringComparer.Ordinal):
                 data["fan_mode"] = command.Mode;
                 return ("set_fan_mode", data);
-            case "temperature" when device.State is not ("off" or "fan_only" or "heat_cool" or "dry") &&
+            case "temperature" when device.State is not ("off" or "fan_only" or "heat_cool") &&
                 device.SupportsTemperature && command.Temperature is decimal value &&
                 device.MinTemperature is decimal min && device.MaxTemperature is decimal max &&
                 value >= min && value <= max &&

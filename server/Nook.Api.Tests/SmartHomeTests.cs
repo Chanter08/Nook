@@ -32,6 +32,19 @@ public class SmartHomeTests
     }
 
     [Fact]
+    public void DryModeAllowsTemperatureWhenDeviceSupportsIt()
+    {
+        var dry = Device with { State = "dry" };
+        var (service, data) = HomeAssistantClient.BuildCommand(dry, new("temperature", null, 24));
+        Assert.Equal("set_temperature", service);
+        Assert.Equal(24m, data["temperature"]);
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(dry with { SupportsTemperature = false }, new("temperature", null, 24)));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(dry, new("temperature", null, 31)));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(dry with { State = "fan_only" }, new("temperature", null, 24)));
+        Assert.Throws<SmartHomeException>(() => HomeAssistantClient.BuildCommand(dry with { State = "heat_cool" }, new("temperature", null, 24)));
+    }
+
+    [Fact]
     public void TemperatureAndFanRespectDeviceCapabilities()
     {
         var (service, data) = HomeAssistantClient.BuildCommand(Device, new("temperature", null, 23.5m));
