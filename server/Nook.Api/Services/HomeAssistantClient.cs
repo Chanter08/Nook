@@ -22,14 +22,17 @@ public sealed record SmartClimate(
     public string[] SwingHorizontalModes { get; init; } = [];
 }
 public sealed record AirflowPosition(string EntityId, string? Position, string[] Positions, bool Available);
-public sealed record SmartHomeSnapshot(bool Configured, SmartClimate[] Devices);
+public sealed record SmartHomeSnapshot(bool Configured, SmartClimate[] Devices)
+{
+    public SmartTelevision[] Televisions { get; init; } = [];
+}
 public sealed record ClimateCommand(string Action, string? Mode, decimal? Temperature);
 public sealed class SmartHomeException(int status, string message) : Exception(message)
 {
     public int Status { get; } = status;
 }
 
-public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
+public sealed partial class HomeAssistantClient(HttpClient http, IConfiguration config)
 {
     private string? Token => config["HomeAssistant:AccessToken"];
     private string? BaseUrl => config["HomeAssistant:BaseUrl"];
@@ -84,7 +87,12 @@ public sealed class HomeAssistantClient(HttpClient http, IConfiguration config)
         var states = await Request<HaState[]>(HttpMethod.Get, "/api/states", null, ct);
         var allowed = Approved;
         return new(true, states.Where(s => IsClimateId(s.EntityId)).Select(s => AttachAirflow(Map(s, allowed.Contains(s.EntityId)), states))
-            .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray());
+            .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray())
+        {
+            Televisions = states.Where(s => IsTelevisionId(s.EntityId) && (IsTelevision(s) || allowed.Contains(s.EntityId)))
+                .Select(s => MapTelevision(s, allowed.Contains(s.EntityId)))
+                .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray()
+        };
     }
 
     public async Task<SmartClimate> Command(string entityId, ClimateCommand command, CancellationToken ct)
