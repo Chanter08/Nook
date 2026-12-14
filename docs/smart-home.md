@@ -36,3 +36,12 @@ Replace the illustrative IDs with the actual IDs. Either axis can be omitted. Th
 
 ### LG webOS television remote
 Pair the TV with Home Assistant's LG webOS TV integration (not LG ThinQ). Find its actual media_player entity ID in Developer tools > States and append it to the existing comma-separated HA_ALLOWED_ENTITIES value, preserving climate IDs. Example: HA_ALLOWED_ENTITIES=climate.bedroom,media_player.living_room_tv. Only add the intended LG webOS TV. Recreate Nook. TV entities with device_class tv are discoverable read-only before approval; explicitly approved media players can also be displayed if the integration omits the class. Remote commands use a fixed list of documented webostv.button values and media_player power/source/volume services. Sources and absolute volume depend on reported capabilities. Power-on is a request to HA: configure the webOS turn-on trigger with Wake-on-LAN or HDMI-CEC separately; otherwise use the physical remote. Button presses are not queued or automatically retried and service acceptance is not physical confirmation. See https://www.home-assistant.io/integrations/webostv/ .
+
+### Govee Sync Box
+Use the Govee integration in Home Assistant. Locate the exact HDMI source select entity and the main device light or power switch (not the DreamView switch). Nook discovers HDMI selectors read-only by their name; approve the exact pair in .env:
+
+```dotenv
+HA_SYNC_BOXES=select.smart_ai_sync_box_hdmi_source|light.smart_ai_sync_box
+```
+
+These IDs are examples, not defaults. Omit the pipe and power entity for HDMI-only operation. Multiple pairs can be separated by semicolons. Recreate Nook. The HDMI buttons use the reported options, and power uses the configured light or switch. Govee may control lighting power rather than the HDMI hardware's standby state; verify physical behavior. Source and power availability are independent; service acceptance is not physical confirmation. No new Govee token is needed in Nook.

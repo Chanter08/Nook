@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Bell, UserRound } from "lucide-react";
+import ServerStatusIndicator from "@/components/home/ServerStatusIndicator";
 import HomeGreeting from "@/components/home/HomeGreeting";
 import SmartHomeSummary from "@/components/smartHome/SmartHomeSummary";
 import WeekOverview from "@/components/home/WeekOverview";
@@ -71,6 +72,7 @@ function HomePage() {
           <img src="/nook-mark.svg" alt="" className="h-8 w-8 shrink-0 dark:hidden" />
           <img src="/nook-mark-dark.svg" alt="" className="hidden h-8 w-8 shrink-0 dark:block" />
           <span className="font-serif text-3xl tracking-tight text-emerald-950 dark:text-emerald-100">Nook</span>
+          <ServerStatusIndicator />
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
