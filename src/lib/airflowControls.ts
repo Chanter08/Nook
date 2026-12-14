@@ -41,3 +41,17 @@ export function automaticSwing(axis:AirflowAxis,modes:string[],current:string|nu
   const next=v&&h?"both":v?"vertical":h?"horizontal":"off";
   return {enabled:axis==="vertical"?vertical:horizontal,next:modes.includes(next)?next:null,action:"swing_mode"};
 }
+
+const fixedOrder:Record<AirflowAxis,readonly string[]>={
+  vertical:["up","up_mid","middle","down_mid","down"],
+  horizontal:["left","left_mid","middle","right_mid","right"]
+};
+// Match the reference layout without inventing options or changing HA values.
+export function customDirectionOptions(axis:AirflowAxis,positions:string[]){
+  const unique=[...new Set(positions)];
+  const known=fixedOrder[axis].filter(p=>unique.includes(p));
+  return {known,extra:unique.filter(p=>p!=="off"&&!fixedOrder[axis].includes(p)),canClear:unique.includes("off")};
+}
+export function louverRayIndex(axis:AirflowAxis,position:string):number{
+  return fixedOrder[axis].indexOf(position);
+}

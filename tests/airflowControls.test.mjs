@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {airflowGlyph,airflowLabel,airflowSummary,automaticSwing} from "../src/lib/airflowControls.ts";
+import {airflowGlyph,airflowLabel,airflowSummary,automaticSwing,customDirectionOptions,louverRayIndex} from "../src/lib/airflowControls.ts";
 test("Midea vertical angle icons are distinct and in physical side-view order",()=>{
   assert.deepEqual(["up","up_mid","middle","down_mid","down"].map(p=>airflowGlyph("vertical",p).rotation),[-90,-45,0,45,90]);
 });
@@ -34,4 +34,16 @@ test("unknown states and unsupported mode combinations are not guessed",()=>{
  assert.equal(automaticSwing("vertical",["off","vertical","custom"],"custom",[],null),null);
  assert.equal(automaticSwing("horizontal",["off","vertical"],"off",[],null),null);
  assert.equal(automaticSwing("vertical",["off","vertical"],null,[],null),null);
+});
+
+test("reference layout has five canonical positions with Off separate",()=>{
+ const vertical=["off","down","up_mid","middle","down_mid","up","up"];
+ assert.deepEqual(customDirectionOptions("vertical",vertical),{known:["up","up_mid","middle","down_mid","down"],extra:[],canClear:true});
+ assert.deepEqual(customDirectionOptions("horizontal",["right","off","middle","left_mid","left","right_mid","custom"]),{known:["left","left_mid","middle","right_mid","right"],extra:["custom"],canClear:true});
+});
+test("missing positions are not fabricated; all five rays match exact position names",()=>{
+ assert.deepEqual(customDirectionOptions("vertical",["middle","up"]),{known:["up","middle"],extra:[],canClear:false});
+ assert.deepEqual(["up","up_mid","middle","down_mid","down"].map(p=>louverRayIndex("vertical",p)),[0,1,2,3,4]);
+ assert.deepEqual(["left","left_mid","middle","right_mid","right"].map(p=>louverRayIndex("horizontal",p)),[0,1,2,3,4]);
+ assert.equal(louverRayIndex("horizontal","off"),-1);
 });
