@@ -2,6 +2,7 @@ import { AirVent, Power, Snowflake, Sun, Droplet, Fan, RefreshCw, Thermometer, t
 import type { SmartClimate, ClimateCommand } from "@/api/smartHome";
 import FanSpeedControl from "./FanSpeedControl";
 import TemperatureDial from "./TemperatureDial";
+import SwingControls from "./SwingControls";
 
 const modes:Record<string,{label:string;icon:LucideIcon}> = {
   cool:{label:"Cool",icon:Snowflake},heat:{label:"Heat",icon:Sun},dry:{label:"Dry",icon:Droplet},
@@ -33,10 +34,11 @@ export default function ClimateCard({device:d,disabled,onCommand}:{device:SmartC
         {d.hvacModes.map(mode=>{const Icon=modes[mode]?.icon??AirVent;return <button key={mode} type="button" disabled={locked} aria-pressed={d.state===mode} onClick={()=>{if(d.state!==mode)onCommand({action:"hvac_mode",mode});}} className={btn+" min-w-0 flex-col gap-1.5 py-2.5 "+(d.state===mode?"border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-100":"hover:bg-stone-50 dark:hover:bg-white/5")}><Icon size={19}/><span className="break-words text-xs">{modeLabel(mode)}</span></button>;})}
       </div></section>}
       {d.fanModes.length>0&&<FanSpeedControl modes={d.fanModes} mode={d.fanMode} disabled={locked||!on} onChange={mode=>onCommand({action:"fan_mode",mode})}/>}
+      <SwingControls device={d} disabled={locked||!on} onCommand={onCommand}/>
       <details className="mt-4 text-xs text-stone-500 dark:text-stone-400">
         <summary className="cursor-pointer">Device diagnostics</summary>
         <p className="mt-2">Values reported through the Nook API (requested values may be shown while a command is pending).</p>
-        <pre className="mt-2 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-stone-50 p-3 dark:bg-white/5">{JSON.stringify({state:d.state,approved:d.approved,available:d.available,supportsTemperature:d.supportsTemperature,targetTemperature:d.targetTemperature,minTemperature:d.minTemperature,maxTemperature:d.maxTemperature,temperatureStep:d.temperatureStep,temperatureUnit:d.temperatureUnit,fanMode:d.fanMode,fanModes:d.fanModes},null,2)}</pre>
+        <pre className="mt-2 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-stone-50 p-3 dark:bg-white/5">{JSON.stringify({state:d.state,approved:d.approved,available:d.available,supportsTemperature:d.supportsTemperature,targetTemperature:d.targetTemperature,minTemperature:d.minTemperature,maxTemperature:d.maxTemperature,temperatureStep:d.temperatureStep,temperatureUnit:d.temperatureUnit,fanMode:d.fanMode,fanModes:d.fanModes,swingMode:d.swingMode,swingModes:d.swingModes,swingHorizontalMode:d.swingHorizontalMode,swingHorizontalModes:d.swingHorizontalModes,verticalAirflow:d.verticalAirflow,horizontalAirflow:d.horizontalAirflow},null,2)}</pre>
       </details>
     </>}
   </article>;
