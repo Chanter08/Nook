@@ -9,7 +9,7 @@ const modes:Record<string,{label:string;icon:LucideIcon}> = {
   fan_only:{label:"Fan",icon:Fan},auto:{label:"Auto",icon:RefreshCw},heat_cool:{label:"Heat / cool",icon:RefreshCw},off:{label:"Off",icon:Power}
 };
 const modeLabel=(mode:string)=>modes[mode]?.label??mode.replaceAll("_"," ");
-export default function ClimateCard({device:d,disabled,onCommand,onReload,reloading,reloadDisabled,reloadNotice}:{device:SmartClimate;disabled:boolean;onCommand:(c:ClimateCommand)=>void;onReload:()=>void;reloading:boolean;reloadDisabled:boolean;reloadNotice?:string}){
+export default function ClimateCard({device:d,disabled,onCommand,onReload,reloading,reloadDisabled,reloadNotice,commandBusy,airflowError}:{device:SmartClimate;disabled:boolean;onCommand:(c:ClimateCommand)=>void;onReload:()=>void;reloading:boolean;reloadDisabled:boolean;reloadNotice?:string;commandBusy?:boolean;airflowError?:string}){
   const locked=disabled||!d.approved||!d.available;
   const on=d.available&&d.state!=="off";
   const unit=d.temperatureUnit??"";
@@ -36,7 +36,7 @@ export default function ClimateCard({device:d,disabled,onCommand,onReload,reload
         {d.hvacModes.map(mode=>{const Icon=modes[mode]?.icon??AirVent;return <button key={mode} type="button" disabled={locked} aria-pressed={d.state===mode} onClick={()=>{if(d.state!==mode)onCommand({action:"hvac_mode",mode});}} className={btn+" min-w-0 flex-col gap-1.5 py-2.5 "+(d.state===mode?"border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-100":"hover:bg-stone-50 dark:hover:bg-white/5")}><Icon size={19}/><span className="break-words text-xs">{modeLabel(mode)}</span></button>;})}
       </div></section>}
       {d.fanModes.length>0&&<FanSpeedControl modes={d.fanModes} mode={d.fanMode} disabled={locked||!on} onChange={mode=>onCommand({action:"fan_mode",mode})}/>}
-      <SwingControls device={d} disabled={locked||!on} onCommand={onCommand}/>
+      <SwingControls device={d} disabled={locked||!on} onCommand={onCommand} busy={commandBusy&&!reloading} error={airflowError}/>
       <details className="mt-4 text-xs text-stone-500 dark:text-stone-400">
         <summary className="cursor-pointer">Device diagnostics</summary>
         <p className="mt-2">Values reported through the Nook API (requested values may be shown while a command is pending).</p>
