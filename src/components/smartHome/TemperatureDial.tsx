@@ -48,15 +48,15 @@ export default function TemperatureDial({target,min,max,step,unit,disabled,modeL
         style={{touchAction:locked?"auto":"none"}}>
         <defs>
           <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="38" y1="143" x2="282" y2="143">
-            <stop offset="0%" className="[stop-color:#5ee9b5] dark:[stop-color:#a4f4cf]"/>
-            <stop offset="52%" className="[stop-color:#009966] dark:[stop-color:#5ee9b5]"/>
-            <stop offset="100%" className="[stop-color:#006045] dark:[stop-color:#009966]"/>
+            <stop offset="0%" stopColor="var(--nook-meter-start)"/>
+            <stop offset="52%" stopColor="var(--nook-meter-middle)"/>
+            <stop offset="100%" stopColor="var(--nook-meter-end)"/>
           </linearGradient>
         </defs>
-        <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-emerald-900/10 dark:stroke-emerald-100/15"/>
+        <path d={arc} fill="none" strokeWidth="14" strokeLinecap="round" stroke="var(--nook-meter-track)"/>
         {rangeValid&&value!==null&&<>
           {fraction>0&&<path d={arc} pathLength={100} fill="none" strokeWidth="14" strokeLinecap="round" strokeDasharray={fraction*100+" 100"} stroke={locked?undefined:"url(#"+gradientId+")"} className={locked?"stroke-stone-400 dark:stroke-stone-500":undefined}/>}
-          <circle cx={cx+r*Math.cos(angle)} cy={cy+r*Math.sin(angle)} r="9" strokeWidth="3" className={locked?"fill-stone-300 stroke-white dark:stroke-stone-700":"fill-[#006045] stroke-white dark:fill-emerald-300 dark:stroke-emerald-950"}/>
+          <circle cx={cx+r*Math.cos(angle)} cy={cy+r*Math.sin(angle)} r="9" strokeWidth="3" className={locked?"fill-stone-300 stroke-white dark:stroke-stone-700":"[fill:var(--nook-meter-thumb)] [stroke:var(--nook-meter-thumb-ring)]"}/>
         </>}
       </svg>
         <div className="pointer-events-none absolute inset-x-[20%] top-[36%] flex flex-col items-center gap-1 text-center">

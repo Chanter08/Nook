@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
+import { gradientRangeStyle } from "@/components/ui/GradientProgress";
 import { Fan, VolumeX, RefreshCw } from "lucide-react";
 import { fanControls, fanModeLabel, nearestFanStop } from "@/lib/fanControls";
 
@@ -40,8 +41,8 @@ export default function FanSpeedControl({modes,mode,disabled,onChange}:{modes:st
         onBlur={commit}
         onKeyDown={e=>{if(!["ArrowLeft","ArrowDown","ArrowRight","ArrowUp","Home","End","PageUp","PageDown"].includes(e.key))return;e.preventDefault();const closest=nearestFanStop(stops,display);const i=stops.findIndex(s=>s.mode===closest?.mode);const index=e.key==="Home"?0:e.key==="End"?stops.length-1:Math.max(0,Math.min(stops.length-1,i+(["ArrowLeft","ArrowDown","PageDown"].includes(e.key)?-1:1)));const next=stops[index];pending.current=next.percent;setDraft(next.percent);if(timer.current!==null)clearTimeout(timer.current);timer.current=setTimeout(commit,400);}}
         onChange={e=>{const value=Number(e.currentTarget.value);pending.current=value;setDraft(value);if(!pointer.current){if(timer.current!==null)clearTimeout(timer.current);timer.current=setTimeout(commit,400);}}}
-        style={{touchAction:"pan-y","--nook-fan-fill":`${max>min&&(selected||draft!==null)?Math.max(0,Math.min(100,(display-min)/(max-min)*100)):0}%`} as CSSProperties}
-        className={"nook-fan-range block h-11 w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 "+(!selected&&draft===null?"opacity-50":"")}/>
+        style={gradientRangeStyle(selected||draft!==null?display:min,min,max)}
+        className={"nook-range block h-11 w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 "+(!selected&&draft===null?"opacity-50":"")}/>
       <div className="relative mx-2 h-6 text-[10px] text-stone-500 dark:text-stone-400" aria-hidden="true">
         {stops.map((s,i)=><span key={s.mode} className={"absolute "+(i===0?"":i===stops.length-1?"-translate-x-full":"-translate-x-1/2")} style={{left:(s.percent-min)/(max-min)*100+"%"}}>{s.percent}%</span>)}
       </div>
