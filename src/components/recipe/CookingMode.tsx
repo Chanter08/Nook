@@ -1,3 +1,4 @@
+import { GradientProgress } from "@/components/ui/GradientProgress";
 import { useEffect, useState } from "react";
 import type { RecipeDetail } from "@/types/recipe";
 
@@ -79,9 +80,7 @@ export default function CookingMode({ recipe, initialServings, onClose, onFinish
         <label className="flex items-center gap-2"><input type="checkbox" checked={keepAwake} onChange={e => setKeepAwake(e.target.checked)} /> Keep screen awake</label>
       </div>
       <p className="text-xs text-stone-500">{wakeStatus}. Ingredient amounts scale; quantities in written steps may need manual adjustment.</p>
-      <div className="h-2 overflow-hidden rounded-full bg-stone-200 dark:bg-white/10">
-        <div className="h-full bg-emerald-700" style={{width: ((step+1)/Math.max(1,steps.length)*100)+"%"}} />
-      </div>
+      <GradientProgress label="Cooking progress" value={step+1} max={Math.max(1,steps.length)} valueText={step===-1?"Preparing ingredients":`Step ${step+1} of ${steps.length}`}/>
       {step === -1 ? <div>
         <h2 className="mb-3 text-xl font-semibold">Get your ingredients ready</h2>
         <p className="mb-3 text-sm text-stone-500">{checked.length} of {recipe.ingredients.length} ready</p>

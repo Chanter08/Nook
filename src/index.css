@@ -175,54 +175,90 @@ body {
 .dark .nook-home .nook-meal-card { background:#163a2e; }
 .dark .nook-home .nook-greeting { background:linear-gradient(110deg,#25382c,#163a2e); }
 
-/* Smart Home fan slider: keep the full native input as the touch target. */
-.nook-fan-range {
-  --nook-range-start: #a4f4cf;
-  --nook-range-end: #006045;
-  --nook-range-track: #dce5dc;
-  --nook-range-thumb: #006045;
-  --nook-range-thumb-ring: #fff;
+/* Shared Nook slider and progress design tokens. Keep native range inputs for
+   keyboard, assistive technology and full-size touch targets. */
+:root {
+  --nook-meter-start: #5ee9b5;
+  --nook-meter-middle: #009966;
+  --nook-meter-end: #006045;
+  --nook-meter-track: #dce5dc;
+  --nook-meter-thumb: #006045;
+  --nook-meter-thumb-ring: #fff;
+  --nook-meter-height: 10px;
+  --nook-meter-gradient: linear-gradient(90deg, var(--nook-meter-start), var(--nook-meter-middle) 52%, var(--nook-meter-end));
+}
+.dark {
+  --nook-meter-start: #a4f4cf;
+  --nook-meter-middle: #5ee9b5;
+  --nook-meter-end: #009966;
+  --nook-meter-track: #444e45;
+  --nook-meter-thumb: #5ee9b5;
+  --nook-meter-thumb-ring: #262321;
+}
+.nook-range {
+  --nook-meter-fill: 0%;
+  --nook-range-background: linear-gradient(90deg, var(--nook-meter-start) 0%, var(--nook-meter-middle) calc(var(--nook-meter-fill) * .52), var(--nook-meter-end) var(--nook-meter-fill), var(--nook-meter-track) var(--nook-meter-fill), var(--nook-meter-track) 100%);
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
   padding: 0;
   margin: 0;
+  touch-action: pan-y;
 }
-.dark .nook-fan-range {
-  --nook-range-start: #a4f4cf;
-  --nook-range-end: #009966;
-  --nook-range-track: #444e45;
-  --nook-range-thumb: #5ee9b5;
-  --nook-range-thumb-ring: #262321;
-}
-.nook-fan-range::-webkit-slider-runnable-track {
-  height: 10px;
+.nook-range::-webkit-slider-runnable-track {
+  height: var(--nook-meter-height);
   border-radius: 999px;
-  background: linear-gradient(to right, var(--nook-range-start) 0%, var(--nook-range-end) var(--nook-fan-fill), var(--nook-range-track) var(--nook-fan-fill), var(--nook-range-track) 100%);
+  background: var(--nook-range-background);
 }
-.nook-fan-range::-moz-range-track {
-  height: 10px;
+.nook-range::-moz-range-track {
+  height: var(--nook-meter-height);
   border-radius: 999px;
-  background: linear-gradient(to right, var(--nook-range-start) 0%, var(--nook-range-end) var(--nook-fan-fill), var(--nook-range-track) var(--nook-fan-fill), var(--nook-range-track) 100%);
+  background: var(--nook-range-background);
 }
-.nook-fan-range::-webkit-slider-thumb {
+.nook-range::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
   width: 23px;
   height: 23px;
   margin-top: -6.5px;
   border-radius: 50%;
-  border: 3px solid var(--nook-range-thumb-ring);
-  background: var(--nook-range-thumb);
+  border: 3px solid var(--nook-meter-thumb-ring);
+  background: var(--nook-meter-thumb);
   box-shadow: 0 1px 5px rgb(0 60 40 / .18);
 }
-.nook-fan-range::-moz-range-thumb {
+.nook-range::-moz-range-thumb {
   box-sizing: border-box;
   width: 23px;
   height: 23px;
   border-radius: 50%;
-  border: 3px solid var(--nook-range-thumb-ring);
-  background: var(--nook-range-thumb);
+  border: 3px solid var(--nook-meter-thumb-ring);
+  background: var(--nook-meter-thumb);
   box-shadow: 0 1px 5px rgb(0 60 40 / .18);
 }
-.nook-fan-range:focus-visible { outline: 2px solid var(--nook-range-thumb); outline-offset: 3px; border-radius: 999px; }
+.nook-range:focus-visible { outline: 2px solid var(--nook-meter-thumb); outline-offset: 3px; border-radius: 999px; }
+.nook-range:disabled { cursor: not-allowed; opacity: .4; }
+.nook-progress {
+  height: var(--nook-meter-height);
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--nook-meter-track);
+}
+.nook-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nook-meter-gradient);
+  transition: width 240ms ease-out;
+}
+.nook-progress-loading .nook-progress-fill {
+  width: 38%;
+  animation: nook-meter-loading 1.4s ease-in-out infinite;
+}
+@keyframes nook-meter-loading {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(265%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nook-progress-fill { transition: none; }
+  .nook-progress-loading .nook-progress-fill { animation: none; transform: translateX(81.58%); }
+}
