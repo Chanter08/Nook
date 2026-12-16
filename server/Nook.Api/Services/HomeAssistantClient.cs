@@ -96,11 +96,13 @@ public sealed partial class HomeAssistantClient(HttpClient http, IConfiguration 
         // the entity registry can still resolve its integration for recovery.
         foreach (var id in allowed.Where(IsClimateId))
             if (!climates.Any(s => s.EntityId == id)) climates.Add(new(id, "unavailable", default));
+        var companionPlayers = allowed.Where(IsTelevisionId)
+            .Select(id => AndroidBinding(id)?.MediaPlayer).OfType<string>().ToHashSet(StringComparer.Ordinal);
         return new(true, climates.Select(s => AttachAirflow(Map(s, allowed.Contains(s.EntityId)), states))
             .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray())
         {
-            Televisions = states.Where(s => IsTelevisionId(s.EntityId) && (IsTelevision(s) || allowed.Contains(s.EntityId)))
-                .Select(s => MapTelevision(s, allowed.Contains(s.EntityId)))
+            Televisions = states.Where(s => IsTelevisionId(s.EntityId) && !companionPlayers.Contains(s.EntityId) && (IsTelevision(s) || allowed.Contains(s.EntityId)))
+                .Select(s => AttachAndroidRemote(MapTelevision(s, allowed.Contains(s.EntityId)), states))
                 .OrderByDescending(s => s.Approved).ThenBy(s => s.Name).ToArray(),
             SyncBoxes = DiscoverSyncBoxes(states)
         };
