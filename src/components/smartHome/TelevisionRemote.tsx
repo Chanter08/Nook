@@ -10,6 +10,7 @@ export default function TelevisionRemote({tv,disconnected,refresh}:{tv:SmartTele
   const [keypad,setKeypad]=useState(false);
   const [target,setTarget]=useState<"tv"|"android">("tv");
   const [volumeDraft,setVolumeDraft]=useState<number|null>(null);
+  const [pendingVolume,setPendingVolume]=useState<{target:number}|null>(null);
   const active=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const mounted=useRef(true);
@@ -20,6 +21,19 @@ export default function TelevisionRemote({tv,disconnected,refresh}:{tv:SmartTele
   const androidOn=!!tv.androidRemote?.available&&tv.androidRemote.state!=="off";
   const navigationOn=android?androidOn:on;
   const routedButtons=new Set(["HOME","MENU","BACK","UP","DOWN","LEFT","RIGHT","ENTER","PLAY","PAUSE"]);
+  const reportedVolume=tv.volume===null?null:Math.round(tv.volume*100);
+  // Keep the requested value visible across stale Home Assistant snapshots.
+  useEffect(()=>{
+    if(pendingVolume&&(reportedVolume===pendingVolume.target||!on||!tv.supportsVolume))setPendingVolume(null);
+  },[pendingVolume,reportedVolume,on,tv.supportsVolume]);
+  useEffect(()=>{
+    if(!pendingVolume)return;
+    const timeout=setTimeout(()=>{
+      setPendingVolume(null);
+      setError("Home Assistant did not confirm the requested volume. Showing the last reported volume.");
+    },20000);
+    return()=>clearTimeout(timeout);
+  },[pendingVolume]);
   async function send(command:TelevisionCommand):Promise<boolean>{
     if(active.current||disconnected||!tv.approved)return false;
     if(command.action==="android_button"){
@@ -31,10 +45,21 @@ export default function TelevisionRemote({tv,disconnected,refresh}:{tv:SmartTele
     catch(e){if(mounted.current)setError(e instanceof Error?e.message:"Remote command failed.");return false;}
     finally{active.current=false;if(mounted.current){setBusy(false);timer.current=setTimeout(()=>{timer.current=null;void refresh();},500);}}
   }
-  const key=(value:string)=>void send({action:android&&routedButtons.has(value)?"android_button":"button",value});
+  async function commitVolume(value:number){
+    if(active.current||locked||!on){setVolumeDraft(null);return;}
+    const request={target:value};
+    setPendingVolume(request);
+    setVolumeDraft(null);
+    const ok=await send({action:"volume",volume:value/100});
+    if(!ok&&mounted.current)setPendingVolume(current=>current===request?null:current);
+  }
+  const key=(value:string)=>{
+    if(!active.current&&!locked&&on&&(value==="VOLUMEUP"||value==="VOLUMEDOWN"))setPendingVolume(null);
+    void send({action:android&&routedButtons.has(value)?"android_button":"button",value});
+  };
   const base="flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-2 py-2 text-sm font-medium text-stone-700 transition active:scale-95 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:border-white/10 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-emerald-950";
   const button=(value:string,label:string,Icon?:LucideIcon,children?:ReactNode,extra="")=><button type="button" className={base+" "+extra} aria-label={label} disabled={locked||!(routedButtons.has(value)?navigationOn:on)} onClick={()=>key(value)}>{Icon&&<Icon size={20}/>}{children??(!Icon?label:null)}</button>;
-  const level=volumeDraft??(tv.volume===null?0:Math.round(tv.volume*100));
+  const level=volumeDraft??pendingVolume?.target??reportedVolume??0;
   return <article className="nook-panel min-w-0 rounded-3xl p-4 sm:p-5">
     <header className="flex items-center gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200"><Tv size={25}/></span><div className="min-w-0 flex-1"><h2 className="break-words font-semibold">{tv.name}</h2><p className="text-xs text-stone-500 dark:text-stone-400">{on?tv.source??"On":tv.available?"Off":"Off / unavailable"}</p></div><button type="button" aria-label={on?"Turn TV off":"Request TV power on"} disabled={locked} onClick={()=>void send({action:on?"turn_off":"turn_on"})} className={base+" h-12 w-12 shrink-0 rounded-full "+(on?"text-red-600":"text-emerald-700")}><Power size={22}/></button></header>
     {!tv.approved?<div className="mt-4 rounded-xl bg-stone-100 p-3 text-sm dark:bg-white/5">Approve this LG webOS television in HA_ALLOWED_ENTITIES to use the remote.<code className="mt-1 block break-all text-xs">{tv.entityId}</code></div>:<>
@@ -55,7 +80,7 @@ export default function TelevisionRemote({tv,disconnected,refresh}:{tv:SmartTele
           <span className="text-center text-[10px] font-medium uppercase tracking-wide text-stone-500">Volume</span><span className="text-center text-[10px] font-medium uppercase tracking-wide text-stone-500">Mute</span><span className="text-center text-[10px] font-medium uppercase tracking-wide text-stone-500">Channel</span>
           {button("VOLUMEDOWN","Volume down",Minus)}{button("GUIDE","Guide",List)}{button("CHANNELDOWN","Channel down",ChevronDown)}
         </div>
-        {tv.supportsVolume&&tv.volume!==null&&<div><div className="flex justify-between text-xs text-stone-500"><span>Volume</span><span>{level}%</span></div><input type="range" min={0} max={100} step={1} value={level} aria-label="Set television volume" disabled={locked||!on} style={gradientRangeStyle(level)} className="nook-range block h-11 w-full cursor-pointer" onChange={e=>setVolumeDraft(Number(e.target.value))} onPointerUp={e=>{const value=Number(e.currentTarget.value);setVolumeDraft(null);void send({action:"volume",volume:value/100});}} onPointerCancel={()=>setVolumeDraft(null)} onKeyUp={e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown"].includes(e.key)){const value=Number(e.currentTarget.value);setVolumeDraft(null);void send({action:"volume",volume:value/100});}}} onBlur={()=>setVolumeDraft(null)}/></div>}
+        {tv.supportsVolume&&tv.volume!==null&&<div><div className="flex justify-between text-xs text-stone-500"><span>Volume</span><span>{level}%</span></div><input type="range" min={0} max={100} step={1} value={level} aria-label="Set television volume" disabled={locked||!on} style={gradientRangeStyle(level)} className="nook-range block h-11 w-full cursor-pointer" onChange={e=>setVolumeDraft(Number(e.target.value))} onPointerUp={e=>{const value=Number(e.currentTarget.value);void commitVolume(value);}} onPointerCancel={()=>setVolumeDraft(null)} onKeyUp={e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown"].includes(e.key)){const value=Number(e.currentTarget.value);void commitVolume(value);}}} onBlur={()=>setVolumeDraft(null)}/></div>}
         <TvSourcePicker sources={tv.supportsSources?tv.sources:[]} current={tv.source} disabled={disconnected||!tv.approved||!on} busy={busy} error={error} onSelect={source=>send({action:"source",value:source})}/>
         <div className="grid grid-cols-3 gap-2">{button("PLAY","Play",Play)}{button("PAUSE","Pause",Pause)}{!android&&button("INFO","Info",Info)}</div>
         {!android&&<><div className="grid grid-cols-2 gap-2">{button("EXIT","Exit",X,"Exit")}{button("CC","Subtitles",undefined,"CC")}</div>
