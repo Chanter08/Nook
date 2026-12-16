@@ -60,3 +60,14 @@ The AC card's Airflow row opens a compact bottom-sheet modal on phones and a cen
 
 ### TV inputs and apps
 The LG TV remote opens a searchable icon grid in a bottom sheet on mobile or centered dialog on desktop. Inputs and consoles are grouped separately from apps. Known services use bundled icon marks; unrecognized names use generic icons and remain selectable. Exact source names reported by Home Assistant are sent unchanged. The green highlight represents the reported active source, not a guessed selection. No network icon downloads, new configuration, or backend changes are needed.
+
+### Combined LG and Android TV remote
+Pair the Xiaomi Mi Box using Home Assistant's Android TV Remote integration (ADB is not required). In Developer tools > States, find the actual LG `media_player` and Mi Box `remote` entity IDs. Keep the LG TV in `HA_ALLOWED_ENTITIES` and add a separate binding in the existing server `.env`:
+
+```dotenv
+HA_ANDROID_TV_REMOTES=media_player.living_room_tv|remote.mi_box
+```
+
+Replace both IDs with the actual IDs. If the Mi Box's companion media_player is also displayed as a separate TV card, optionally append its exact ID as a third field (e.g. `|media_player.mi_box`). Multiple TV bindings can be separated by semicolons. Do not approve the Mi Box media player as a standalone LG TV. Recreate Nook after updating `.env`. The existing TV card will show TV / Mi Box mode buttons; navigation, Home, Back, Settings, Play and Pause go to the selected device, while TV power, volume, channels and inputs remain on the LG. The Mi Box has a separate power button; HDMI input switching remains manual. Only fixed Android key commands are accepted and the server chooses the configured remote, never a client-supplied target. Android TV may stop responding in sleep; wake is not guaranteed. See https://www.home-assistant.io/integrations/androidtv_remote/ .
+
+Automatic pairing: if Home Assistant reports exactly one approved LG webOS television and one approved Android TV Remote device (either its remote entity or its same-device Android media player is in `HA_ALLOWED_ENTITIES`), Nook combines them automatically. The Android TV Remote integration's media players are excluded from standalone webOS cards. Explicit `HA_ANDROID_TV_REMOTES` takes precedence; use it for multiple devices or if the Home Assistant template registry is unavailable. No entity names or HDMI ports are guessed.

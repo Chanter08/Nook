@@ -15,6 +15,7 @@ export interface SmartTelevision {
   entityId:string; name:string; state:string; approved:boolean; available:boolean;
   source:string|null; sources:string[]; volume:number|null; muted:boolean|null;
   supportsVolume:boolean; supportsSources:boolean;
+  androidRemote?:{entityId:string;state:string;available:boolean}|null;
 }
 export interface HdmiInputPreference {source:string;label:string;icon:string}
 export interface SmartSyncBox {
@@ -32,7 +33,7 @@ export const sendSyncBoxCommand=(id:string,command:SyncBoxCommand)=>
   apiRequest<void>("/api/smart-home/sync-boxes/"+encodeURIComponent(id)+"/command",{
     method:"POST",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
   });
-export type TelevisionCommand = {action:"button"|"source";value:string}|{action:"turn_on"|"turn_off"}|{action:"volume";volume:number};
+export type TelevisionCommand = {action:"button"|"source"|"android_button";value:string}|{action:"turn_on"|"turn_off"}|{action:"volume";volume:number};
 export const sendTelevisionCommand=(id:string,command:TelevisionCommand)=>
   apiRequest<void>("/api/smart-home/televisions/"+encodeURIComponent(id)+"/command",{
     method:"POST",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
