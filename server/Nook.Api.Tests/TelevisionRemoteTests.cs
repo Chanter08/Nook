@@ -53,6 +53,21 @@ public class TelevisionRemoteTests
     }
 
     [Fact]
+    public void AutomaticBindingRequiresOneApprovedLgAndOneApprovedAndroidDevice()
+    {
+        var registry = new TelevisionRegistry(["media_player.lg_tv"], [new("remote.xiaomi_tv_box", ["media_player.xiaomi_tv_box"])], ["media_player.xiaomi_tv_box"]);
+        var allowed = new HashSet<string> { "media_player.lg_tv", "media_player.xiaomi_tv_box" };
+        Assert.Equal(("media_player.lg_tv", "remote.xiaomi_tv_box"), HomeAssistantClient.ResolveAutomaticAndroidBinding(registry, allowed)!.Value);
+        Assert.Null(HomeAssistantClient.ResolveAutomaticAndroidBinding(registry, ["media_player.lg_tv"]));
+        Assert.Null(HomeAssistantClient.ResolveAutomaticAndroidBinding(registry, ["media_player.xiaomi_tv_box"]));
+        Assert.Equal("remote.xiaomi_tv_box", HomeAssistantClient.ResolveAutomaticAndroidBinding(registry, ["media_player.lg_tv", "remote.xiaomi_tv_box"])!.Value.Remote);
+        var ambiguous = registry with { AndroidRemotes = [..registry.AndroidRemotes, new("remote.other", ["media_player.other"])] };
+        allowed.Add("media_player.other");
+        Assert.Null(HomeAssistantClient.ResolveAutomaticAndroidBinding(ambiguous, allowed));
+        Assert.Null(HomeAssistantClient.ResolveAutomaticAndroidBinding(registry with { WebOsPlayers = ["media_player.lg_tv", "media_player.other"] }, allowed));
+    }
+
+    [Fact]
     public void OnlyWakeRequestAllowedWhenTvUnavailable()
     {
         var off = Tv with { State = "unavailable", Available = false };

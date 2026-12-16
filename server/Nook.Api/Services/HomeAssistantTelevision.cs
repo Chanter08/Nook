@@ -9,6 +9,8 @@ public sealed record SmartTelevision(string EntityId, string Name, string State,
     public SmartAndroidRemote? AndroidRemote { get; init; }
 }
 public sealed record SmartAndroidRemote(string EntityId, string State, bool Available);
+public sealed record AndroidRegistryRemote(string EntityId, string[] MediaPlayers);
+public sealed record TelevisionRegistry(string[] WebOsPlayers, AndroidRegistryRemote[] AndroidRemotes, string[] AndroidPlayers);
 public sealed record TelevisionCommand(string Action, string? Value = null, decimal? Volume = null);
 
 public sealed partial class HomeAssistantClient
@@ -38,11 +40,62 @@ public sealed partial class HomeAssistantClient
     public static bool IsAndroidRemoteId(string id) =>
         Regex.IsMatch(id, @"\Aremote\.[a-z0-9_]+\z", RegexOptions.CultureInvariant);
 
-    private SmartTelevision AttachAndroidRemote(SmartTelevision tv, HaState[] states)
+    // Use the HA entity registry, not device names or media_player device_class.
+    private async Task<TelevisionRegistry?> ReadTelevisionRegistry(CancellationToken ct)
     {
-        if (!tv.Approved || AndroidBinding(tv.EntityId) is not { } binding) return tv;
-        var state = states.FirstOrDefault(s => s.EntityId == binding.Remote);
-        return tv with { AndroidRemote = new(binding.Remote, state?.State ?? "unavailable",
+        const string template = """
+            {%- set android = integration_entities('androidtv_remote') | list -%}
+            {%- set players = android | select('match', '^media_player\\.') | list -%}
+            {%- set ns = namespace(remotes=[]) -%}
+            {%- for remote in android | select('match', '^remote\\.') -%}
+              {%- set pair = namespace(players=[]) -%}
+              {%- for player in players -%}
+                {%- if device_id(remote) and device_id(remote) == device_id(player) -%}
+                  {%- set pair.players = pair.players + [player] -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {%- set ns.remotes = ns.remotes + [{'entityId': remote, 'mediaPlayers': pair.players}] -%}
+            {%- endfor -%}
+            {{ {'webOsPlayers': integration_entities('webostv') | select('match', '^media_player\\.') | list,
+                 'androidRemotes': ns.remotes, 'androidPlayers': players} | to_json }}
+            """;
+        try
+        {
+            var json = await Request<string>(HttpMethod.Post, "/api/template", new { template }, ct);
+            return JsonSerializer.Deserialize<TelevisionRegistry>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        }
+        catch (SmartHomeException) { return null; }
+        catch (JsonException) { return null; }
+    }
+
+    public static (string Television, string Remote)? ResolveAutomaticAndroidBinding(TelevisionRegistry registry, HashSet<string> allowed)
+    {
+        var televisions = registry.WebOsPlayers.Where(id => IsTelevisionId(id) && allowed.Contains(id)).Distinct().ToArray();
+        // Preserve the server allowlist: an already approved Android media player
+        // authorizes its same-device Android TV Remote companion.
+        var remotes = registry.AndroidRemotes.Where(r => IsAndroidRemoteId(r.EntityId) &&
+            (allowed.Contains(r.EntityId) || r.MediaPlayers.Any(id => IsTelevisionId(id) && allowed.Contains(id))))
+            .Select(r => r.EntityId).Distinct().ToArray();
+        return televisions.Length == 1 && remotes.Length == 1 ? (televisions[0], remotes[0]) : null;
+    }
+
+    private Dictionary<string, string> ResolveAndroidBindings(TelevisionRegistry? registry)
+    {
+        var allowed = Approved;
+        var bindings = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var id in allowed.Where(IsTelevisionId))
+            if (AndroidBinding(id) is { } binding) bindings[id] = binding.Remote;
+        // Never override explicit configuration or guess among multiple devices.
+        if (bindings.Count == 0 && registry is not null && ResolveAutomaticAndroidBinding(registry, allowed) is { } pair)
+            bindings[pair.Television] = pair.Remote;
+        return bindings;
+    }
+
+    private static SmartTelevision AttachAndroidRemote(SmartTelevision tv, HaState[] states, string? remoteId)
+    {
+        if (!tv.Approved || remoteId is null) return tv;
+        var state = states.FirstOrDefault(s => s.EntityId == remoteId);
+        return tv with { AndroidRemote = new(remoteId, state?.State ?? "unavailable",
             state is not null && state.State is not ("unknown" or "unavailable")) };
     }
 
@@ -125,11 +178,14 @@ public sealed partial class HomeAssistantClient
         var tv = MapTelevision(state, true);
         if (command.Action == "android_button")
         {
-            if (AndroidBinding(entityId) is not { } binding)
-                throw new SmartHomeException(403, "No Android TV remote is configured for this television.");
-            var remote = await Request<HaState>(HttpMethod.Get, "/api/states/" + binding.Remote, null, ct);
-            if (remote.EntityId != binding.Remote) throw new SmartHomeException(400, "Unexpected remote entity.");
-            tv = AttachAndroidRemote(tv, [remote]);
+            var remoteId = AndroidBinding(entityId)?.Remote;
+            if (remoteId is null)
+                remoteId = ResolveAndroidBindings(await ReadTelevisionRegistry(ct)).GetValueOrDefault(entityId);
+            if (remoteId is null)
+                throw new SmartHomeException(403, "No approved Android TV remote is linked to this television.");
+            var remote = await Request<HaState>(HttpMethod.Get, "/api/states/" + remoteId, null, ct);
+            if (remote.EntityId != remoteId) throw new SmartHomeException(400, "Unexpected remote entity.");
+            tv = AttachAndroidRemote(tv, [remote], remoteId);
         }
         var (domain, service, data) = command.Action == "android_button"
             ? BuildAndroidCommand(tv, command) : BuildTelevisionCommand(tv, command);
