@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { CheckCircle2, Plus, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationSettings from "@/components/NotificationSettings";
@@ -9,6 +9,10 @@ import { useChores } from "@/hooks/useChores";
 
 function UsPage() {
   const [adding, setAdding] = useState(false);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#notifications") document.getElementById("notifications")?.scrollIntoView({ block: "start" });
+  }, [hash]);
   const { chores, loading, error, actionError, busyIds, refresh, createChore, complete, restore, remove } = useChores();
 
   const activeChores = useMemo(() => chores.filter((chore) => !chore.isCompleted).sort((a, b) => {

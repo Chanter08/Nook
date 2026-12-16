@@ -7,6 +7,8 @@ namespace Nook.Api.Endpoints;
 
 public static class PushEndpoints {
  public sealed record Keys(string P256dh,string Auth);
+ public sealed record NativeRegisterRequest(string Token,Prefs Preferences);
+ public sealed record NativeTokenRequest(string Token);
  public sealed record RegisterRequest(string Endpoint,Keys Keys);
  public sealed record Prefs(bool MealsEnabled,bool ChoresEnabled,bool EventsEnabled,bool PantryEnabled,int ReminderHour);
 
@@ -16,7 +18,9 @@ public static class PushEndpoints {
    ? Results.Problem("Web Push is not configured.",statusCode:503)
    : Results.Ok(new { publicKey=c["WebPush:PublicKey"] }));
   g.MapPost("/subscriptions",Register);
-  g.MapPost("/native",RegisterNative);
+  g.MapPost("/native/android",RegisterNative);
+  g.MapPost("/native",RegisterAppleNative);
+  g.MapPut("/native/android/{id:guid}/token",RotateNative);
   g.MapGet("/subscriptions/{id:guid}",Read);
   g.MapPut("/subscriptions/{id:guid}",Save);
   g.MapDelete("/subscriptions/{id:guid}",Delete);
@@ -39,7 +43,7 @@ public static class PushEndpoints {
    host.EndsWith(".wns.windows.com",StringComparison.OrdinalIgnoreCase);
  }
  public sealed record NativeRequest(string DeviceToken,string Environment,Guid? Id);
- private static async Task<IResult> RegisterNative(NativeRequest data,HttpRequest req,NookDbContext db,IConfiguration config,CancellationToken ct) {
+ private static async Task<IResult> RegisterAppleNative(NativeRequest data,HttpRequest req,NookDbContext db,IConfiguration config,CancellationToken ct) {
   if(!ApplePushSender.Configured(config)) return Results.Problem("Apple Push is not configured.",statusCode:503);
   if(!ApplePushSender.ValidToken(data.DeviceToken)||data.Environment!=config["ApplePush:Environment"])
    return Results.BadRequest(new {message="Invalid device token or APNs environment."});
@@ -76,6 +80,26 @@ public static class PushEndpoints {
   await db.SaveChangesAsync(ct);
   return Results.Ok(new { s.Id,token=s.AccessToken,preferences=View(s) });
  }
+ private static bool ValidNativeToken(string? token) => token is { Length: >= 20 and <= 800 } && token.All(c=>char.IsAsciiLetterOrDigit(c)||c is ':' or '-' or '_');
+ private static async Task<IResult> RegisterNative(NativeRegisterRequest data,NookDbContext db,IConfiguration config,CancellationToken ct) {
+  if(!NativePushSender.Configured(config)) return Results.Problem("Android push is not configured.",statusCode:503);
+  if(!ValidNativeToken(data.Token)||data.Preferences is null||data.Preferences.ReminderHour is <0 or >23) return Results.BadRequest(new {message="Invalid device token or preferences."});
+  var endpoint=NativePushSender.Prefix+data.Token;
+  if(await db.PushSubscriptions.AnyAsync(x=>x.Endpoint==endpoint,ct)) return Results.Conflict(new {message="Device is already registered. Disable and re-enable Android push to obtain a new token."});
+  var p=data.Preferences;
+  var s=new PushSubscription {Id=Guid.NewGuid(),CreatedAtUtc=DateTime.UtcNow,Endpoint=endpoint,P256dh="",Auth="",AccessToken=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),MealsEnabled=p.MealsEnabled,ChoresEnabled=p.ChoresEnabled,EventsEnabled=p.EventsEnabled,PantryEnabled=p.PantryEnabled,ReminderHour=p.ReminderHour};
+  db.PushSubscriptions.Add(s);
+  await db.SaveChangesAsync(ct);
+  return Results.Ok(new {s.Id,token=s.AccessToken,preferences=View(s)});
+ }
+ private static async Task<IResult> RotateNative(Guid id,NativeTokenRequest data,HttpRequest req,NookDbContext db,CancellationToken ct) {
+  var s=await db.PushSubscriptions.FindAsync([id],ct);
+  if(s is null||!NativePushSender.IsNative(s)||!Authorized(req,s)) return Results.NotFound();
+  if(!ValidNativeToken(data.Token)) return Results.BadRequest(new {message="Invalid device token."});
+  var endpoint=NativePushSender.Prefix+data.Token;
+  if(await db.PushSubscriptions.AnyAsync(x=>x.Id!=id&&x.Endpoint==endpoint,ct)) return Results.Conflict(new {message="Device token already registered."});
+  s.Endpoint=endpoint;await db.SaveChangesAsync(ct);return Results.NoContent();
+ }
  private static async Task<IResult> Read(Guid id,HttpRequest req,NookDbContext db,CancellationToken ct) {
   var s=await db.PushSubscriptions.FindAsync([id],ct);
   return s is null || !Authorized(req,s)?Results.NotFound():Results.Ok(View(s));
@@ -93,14 +117,15 @@ public static class PushEndpoints {
   if(s is null || !Authorized(req,s)) return Results.NotFound();
   db.PushSubscriptions.Remove(s);await db.SaveChangesAsync(ct);return Results.NoContent();
  }
- private static async Task<IResult> Test(Guid id,HttpRequest req,NookDbContext db,WebPushSender sender,CancellationToken ct) {
+ private static async Task<IResult> Test(Guid id,HttpRequest req,NookDbContext db,WebPushSender sender,NativePushSender native,CancellationToken ct) {
   var s=await db.PushSubscriptions.FindAsync([id],ct);
   if(s is null || !Authorized(req,s))return Results.NotFound();
-  try { await sender.SendAsync(s,"Nook notifications are ready","You can receive reminders on this device.","/us",ct);return Results.NoContent(); }
+  try { if(NativePushSender.IsNative(s)) await native.SendAsync(s,"Nook notifications are ready","You can receive reminders on this device.","/us",Guid.NewGuid().ToString(),ct); else await sender.SendAsync(s,"Nook notifications are ready","You can receive reminders on this device.","/us",ct);return Results.NoContent(); }
   catch(ApplePushExpiredException) {
    db.PushSubscriptions.Remove(s);await db.SaveChangesAsync(ct);
    return Results.Problem("Subscription expired; enable again.",statusCode:410);
   }
+  catch(FirebaseAdmin.Messaging.FirebaseMessagingException ex) when(ex.MessagingErrorCode==FirebaseAdmin.Messaging.MessagingErrorCode.Unregistered) { db.PushSubscriptions.Remove(s);await db.SaveChangesAsync(ct);return Results.Problem("Subscription expired; enable again.",statusCode:410); }
   catch(WebPush.WebPushException ex) when(ex.StatusCode is System.Net.HttpStatusCode.Gone or System.Net.HttpStatusCode.NotFound) {
    db.PushSubscriptions.Remove(s);await db.SaveChangesAsync(ct);
    return Results.Problem("Subscription expired; enable again.",statusCode:410);

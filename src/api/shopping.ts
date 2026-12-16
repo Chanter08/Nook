@@ -2,7 +2,7 @@ import { apiRequest } from "@/api/client";
 import type { AddShoppingItemPayload, ShoppingCatalogSuggestion, ShoppingListResponse } from "@/types/shopping";
 
 export function getShoppingList(signal?: AbortSignal) {
-  return apiRequest<ShoppingListResponse>("/api/shopping", { signal });
+  return apiRequest<ShoppingListResponse>("/api/shopping", { signal, cache: "no-store" });
 }
 
 export function searchShoppingCatalog(query: string, signal?: AbortSignal) {
@@ -11,9 +11,9 @@ export function searchShoppingCatalog(query: string, signal?: AbortSignal) {
       { signal }
     );
   }
-export function addShoppingItem(payload: AddShoppingItemPayload) {
+export function addShoppingItem(payload: AddShoppingItemPayload, signal?:AbortSignal) {
   return apiRequest<{ id: number; name: string; merged: boolean }>("/api/shopping/items", {
-    method: "POST",
+    method: "POST", signal,
     body: JSON.stringify(payload)
   });
 }
@@ -37,8 +37,8 @@ export function restoreShoppingItem(id: number, signal?: AbortSignal) {
   });
 }
 
-export function clearCompletedShoppingItems() {
+export function clearCompletedShoppingItems(signal?:AbortSignal) {
   return apiRequest<{ deleted: number }>("/api/shopping/completed", {
-    method: "DELETE"
+    method: "DELETE", signal
   });
 }

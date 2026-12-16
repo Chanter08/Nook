@@ -1,4 +1,4 @@
-import { CheckSquare, ShoppingBasket } from "lucide-react";
+import { CheckSquare, ShoppingBasket, Utensils, CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ShoppingListResponse } from "@/types/shopping";
 
@@ -8,30 +8,15 @@ interface HomeQuickActionsProps {
   onShoppingOpen: () => void;
 }
 
+const tile = "nook-action-tile group flex min-w-0 min-h-24 flex-col items-center justify-center gap-2 rounded-2xl px-1.5 py-3 text-center transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-emerald-600 sm:min-h-28";
+const iconClass = "text-emerald-800 dark:text-emerald-300";
 function HomeQuickActions({ shoppingList, shoppingLoading, onShoppingOpen }: HomeQuickActionsProps) {
   return (
-    <section>
-      <h2 className="mb-3 text-lg font-semibold text-stone-900 dark:text-stone-100">Our home</h2>
-
-      <div className="grid h-[calc(100%-2.25rem)] grid-cols-2 gap-3">
-        <button type="button" onClick={onShoppingOpen} className="flex flex-col rounded-3xl bg-stone-100 p-5 text-left text-stone-900 transition hover:bg-stone-200 dark:bg-white/[0.055] dark:text-stone-100 dark:ring-1 dark:ring-white/[0.06] dark:hover:bg-white/[0.08]">
-          <ShoppingBasket size={24} className="mb-auto text-stone-700 dark:text-emerald-400" />
-          <p className="mt-8 font-medium">Shopping</p>
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-            {shoppingLoading && !shoppingList
-              ? "Loading..."
-              : shoppingList
-                ? `${shoppingList.itemCount} ${shoppingList.itemCount === 1 ? "item" : "items"}`
-                : "View list"}
-          </p>
-        </button>
-
-        <Link to="/us" className="flex flex-col rounded-3xl bg-stone-100 p-5 text-left text-stone-900 transition hover:bg-stone-200 dark:bg-white/[0.055] dark:text-stone-100 dark:ring-1 dark:ring-white/[0.06] dark:hover:bg-white/[0.08]">
-          <CheckSquare size={24} className="mb-auto text-stone-700 dark:text-emerald-400" />
-          <p className="mt-8 font-medium">Chores</p>
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">View chores</p>
-        </Link>
-      </div>
+    <section aria-label="Quick actions" className="mt-5 grid grid-cols-4 gap-2 sm:gap-3">
+      <Link to="/us" className={tile}><CheckSquare size={23} className={iconClass} /><span className="text-xs font-semibold sm:text-sm">Chores</span><span className="text-[10px] text-stone-500 dark:text-stone-400">To do</span></Link>
+      <Link to="/plans" className={tile}><CalendarDays size={23} className={iconClass} /><span className="text-xs font-semibold sm:text-sm">Plans</span><span className="text-[10px] text-stone-500 dark:text-stone-400">Calendar</span></Link>
+      <button type="button" onClick={onShoppingOpen} className={tile}><ShoppingBasket size={23} className={iconClass} /><span className="text-xs font-semibold sm:text-sm">Shopping</span><span className="text-[10px] text-stone-500 dark:text-stone-400">{shoppingLoading && !shoppingList ? "Loading" : shoppingList ? shoppingList.itemCount + (shoppingList.itemCount === 1 ? " item" : " items") : "View list"}</span></button>
+      <Link to="/meals" className={tile}><Utensils size={23} className={iconClass} /><span className="text-xs font-semibold sm:text-sm">Meals</span><span className="text-[10px] text-stone-500 dark:text-stone-400">Recipes</span></Link>
     </section>
   );
 }

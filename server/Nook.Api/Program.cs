@@ -12,7 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpClient();
 builder.Services.AddMemoryCache();
-builder.Services.AddHttpClient<HomeAssistantClient>(client => client.Timeout = TimeSpan.FromSeconds(8))
+builder.Services.AddSingleton<HdmiInputPreferences>();
+builder.Services.AddHttpClient<HomeAssistantClient>(client => client.Timeout = TimeSpan.FromSeconds(60))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
 builder.Services.AddDbContext<NookDbContext>(options =>
@@ -24,6 +25,7 @@ builder.Services.AddDbContext<NookDbContext>(options =>
 builder.Services.AddHttpClient("apple-push").ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler {AllowAutoRedirect=false});
 builder.Services.AddSingleton<ApplePushSender>();
 builder.Services.AddScoped<WebPushSender>();
+builder.Services.AddSingleton<NativePushSender>();
 builder.Services.AddScoped<RecurringExpenseService>();
 builder.Services.AddHostedService<RecurringExpenseWorker>();
 builder.Services.AddHostedService<PushReminderWorker>();
@@ -222,9 +224,10 @@ app.MapPlantEndpoints();
 app.MapHouseholdEndpoints();
 app.MapSmartHomeEndpoints();
 
-app.MapGet("/health", async (NookDbContext db) =>
+app.MapGet("/health", async (NookDbContext db, HttpContext context, CancellationToken ct) =>
 {
-    var databaseAvailable = await db.Database.CanConnectAsync();
+    context.Response.Headers.CacheControl = "no-store";
+    var databaseAvailable = await db.Database.CanConnectAsync(ct);
 
     return databaseAvailable
         ? Results.Ok(new { status = "healthy" })

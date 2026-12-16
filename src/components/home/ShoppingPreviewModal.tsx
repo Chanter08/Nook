@@ -84,7 +84,7 @@ function ShoppingPreviewModal({
             </div>
           )}
 
-          {!loading && !error && actionError && (
+          {actionError && (
             <div className="my-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{actionError}</div>
           )}
 

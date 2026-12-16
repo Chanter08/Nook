@@ -10,6 +10,9 @@ services:
       HomeAssistant__BaseUrl: "${HA_BASE_URL:-}"
       HomeAssistant__AccessToken: "${HA_ACCESS_TOKEN:-}"
       HomeAssistant__AllowedEntities: "${HA_ALLOWED_ENTITIES:-}"
+      HomeAssistant__AirflowEntities: "${HA_AIRFLOW_ENTITIES:-}"
+      HomeAssistant__AndroidTvRemotes: "${HA_ANDROID_TV_REMOTES:-}"
+      HomeAssistant__SyncBoxes: "${HA_SYNC_BOXES:-}"
       ConnectionStrings__NookDb: "Server=nook-db,1433;Database=Nook;User Id=sa;Password=${SQL_SA_PASSWORD};Encrypt=False;TrustServerCertificate=True"
       WebPush__PublicKey: "${WEB_PUSH_PUBLIC_KEY:-}"
       WebPush__PrivateKey: "${WEB_PUSH_PRIVATE_KEY:-}"
@@ -28,6 +31,7 @@ services:
       OpenAI__PlantModel: "gpt-5.4-mini"
     volumes:
       - nook-plant-images:/app/wwwroot/images/plants
+      - nook-smart-home:/app/data/smart-home
     depends_on:
       - nook-db
 
@@ -46,5 +50,6 @@ services:
 volumes:
   nook-sql:
   nook-plant-images:
+  nook-smart-home:
 
   
