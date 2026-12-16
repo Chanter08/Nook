@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { shoppingDeadline } from "@/lib/shoppingDeadline";
 import { ApiError } from "@/api/client";
 import { addShoppingItem, clearCompletedShoppingItems, completeShoppingItem, getShoppingList, restoreShoppingItem } from "@/api/shopping";
 import { applyCheck, normalizeShoppingList, projectedList, readShoppingSnapshot, removeCachedItem, saveShoppingSnapshot, type ShoppingSnapshot } from "@/lib/offlineShopping";
@@ -38,71 +39,75 @@ function persist(next: ShoppingSnapshot) {
   saveShoppingSnapshot(next);
   snapshot = next;
 }
-function deadline<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const controller = new AbortController();
-  // Allow mobile/Tailscale connections time to wake up and complete the request.
-  const timeout = window.setTimeout(() => controller.abort(), 20000);
-  return run(controller.signal).finally(() => window.clearTimeout(timeout));
-}
+const deadline=shoppingDeadline;
 let syncing: Promise<void> | null = null;
 let mutation: Promise<unknown> | null = null;
+let reading: Promise<boolean> | null = null;
+let writesRevision=0;
 
-async function sync() {
-  if (mutation) return;
-  publish({ loading: !snapshot.list, error: false });
-  let pendingFailure: unknown = null;
-  try {
-    // PATCH sets an absolute completion state, so retry after an ambiguous failure is safe.
-    for (const id of Object.keys(snapshot.pending)) {
-      const check = snapshot.pending[id];
-      if (!check) continue;
-      let removed = false;
-      try {
-        await deadline(signal => check.completed
-          ? completeShoppingItem(Number(id), signal)
-          : restoreShoppingItem(Number(id), signal));
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) removed = true;
-        else { pendingFailure = error; break; }
-      }
-      const pending = { ...snapshot.pending };
-      if (pending[id]?.token === check.token) delete pending[id];
-      const list = snapshot.list
-        ? removed ? removeCachedItem(snapshot.list, Number(id)) : applyCheck(snapshot.list, Number(id), check.completed)
-        : null;
-      try { persist({ ...snapshot, list, pending }); }
-      catch (error) { pendingFailure = error; break; }
-      publish(removed ? { actionError: "An item was removed on the server before your change could sync." } : {});
-    }
-    const list = normalizeShoppingList(await deadline(getShoppingList));
-    const next = { ...snapshot, list, savedAt: new Date().toISOString() };
-    try { persist(next); }
-    catch {
-      snapshot = next;
-      publish({ actionError: "This device could not save the shopping list for offline use." });
-    }
-    // A failed pending write must never prevent fetching the current list.
-    // Keep unsent changes queued and projected locally until a later sync.
-    publish({ offline: pendingFailure !== null, error: false,
-      ...(pendingFailure !== null ? { actionError: "Shopping list refreshed, but some saved changes could not sync. Your changes are still queued; use Sync now to retry." } : {}) });
-  } catch (error) {
-    // A server outage can occur even while navigator.onLine is true.
-    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-      publish({ offline: true, error: !snapshot.list, actionError: "Server access denied. Local changes have not been synced." });
-    } else {
-      const message = error instanceof Error && error.name === "AbortError"
-        ? "The shopping list request timed out. Check your Nook connection and retry."
-        : error instanceof Error ? error.message : "The shopping list could not be refreshed.";
-      publish({ offline: true, error: !snapshot.list, actionError: message });
-    }
-  } finally { publish({ loading: false }); }
+// Reads do not depend on the offline-write queue. A successful response is
+// displayed immediately, even when pending writes cannot be synchronized.
+function readLatest():Promise<boolean> {
+  if(reading)return reading;
+  const revision=writesRevision;
+  publish({loading:!snapshot.list,error:false});
+  reading=(async()=>{
+    try{
+      const list=normalizeShoppingList(await deadline(getShoppingList));
+      // A write completed during this read. Keep its newer local state and
+      // let the next refresh reconcile; never overwrite it with an old GET.
+      if(revision!==writesRevision)return true;
+      const next={...snapshot,list,savedAt:new Date().toISOString()};
+      let storageError=false;
+      try{persist(next);}
+      catch{snapshot=next;storageError=true;}
+      publish({offline:false,error:false,loading:false,...(storageError?{actionError:"This device could not save the shopping list for offline use."}:Object.keys(snapshot.pending).length===0?{actionError:null}:{})});
+      return true;
+    }catch(error){
+      const message=error instanceof ApiError&&(error.status===401||error.status===403)
+        ?"Server access denied. Local changes have not been synced."
+        :error instanceof Error&&error.name==="TimeoutError"
+          ?"Shopping list request timed out. Check Nook's server status and retry."
+          :error instanceof Error?error.message:"The shopping list could not be refreshed.";
+      publish({offline:true,error:!snapshot.list,actionError:message});
+      return false;
+    }finally{publish({loading:false});}
+  })().finally(()=>{reading=null;});
+  return reading;
 }
-function refresh(): Promise<void> {
-  if (syncing) return syncing;
-  syncing = sync().finally(() => {
-    syncing = null;
-    if (!view.offline && Object.keys(snapshot.pending).length > 0) void refresh();
-  });
+async function sync(){
+  if(mutation)return;
+  // Fetch before any write, even if a large queue has been restored.
+  if(!await readLatest())return;
+  let changed=false;
+  for(const id of Object.keys(snapshot.pending).slice(0,3)){
+    const check=snapshot.pending[id];
+    if(!check)continue;
+    let removed=false;
+    try{
+      await deadline(signal=>check.completed?completeShoppingItem(Number(id),signal):restoreShoppingItem(Number(id),signal),8000);
+    }catch(error){
+      if(error instanceof ApiError&&error.status===404)removed=true;
+      else{
+        publish({actionError:"The list is loaded, but saved changes could not sync. Your changes are still queued; use Sync now to retry."});
+        return;
+      }
+    }
+    writesRevision++;
+    changed=true;
+    const pending={...snapshot.pending};
+    if(pending[id]?.token===check.token)delete pending[id];
+    const list=snapshot.list?(removed?removeCachedItem(snapshot.list,Number(id)):applyCheck(snapshot.list,Number(id),check.completed)):null;
+    try{persist({...snapshot,list,pending});}
+    catch{publish({actionError:"Could not persist the sync result. Your saved changes remain queued."});return;}
+    publish(removed?{actionError:"An item was removed on the server before your change could sync."}:{});
+  }
+  if(changed)await readLatest();
+}
+function refresh():Promise<void>{
+  if(mutation)return readLatest().then(()=>{});
+  if(syncing)return readLatest().then(()=>{});
+  syncing=sync().finally(()=>{syncing=null;});
   return syncing;
 }
 function setChecked(id: number, completed: boolean) {
@@ -122,26 +127,30 @@ async function completeItem(id: number) { setChecked(id, true); }
 async function restoreItem(id: number) { setChecked(id, false); }
 async function addItem(item: AddShoppingItemPayload) {
   await refresh();
-  if (view.offline || view.pendingCount || mutation) throw new Error("Reconnect and sync your shopping list before adding items.");
-  const operation = addShoppingItem(item);
+  if (view.offline || view.pendingCount || mutation || syncing) throw new Error("Reconnect and sync your shopping list before adding items.");
+  const operation = deadline(signal=>addShoppingItem(item,signal));
   mutation = operation;
   try { await operation; }
-  finally { mutation = null; }
-  await refresh();
+  catch(error) {
+    if(error instanceof Error&&error.name==="TimeoutError") throw new Error("The add request timed out. Refresh the list before trying again; the server may have received it.");
+    throw error;
+  }
+  finally { writesRevision++; mutation = null; void refresh(); }
 }
 async function clearCompleted() {
   if (mutation) return;
   await refresh();
-  if (view.offline || view.pendingCount || mutation) {
+  if (view.offline || view.pendingCount || mutation || syncing) {
     publish({ actionError: "Reconnect and sync before clearing completed items." });
     return;
   }
   publish({ clearingCompleted: true, actionError: null });
-  const operation = clearCompletedShoppingItems();
+  const operation = deadline(clearCompletedShoppingItems);
   mutation = operation;
   try { await operation; }
   catch { publish({ actionError: "Couldn't clear completed items. Refresh to check the latest list." }); }
   finally {
+    writesRevision++;
     mutation = null;
     publish({ clearingCompleted: false });
     await refresh();

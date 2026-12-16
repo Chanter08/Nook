@@ -32,6 +32,10 @@ export default defineConfig({
 
   server: {
     proxy: {
+      "/health": {
+        target: process.env.NOOK_PREVIEW_API || "http://localhost:5030",
+        changeOrigin: true,
+      },
       "/api": {
         target: process.env.NOOK_PREVIEW_API || "http://localhost:5030",
         changeOrigin: true,
