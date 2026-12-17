@@ -70,6 +70,12 @@ Open NookNative.xcodeproj in Xcode and choose an available simulator to run and 
 
 NookNative/API.swift is the HTTP boundary; Models.swift holds client contracts. Meals.swift, Cooking.swift, RecipeLibrary.swift, Inventory.swift, Plants.swift, Household.swift, Editors.swift and SmartHome.swift hold feature code. OfflineShopping.swift handles offline shopping; Notifications.swift handles notification behavior. WidgetRefresh.swift, Shared/WidgetSnapshot.swift and NookWidgets/NookWidgets.swift support widgets. Review native-ios/README.md and project.yml in that branch for signing and setup details.
 
+### Native iOS push and widget boundary
+
+The native-iOS branch adds an optional APNs backend provider that has **not** been deployed by the shared main release. It uses POST /api/push/native and the existing subscription preference/test/delete routes; registration access tokens are stored in Keychain. Its branch-specific server settings are APPLE_PUSH_TEAM_ID, APPLE_PUSH_KEY_ID, APPLE_PUSH_PRIVATE_KEY, APPLE_PUSH_BUNDLE_ID and APPLE_PUSH_ENVIRONMENT (development for sandbox, production for release). Do not configure production or merge the branch merely to build the app. Test its backend on isolated infrastructure first.
+
+The real native app expects a trusted HTTPS server origin, not a path or insecure HTTP. Both signed app and widget require matching App Groups capability (group.com.argoe.nook.native); the app requires matching Push Notifications capability/provisioning for APNs. The widget shares an opt-in minimal timestamped snapshot, not server credentials. See the [native branch README](https://github.com/Chanter08/Nook/blob/feature/native-ios/native-ios/README.md) for precise setup and limitations.
+
 ## Capacitor wrapper on main
 
 This is separate from the Swift app above. The main package has build:ios and capacitor.config.ts (app ID com.argoe.nook, webDir dist). On a Mac:
