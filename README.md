@@ -15,6 +15,7 @@ This README is the starting point for anyone who wants to **understand, run, mai
 | Deploy, recover or debug the home server | [Operations runbook](docs/handbook/05-operations.md) |
 | Learn the integrations and their configuration | [Integrations and security](docs/handbook/06-integrations.md) |
 | Make a change safely, with tests and a PR | [Contributor walkthrough](docs/handbook/07-contributing.md) |
+| Build or troubleshoot the native Android and iOS clients | [Mobile development](docs/handbook/08-mobile.md) |
 
 ## What actually runs?
 
@@ -34,7 +35,7 @@ The browser is the user interface. The API is a C# program responsible for busin
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4 |
 | Backend | ASP.NET Core Minimal APIs, .NET 9 |
 | Database | SQL Server 2022 Express, EF Core 9 |
-| Mobile | Capacitor iOS project on main; check separate mobile branches for platform-specific work |
+| Mobile | Capacitor iOS wrapper on main; separate Kotlin/Compose Android and Swift iOS branches |
 | Delivery | GitHub Actions, GHCR, Docker Compose, Windows self-hosted runner |
 
 ## Quick local setup
@@ -65,4 +66,4 @@ The [feature guide](docs/handbook/03-features.md) links to the existing detailed
 
 ## Handbook maintenance
 
-This handbook was initially checked against main/develop commit `44c01007c7542e06b2c686de94f568f7923a1262` (17 December 2026). It covers the shared web/backend code; it is not a certification of the live server or native-only branches. Update the relevant handbook section in the same PR whenever behavior, routes, configuration, deployment or data storage changes. Examples use fictitious values.
+This handbook was initially checked against main/develop commit `44c01007c7542e06b2c686de94f568f7923a1262` (17 December 2026). It covers the shared web/backend code; mobile guide also checks the separate branch build configurations; it is not a certification of the live server or platform parity. Update the relevant handbook section in the same PR whenever behavior, routes, configuration, deployment or data storage changes. Examples use fictitious values.

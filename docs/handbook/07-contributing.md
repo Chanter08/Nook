@@ -74,7 +74,7 @@ git status
 
 ## Mobile development boundary
 
-main contains Capacitor configuration (app ID com.argoe.nook, webDir dist), iOS project and npm run build:ios. Native releases require packaging/sync and platform toolchains; a web image deployment does not automatically replace an installed native bundle. The API base URL needs to be reachable from the device and CORS must match the runtime origin. iOS signing/build requires macOS/Xcode; Android-specific build and push setup belongs to the branch containing that project. Inspect that branch before documenting its commands or claiming platform parity.
+main contains Capacitor configuration (app ID com.argoe.nook, webDir dist), iOS project and npm run build:ios. Native releases require packaging/sync and platform toolchains; a web image deployment does not automatically replace an installed native bundle. The API base URL needs to be reachable from the device and CORS must match the runtime origin. iOS signing/build requires macOS/Xcode; Android-specific build and push setup belongs to the branch containing that project. See [mobile development](08-mobile.md) for verified branch names, native toolchains and build instructions. Inspect the branch before claiming platform parity.
 
 ## Pull request checklist
 
@@ -92,4 +92,4 @@ API: the server's HTTP interface. DTO: data transferred between client and serve
 
 ## Known documentation gaps
 
-This handbook was assembled from the shared main/develop snapshot, selected source files and existing feature notes. It does not claim that every branch, actual server setting, payload field or external provider was executed or audited. Future expansions should add generated API schemas, full database diagrams, native-branch-specific build instructions, screenshot-based UI guide and a tested disaster-recovery exercise. Keep these honest and updated rather than documenting assumptions as facts.
+This handbook was assembled from the shared main/develop snapshot, selected source files and existing feature notes. It does not claim that every branch, actual server setting, payload field or external provider was executed or audited. Future expansions should add generated API schemas, full database diagrams, deeper native feature parity tests, screenshot-based UI guide and a tested disaster-recovery exercise. Keep these honest and updated rather than documenting assumptions as facts.
