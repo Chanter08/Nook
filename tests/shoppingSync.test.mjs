@@ -16,7 +16,7 @@ test("invalid responses never replace a valid list with an empty list",()=>{
   for(const bad of [null,{},[],{...list,items:"bad"},{...list,items:[null]}])assert.throws(()=>normalizeShoppingList(bad));
   assert.equal(normalizeShoppingList(list).itemCount,2);
 });
-function store({get,write,pending={},cached=null}){
+function store({get,write,edit,fallback,pending={},cached=null}){
   let view;
   let saved={list:cached,savedAt:null,pending};
   let effects=[];
@@ -25,12 +25,12 @@ function store({get,write,pending={},cached=null}){
   const require=id=>{
     if(id==="react")return {useEffect:f=>effects.push(f),useSyncExternalStore:(_s,g)=>g()};
     if(id==="@/api/client")return {ApiError:class extends Error{}};
-    if(id==="@/api/shopping")return {getShoppingList:get,completeShoppingItem:write,restoreShoppingItem:write};
+    if(id==="@/api/shopping")return {getShoppingList:get,getShoppingListFallback:fallback,updateShoppingItem:edit,completeShoppingItem:write,restoreShoppingItem:write};
     if(id==="@/lib/shoppingDeadline")return {shoppingDeadline:run=>run(new AbortController().signal)};
     if(id==="@/lib/offlineShopping")return {readShoppingSnapshot:()=>saved,saveShoppingSnapshot:s=>{saved=s;},normalizeShoppingList,projectedList,applyCheck,removeCachedItem,emptyShoppingSnapshot};
     throw Error(id);
   };
-  vm.runInNewContext(source,{module,exports:module.exports,require,Date,Math,Promise,Error,console});
+  vm.runInNewContext(source,{module,exports:module.exports,require,Date,Math,Promise,Error,TypeError,console});
   return {view:()=>module.exports.useShoppingList(),saved:()=>saved};
 }
 test("fresh list is displayed before a stalled offline write",async()=>{
@@ -64,4 +64,35 @@ test("a damaged cached list does not discard its valid pending changes",()=>{
   Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:()=>JSON.stringify({list:{items:"invalid"},pending:{"1":{completed:true,token:"keep"}},savedAt:null})}});
   try{const saved=readShoppingSnapshot();assert.equal(saved.list,null);assert.equal(saved.pending["1"].token,"keep");}
   finally{if(original)Object.defineProperty(globalThis,"localStorage",original);else delete globalThis.localStorage;}
+});
+
+test("shopping read retries a failed fetch with the independent transport",async()=>{
+  let fallbacks=0;
+  const s=store({get:async()=>{throw new TypeError("fetch failed");},fallback:async()=>{fallbacks++;return list;}});
+  await s.view().refresh();
+  assert.equal(fallbacks,1);
+  assert.equal(s.view().shoppingList.items.length,2);
+  assert.equal(s.view().offline,false);
+});
+
+test("edit saves the existing item and updates the local snapshot without duplicates",async()=>{
+  let server=list;
+  const s=store({get:async()=>server,edit:async(id,payload)=>{
+    const updated={...server.items.find(i=>i.id===id),...payload};
+    server={...server,items:server.items.map(i=>i.id===id?updated:i)};
+    return updated;
+  }});
+  await s.view().refresh();
+  await s.view().editItem(1,{name:"Oat milk",quantity:2});
+  assert.equal(s.view().shoppingList.items.length,2);
+  assert.equal(s.view().shoppingList.items.find(i=>i.id===1).name,"Oat milk");
+  assert.equal(s.saved().list.items.find(i=>i.id===1).quantity,2);
+});
+
+test("offline item editing is rejected without sending a write",async()=>{
+  let edits=0;
+  const s=store({get:async()=>{throw new Error("offline");},cached:list,edit:async()=>{edits++;}});
+  await assert.rejects(s.view().editItem(1,{name:"Oat milk"}),/Reconnect and sync/);
+  assert.equal(edits,0);
+  assert.equal(s.view().shoppingList.items[0].name,"Milk");
 });

@@ -196,6 +196,60 @@ public class ShoppingServiceTests
         Assert.NotNull(active.IngredientId);
     }
 
+    [Fact]
+    public async Task EditItem_UpdatesSameRowAndPreservesCompletedState()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new NookDbContext(new DbContextOptionsBuilder<NookDbContext>()
+            .UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var service = new ShoppingService(db);
+        var added = await service.AddManualItemAsync(new AddShoppingItemRequest
+        {
+            Name = "Milk", Unit = "l", Quantity = 1m, Category = "Groceries", Notes = "old"
+        });
+        var id = added.ItemId!.Value;
+        await service.CompleteItemAsync(id);
+        var (updated, error) = await service.UpdateItemAsync(id, new UpdateShoppingItemRequest
+        {
+            Name = "Oat milk", Unit = "l", Quantity = 1.5m,
+            PackageType = "carton", PackageSize = 1m, Category = "Groceries"
+        });
+        Assert.Null(error);
+        Assert.NotNull(updated);
+        var list = await service.GetShoppingListAsync();
+        Assert.Empty(list.Items);
+        var item = Assert.Single(list.CompletedItems);
+        Assert.Equal(id, item.Id);
+        Assert.Equal("Oat milk", item.Name);
+        Assert.Equal(1500m, item.Quantity);
+        Assert.Equal("ml", item.Unit);
+        Assert.Equal(1000m, item.PackageSize);
+        Assert.Null(item.Notes);
+        Assert.Equal("Oat milk", (await db.ShoppingCatalogItems.FindAsync(item.ShoppingCatalogItemId))!.Name);
+    }
+
+    [Fact]
+    public async Task EditItem_InvalidQuantityDoesNotModifyRow_AndMissingIdReturnsNotFound()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new NookDbContext(new DbContextOptionsBuilder<NookDbContext>()
+            .UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var service = new ShoppingService(db);
+        var added = await service.AddManualItemAsync(new AddShoppingItemRequest { Name = "Eggs", Quantity = 6m });
+        var (invalid, error) = await service.UpdateItemAsync(added.ItemId!.Value,
+            new UpdateShoppingItemRequest { Name = "Eggs", Quantity = -1m });
+        Assert.Null(invalid);
+        Assert.NotNull(error);
+        Assert.Equal(6m, Assert.Single((await service.GetShoppingListAsync()).Items).Quantity);
+        var (missing, missingError) = await service.UpdateItemAsync(99999, new UpdateShoppingItemRequest { Name = "Eggs" });
+        Assert.Null(missing);
+        Assert.Null(missingError);
+    }
+
     private static async Task<RecipeIngredient> AddRecipeIngredientAsync(
         NookDbContext db,
         string name,
