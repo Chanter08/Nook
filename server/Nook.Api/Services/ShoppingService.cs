@@ -32,49 +32,19 @@ public class ShoppingService
             };
         }
 
-        var items = await _db.ShoppingListItems
+        // Read both states in one query. A concurrent check/uncheck must not
+        // make an item disappear between separate active/completed queries.
+        var rows = await _db.ShoppingListItems
             .AsNoTracking()
-            .Where(x =>
-                x.ShoppingListId == shoppingList.ShoppingListId &&
-                !x.IsCompleted)
-            .OrderBy(x => x.CreatedDate)
-            .Select(x => new ShoppingListItemResponse
-            {
-                Id = x.ShoppingListItemId,
-                IngredientId = x.IngredientId,
-                ShoppingCatalogItemId = x.ShoppingCatalogItemId,
-                Name = x.Name,
-                Quantity = x.Quantity,
-                Unit = x.Unit,
-                PackageType = x.PackageType,
-                PackageSize = x.PackageSize,
-                Notes = x.Notes,
-                Category = x.Category,
-                Origin = x.IngredientId != null ? "recipe" : "manual"
-            })
+            .Where(x => x.ShoppingListId == shoppingList.ShoppingListId)
             .ToListAsync(ct);
 
-        var completedItems = await _db.ShoppingListItems
-            .AsNoTracking()
-            .Where(x =>
-                x.ShoppingListId == shoppingList.ShoppingListId &&
-                x.IsCompleted)
-            .OrderByDescending(x => x.CompletedDate)
-            .Select(x => new ShoppingListItemResponse
-            {
-                Id = x.ShoppingListItemId,
-                IngredientId = x.IngredientId,
-                ShoppingCatalogItemId = x.ShoppingCatalogItemId,
-                Name = x.Name,
-                Quantity = x.Quantity,
-                Unit = x.Unit,
-                PackageType = x.PackageType,
-                PackageSize = x.PackageSize,
-                Notes = x.Notes,
-                Category = x.Category,
-                Origin = x.IngredientId != null ? "recipe" : "manual"
-            })
-            .ToListAsync(ct);
+        var items = rows.Where(x => !x.IsCompleted)
+            .OrderBy(x => x.CreatedDate).ThenBy(x => x.ShoppingListItemId)
+            .Select(ToResponse).ToList();
+        var completedItems = rows.Where(x => x.IsCompleted)
+            .OrderByDescending(x => x.CompletedDate).ThenByDescending(x => x.ShoppingListItemId)
+            .Select(ToResponse).ToList();
 
         return new ShoppingListResponse
         {
@@ -85,6 +55,82 @@ public class ShoppingService
             Items = items,
             CompletedItems = completedItems
         };
+    }
+
+    private static ShoppingListItemResponse ToResponse(ShoppingListItem item) => new()
+    {
+        Id = item.ShoppingListItemId,
+        IngredientId = item.IngredientId,
+        ShoppingCatalogItemId = item.ShoppingCatalogItemId,
+        Name = item.Name,
+        Quantity = item.Quantity,
+        Unit = item.Unit,
+        PackageType = item.PackageType,
+        PackageSize = item.PackageSize,
+        Notes = item.Notes,
+        Category = item.Category,
+        Origin = item.IngredientId != null ? "recipe" : "manual"
+    };
+
+    // Edits apply to a single existing row, never merge it or change its checked state.
+    public async Task<(ShoppingListItemResponse? Item, string? Error)> UpdateItemAsync(
+        int itemId, UpdateShoppingItemRequest request, CancellationToken ct = default)
+    {
+        var name = request.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 150)
+            return (null, "Enter an item name of at most 150 characters.");
+
+        var item = await _db.ShoppingListItems
+            .FirstOrDefaultAsync(x => x.ShoppingListItemId == itemId &&
+                !x.ShoppingList.IsArchived && x.ShoppingList.Name == "Shopping", ct);
+        if (item is null) return (null, null);
+
+        var unit = NormalizeShoppingUnit(request.Unit);
+        var category = string.IsNullOrWhiteSpace(request.Category) ? null : request.Category.Trim();
+        var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        var packageType = string.IsNullOrWhiteSpace(request.PackageType) ? null : request.PackageType.Trim().ToLowerInvariant();
+        if (unit?.Length > 50 || category?.Length > 100 || notes?.Length > 250)
+            return (null, "Unit, category or notes are too long.");
+
+        decimal? quantity, packageSize;
+        try
+        {
+            quantity = NormalizeShoppingQuantity(request.Quantity, request.Unit);
+            packageSize = NormalizeShoppingQuantity(request.PackageSize, request.Unit);
+        }
+        catch (OverflowException) { return (null, "Quantity or package size is too large."); }
+
+        static bool ValidAmount(decimal? value) => value is null ||
+            (value.Value > 0 && value.Value <= 99999999.99m && decimal.Round(value.Value, 2) == value.Value);
+        if (!ValidAmount(quantity) || !ValidAmount(packageSize))
+            return (null, "Enter a positive quantity with at most two decimal places after unit conversion.");
+
+        if (packageType is not null || packageSize.HasValue)
+        {
+            // Recipe additions can create a partial package requirement. Preserve that
+            // exact total; the shopping display rounds up the number of packages to buy.
+            if (packageType is not ("can" or "bottle" or "bag" or "box" or "pack" or "jar" or "carton" or "tub") ||
+                packageSize is null || quantity is null || unit is not ("g" or "ml"))
+                return (null, "Choose a valid package type, size and weight or volume quantity.");
+        }
+
+        // If the product itself changes, do not retain links to the old catalog/ingredient.
+        if (NormalizeCatalogName(item.Name) != NormalizeCatalogName(name))
+        {
+            var catalog = await GetOrCreateCatalogItemAsync(name, unit, category, notes);
+            item.ShoppingCatalogItemId = catalog.ShoppingCatalogItemId;
+            item.IngredientId = null;
+        }
+
+        item.Name = name;
+        item.Quantity = quantity;
+        item.Unit = unit;
+        item.PackageType = packageType;
+        item.PackageSize = packageSize;
+        item.Category = category;
+        item.Notes = notes;
+        await _db.SaveChangesAsync(ct);
+        return (ToResponse(item), null);
     }
 
     public async Task<List<ShoppingCatalogSuggestionResponse>> SearchCatalogAsync(string? query)

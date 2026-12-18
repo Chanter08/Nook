@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Save, Search, X } from "lucide-react";
 import type {
   AddShoppingItemPayload,
   ShoppingCatalogSuggestion,
+  ShoppingListItem,
 } from "@/types/shopping";
 import { searchShoppingCatalog } from "@/api/shopping";
 
 interface AddShoppingItemModalProps {
+  initialItem?: ShoppingListItem;
   onClose: () => void;
   onSubmit: (item: AddShoppingItemPayload) => Promise<void>;
 }
@@ -43,19 +45,21 @@ const packageTypes = ["can", "bottle", "bag", "box", "pack", "jar", "carton", "t
 const measureUnits = ["g", "kg", "ml", "l"];
 
 function AddShoppingItemModal({
+  initialItem,
   onClose,
   onSubmit,
 }: AddShoppingItemModalProps) {
-  const [name, setName] = useState("");
-  const [quantity, setQuantity] = useState("");
-  const [unit, setUnit] = useState("");
-  const [packageType, setPackageType] = useState("");
-  const [packageSize, setPackageSize] = useState("");
+  const editing = initialItem !== undefined;
+  const [name, setName] = useState(initialItem?.name ?? "");
+  const [quantity, setQuantity] = useState(initialItem?.quantity?.toString() ?? "");
+  const [unit, setUnit] = useState(initialItem?.unit ?? "");
+  const [packageType, setPackageType] = useState(initialItem?.packageType ?? "");
+  const [packageSize, setPackageSize] = useState(initialItem?.packageSize?.toString() ?? "");
   const [packageCount, setPackageCount] = useState("1");
   const isPackaged = packageType !== "";
-  const packageTotal = Number(packageCount) * Number(packageSize);
-  const [category, setCategory] = useState("Household");
-  const [notes, setNotes] = useState("");
+  const packageTotal = editing ? Number(quantity) : Number(packageCount) * Number(packageSize);
+  const [category, setCategory] = useState(editing ? initialItem?.category ?? "" : "Household");
+  const [notes, setNotes] = useState(initialItem?.notes ?? "");
   const [selectedCatalogItemId, setSelectedCatalogItemId] = useState<
     number | null
   >(null);
@@ -69,7 +73,7 @@ function AddShoppingItemModal({
   useEffect(() => {
     const query = name.trim();
 
-    if (query.length < 2 || selectedCatalogItemId !== null) {
+    if (editing || query.length < 2 || selectedCatalogItemId !== null) {
       setSuggestions([]);
       setSearching(false);
       return;
@@ -98,7 +102,7 @@ function AddShoppingItemModal({
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [name, selectedCatalogItemId]);
+  }, [name, selectedCatalogItemId, editing]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -133,10 +137,11 @@ function AddShoppingItemModal({
       : quantity.trim() === "" ? null : Number(quantity);
     const parsedSize = isPackaged ? Number(packageSize) : null;
 
-    if (isPackaged && (!Number.isInteger(Number(packageCount)) || Number(packageCount) <= 0 ||
+    if (isPackaged && ((!editing && (!Number.isInteger(Number(packageCount)) || Number(packageCount) <= 0)) ||
+        (editing && (!quantity.trim() || !Number.isFinite(packageTotal) || packageTotal <= 0)) ||
         parsedSize === null || !Number.isFinite(parsedSize) || parsedSize <= 0 ||
         !measureUnits.includes(unit))) {
-      setError("Enter a positive whole package count and a valid package size.");
+      setError(editing ? "Enter a positive total quantity and valid package size." : "Enter a positive whole package count and a valid package size.");
       return;
     }
 
@@ -166,7 +171,7 @@ function AddShoppingItemModal({
       onClose();
     } catch (error) {
       console.error(error);
-      setError(error instanceof Error ? error.message : "Couldn't add the item.");
+      setError(error instanceof Error ? error.message : (editing ? "Couldn't edit the item." : "Couldn't add the item."));
     } finally {
       setSubmitting(false);
     }
@@ -186,10 +191,10 @@ function AddShoppingItemModal({
         <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4 dark:border-white/[0.06]">
           <div>
             <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
-              Add item
+              {editing ? "Edit item" : "Add item"}
             </h2>
             <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
-              Add anything the house needs
+              {editing ? "Update the item on your shopping list" : "Add anything the house needs"}
             </p>
           </div>
 
@@ -221,7 +226,7 @@ function AddShoppingItemModal({
                   setSelectedCatalogItemId(null);
                 }}
                 placeholder="e.g. Toilet paper"
-                autoFocus
+                autoFocus={!editing}
                 autoComplete="off"
                 className="h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 pr-10 text-sm text-stone-900 outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500"
               />
@@ -290,7 +295,7 @@ function AddShoppingItemModal({
                 htmlFor="shopping-item-quantity"
                 className="text-sm font-medium text-stone-700 dark:text-stone-300"
               >
-                {isPackaged ? "Number of packages" : "Quantity"}
+                {isPackaged ? (editing ? "Total quantity needed" : "Number of packages") : "Quantity"}
               </label>
 
               <input
@@ -299,8 +304,8 @@ function AddShoppingItemModal({
                 min="0"
                 step="any"
                 inputMode="decimal"
-                value={isPackaged ? packageCount : quantity}
-                onChange={(event) => isPackaged ? setPackageCount(event.target.value) : setQuantity(event.target.value)}
+                value={isPackaged && !editing ? packageCount : quantity}
+                onChange={(event) => isPackaged && !editing ? setPackageCount(event.target.value) : setQuantity(event.target.value)}
                 placeholder="1"
                 className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500"
               />
@@ -320,6 +325,7 @@ function AddShoppingItemModal({
                 onChange={(event) => setUnit(event.target.value)}
                 className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
               >
+                {!isPackaged && unit && !units.some(item => item.value === unit) && <option value={unit}>{unit}</option>}
                 {(isPackaged ? units.filter((item) => measureUnits.includes(item.value)) : units).map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
@@ -358,6 +364,8 @@ function AddShoppingItemModal({
               onChange={(event) => setCategory(event.target.value)}
               className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
             >
+              {editing && <option value="">None</option>}
+              {category && !categories.includes(category) && <option value={category}>{category}</option>}
               {categories.map((item) => (
                 <option key={item} value={item}>
                   {item}
@@ -398,8 +406,8 @@ function AddShoppingItemModal({
             onClick={() => void submit()}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-700 dark:hover:bg-emerald-600"
           >
-            <Plus size={17} />
-            {submitting ? "Adding..." : "Add to shopping"}
+            {editing ? <Save size={17} /> : <Plus size={17} />}
+            {editing ? (submitting ? "Saving..." : "Save changes") : (submitting ? "Adding..." : "Add to shopping")}
           </button>
         </div>
       </div>

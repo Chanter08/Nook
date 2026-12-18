@@ -1,5 +1,5 @@
 import { formatShoppingAmount } from "@/lib/shoppingAmount";
-import { Check, RotateCcw } from "lucide-react";
+import { Check, Pencil, RotateCcw } from "lucide-react";
 import type { ShoppingListItem } from "@/types/shopping";
 
 interface ShoppingItemRowProps {
@@ -8,13 +8,15 @@ interface ShoppingItemRowProps {
   busy?: boolean;
   onComplete?: () => void;
   onRestore?: () => void;
+  onEdit?: () => void;
+  editDisabled?: boolean;
 }
 
-function ShoppingItemRow({ item, completed = false, busy = false, onComplete, onRestore }: ShoppingItemRowProps) {
+function ShoppingItemRow({ item, completed = false, busy = false, onComplete, onRestore, onEdit, editDisabled = false }: ShoppingItemRowProps) {
   const amount = formatShoppingAmount(item);
 
   return (
-    <div className={`flex items-center gap-4 px-4 py-4 transition-all duration-200 ${busy ? "opacity-50" : "opacity-100"}`}>
+    <div className={`flex items-center gap-2 sm:gap-4 px-3 sm:px-4 py-4 transition-all duration-200 ${busy ? "opacity-50" : "opacity-100"}`}>
       {completed ? (
         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white dark:bg-emerald-600">
           <Check size={15} strokeWidth={3} />
@@ -41,6 +43,14 @@ function ShoppingItemRow({ item, completed = false, busy = false, onComplete, on
         <p className={`shrink-0 text-sm ${completed ? "text-stone-400 line-through dark:text-stone-500" : "text-stone-500 dark:text-stone-400"}`}>
           {amount}
         </p>
+      )}
+
+      {onEdit && (
+        <button type="button" aria-label={`Edit ${item.name}`} title={`Edit ${item.name}`}
+          disabled={busy || editDisabled} onClick={onEdit}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-emerald-700 disabled:opacity-40 dark:hover:bg-white/[0.06] dark:hover:text-emerald-400">
+          <Pencil size={17} />
+        </button>
       )}
 
       {completed && (
