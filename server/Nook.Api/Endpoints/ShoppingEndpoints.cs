@@ -12,6 +12,7 @@ public static class ShoppingEndpoints
         group.MapGet("", GetShoppingList);
         group.MapGet("/catalog/search", SearchCatalog);
         group.MapPost("/items", AddItem);
+        group.MapPut("/items/{itemId:int}", UpdateItem);
         group.MapPost("/from-recipe/{recipeId:int}", AddFromRecipe);
         group.MapPatch("/items/{itemId:int}/complete", CompleteItem);
         group.MapPatch("/items/{itemId:int}/uncomplete", UncompleteItem);
@@ -50,6 +51,15 @@ public static class ShoppingEndpoints
             name = result.Name,
             merged = result.Merged
         });
+    }
+
+    private static async Task<IResult> UpdateItem(
+        int itemId, UpdateShoppingItemRequest request, ShoppingService service, CancellationToken ct)
+    {
+        var (item, error) = await service.UpdateItemAsync(itemId, request, ct);
+        if (error is not null) return Results.BadRequest(new { message = error });
+        if (item is null) return Results.NotFound(new { message = "Shopping item not found." });
+        return Results.Ok(item);
     }
 
     private static async Task<IResult> AddFromRecipe(

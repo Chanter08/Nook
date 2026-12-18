@@ -1,9 +1,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { shoppingDeadline } from "@/lib/shoppingDeadline";
 import { ApiError } from "@/api/client";
-import { addShoppingItem, clearCompletedShoppingItems, completeShoppingItem, getShoppingList, restoreShoppingItem } from "@/api/shopping";
+import { addShoppingItem, clearCompletedShoppingItems, completeShoppingItem, getShoppingList, getShoppingListFallback, restoreShoppingItem, updateShoppingItem } from "@/api/shopping";
 import { applyCheck, normalizeShoppingList, projectedList, readShoppingSnapshot, removeCachedItem, saveShoppingSnapshot, type ShoppingSnapshot } from "@/lib/offlineShopping";
-import type { AddShoppingItemPayload, ShoppingListResponse } from "@/types/shopping";
+import type { AddShoppingItemPayload, ShoppingListResponse, UpdateShoppingItemPayload } from "@/types/shopping";
 
 type View = {
   shoppingList: ShoppingListResponse | null;
@@ -53,10 +53,19 @@ function readLatest():Promise<boolean> {
   publish({loading:!snapshot.list,error:false});
   reading=(async()=>{
     try{
-      const list=normalizeShoppingList(await deadline(getShoppingList));
+      let response: ShoppingListResponse;
+      try {
+        response = await deadline(getShoppingList);
+      } catch (error) {
+        // Retry only transient transport failures; never retry access-denied
+        // responses or mutate the server as part of a list read.
+        if (error instanceof ApiError || (!(error instanceof TypeError) && !(error instanceof Error && error.name === "TimeoutError"))) throw error;
+        response = await deadline(getShoppingListFallback, 18000);
+      }
+      const list=normalizeShoppingList(response);
       // A write completed during this read. Keep its newer local state and
       // let the next refresh reconcile; never overwrite it with an old GET.
-      if(revision!==writesRevision)return true;
+      if(revision!==writesRevision)return false;
       const next={...snapshot,list,savedAt:new Date().toISOString()};
       let storageError=false;
       try{persist(next);}
@@ -137,6 +146,34 @@ async function addItem(item: AddShoppingItemPayload) {
   }
   finally { writesRevision++; mutation = null; void refresh(); }
 }
+async function editItem(id: number, item: UpdateShoppingItemPayload) {
+  await refresh();
+  if (view.offline || view.pendingCount || mutation || syncing) throw new Error("Reconnect and sync your shopping list before editing items.");
+  const operation = deadline(signal => updateShoppingItem(id, item, signal));
+  mutation = operation;
+  try {
+    const updated = await operation;
+    writesRevision++;
+    if (snapshot.list) {
+      const replace = (row: typeof updated) => row.id === id ? updated : row;
+      const list = normalizeShoppingList({ ...snapshot.list,
+        items: snapshot.list.items.map(replace), completedItems: snapshot.list.completedItems.map(replace) });
+      const next = { ...snapshot, list };
+      try { persist(next); }
+      catch { snapshot = next; }
+      publish({ actionError: null });
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") throw new Error("The edit timed out. Refresh before trying again; the server may have received it.");
+    throw error;
+  } finally {
+    writesRevision++;
+    mutation = null;
+    // Wait out any GET that started before the write, then fetch the new state.
+    if (reading) await reading;
+    void refresh();
+  }
+}
 async function clearCompleted() {
   if (mutation) return;
   await refresh();
@@ -175,5 +212,5 @@ export function useShoppingList() {
       document.removeEventListener("visibilitychange", foreground);
     };
   }, []);
-  return { ...state, refresh, addItem, completeItem, restoreItem, clearCompleted, clearActionError };
+  return { ...state, refresh, addItem, editItem, completeItem, restoreItem, clearCompleted, clearActionError };
 }

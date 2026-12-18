@@ -52,6 +52,7 @@ function groupItems(items: ShoppingListItem[]) {
 function ShoppingPage() {
   const navigate = useNavigate();
   const [addItemOpen, setAddItemOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<ShoppingListItem | null>(null);
 
   const {
     shoppingList,
@@ -64,6 +65,7 @@ function ShoppingPage() {
     clearingCompleted,
     refresh,
     addItem,
+    editItem,
     completeItem,
     restoreItem,
     clearCompleted,
@@ -127,7 +129,7 @@ function ShoppingPage() {
         <div role="status" className="mb-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
           <p className="font-semibold">{offline ? "Offline shopping — saved on this device" : "Synchronising shopping changes"}</p>
           <p>{savedAt ? "Last synced: " + new Date(savedAt).toLocaleString() : "No sync timestamp"} · {pendingCount} pending changes</p>
-          <p>You can tick and undo items. Adding or clearing items requires a successful sync.</p>
+          <p>You can tick and undo items. Adding, editing or clearing items requires a successful sync.</p>
           <button type="button" className="mt-2 font-semibold underline" onClick={() => void refresh()}>Sync now</button>
         </div>
       )}
@@ -212,6 +214,8 @@ function ShoppingPage() {
                             key={item.id}
                             item={item}
                             busy={completingIds.includes(item.id)}
+                            editDisabled={offline || pendingCount > 0}
+                            onEdit={() => setEditingItem(item)}
                             onComplete={() => void completeItem(item.id)}
                           />
                         ))}
@@ -254,6 +258,8 @@ function ShoppingPage() {
                       item={item}
                       completed
                       busy={restoringIds.includes(item.id)}
+                      editDisabled={offline || pendingCount > 0}
+                      onEdit={() => setEditingItem(item)}
                       onRestore={() => void restoreItem(item.id)}
                     />
                   ))}
@@ -262,6 +268,15 @@ function ShoppingPage() {
             </section>
           )}
         </>
+      )}
+
+      {editingItem && (
+        <AddShoppingItemModal
+          key={editingItem.id}
+          initialItem={editingItem}
+          onClose={() => setEditingItem(null)}
+          onSubmit={payload => editItem(editingItem.id, payload)}
+        />
       )}
 
       {addItemOpen && (

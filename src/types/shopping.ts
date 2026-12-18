@@ -41,3 +41,5 @@ export interface AddShoppingItemPayload {
   category: string | null;
   notes: string | null;
 }
+
+export type UpdateShoppingItemPayload = Omit<AddShoppingItemPayload, "shoppingCatalogItemId">;
