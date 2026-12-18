@@ -136,7 +136,8 @@ private fun makeWebView(activity:MainActivity,origin:String,onSettings:()->Unit,
             }
             override fun onPermissionRequest(request:PermissionRequest){request.deny()}
         }
-        loadUrl(webTarget(origin,"/"))
+        // Revalidate the live shell at launch without clearing offline list data.
+        loadUrl(webTarget(origin,"/"), mapOf("Cache-Control" to "no-cache"))
     }
 }
 

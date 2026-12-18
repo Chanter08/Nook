@@ -85,18 +85,31 @@ class ShoppingStore(context:Context,origin:String){
     var revision by remember{mutableIntStateOf(0)}
     var adding by remember{mutableStateOf(false)}
     var clear by remember{mutableStateOf(false)}
+    var editing by remember{mutableStateOf<JSONObject?>(null)}
     suspend fun sync(){
         if(busy)return
         busy=true
         try{
-            val keys=pending.keys().asSequence().toList()
+            // A stale or failing queued write must never prevent the list GET.
+            val fresh=api.get("/api/shopping")
+            require(fresh.optJSONArray("items")!=null&&fresh.optJSONArray("completedItems")!=null){"Invalid shopping list response"}
+            store.cache(fresh);snapshot=fresh;status="Loaded"
+            val keys=pending.keys().asSequence().toList().take(3)
             keys.forEach{k->
                 val desired=pending.getBoolean(k)
-                api.request("/api/shopping/items/"+k+"/"+if(desired)"complete" else "uncomplete","PATCH")
-                val next=JSONObject(pending.toString()).apply{if(optBoolean(k)==desired)remove(k)}
+                try{
+                    api.request("/api/shopping/items/"+k+"/"+if(desired)"complete" else "uncomplete","PATCH")
+                }catch(e:ApiFailure){if(e.status!=404)throw e}
+                // Keep the pending projection until an authoritative GET succeeds.
+            }
+            if(keys.isNotEmpty()){
+                val updated=api.get("/api/shopping")
+                require(updated.optJSONArray("items")!=null&&updated.optJSONArray("completedItems")!=null){"Invalid shopping list response"}
+                store.cache(updated);snapshot=updated
+                val next=JSONObject(pending.toString()).apply{keys.forEach{remove(it)}}
                 store.savePending(next);pending=next
             }
-            val fresh=api.get("/api/shopping");store.cache(fresh);snapshot=fresh;status="Synced"
+            status=if(pending.length()==0)"Synced" else "Loaded; changes pending sync"
         }catch(c:CancellationException){throw c}catch(e:Exception){status="Offline or sync failed: "+(e.message?:"request failed")}finally{busy=false}
     }
     LaunchedEffect(revision){sync();while(true){delay(30000);sync()}}
@@ -113,13 +126,16 @@ class ShoppingStore(context:Context,origin:String){
         Row{TextButton(onClick={revision++},enabled=!busy){Text("Refresh")};TextButton(onClick={adding=true},enabled=!busy){Text("Add item")};TextButton(onClick={clear=true},enabled=!busy&&pending.length()==0){Text("Clear completed")}}
         Section("To buy"){
             val rows=all.filter{!isDone(it)}
-            if(rows.isEmpty())Text("Nothing to buy")
-            rows.forEach{item->Toggle(item.text("name")+" · "+item.quantityLabel(),false,{done->queue(item,done)},enabled=!busy)}
+            if(rows.isEmpty())Text(if(snapshot.optJSONArray("items")==null)"Shopping list not loaded. Tap Refresh." else "Nothing to buy")
+            rows.forEach{item->Row{Box(Modifier.weight(1f)){Toggle(item.text("name")+" · "+item.quantityLabel(),false,{done->queue(item,done)},enabled=!busy)};TextButton(onClick={editing=item},enabled=!busy&&pending.length()==0&&status=="Synced"){Text("Edit")}}}
         }
-        Section("Completed"){all.filter(::isDone).forEach{item->Toggle(item.text("name"),true,{done->queue(item,done)},enabled=!busy)}}
-        Text("Check/uncheck changes are stored on this device and retried while the list is open. Adding and clearing items require a connection.",style=MaterialTheme.typography.bodySmall)
+        Section("Completed"){all.filter(::isDone).forEach{item->Row{Box(Modifier.weight(1f)){Toggle(item.text("name"),true,{done->queue(item,done)},enabled=!busy)};TextButton(onClick={editing=item},enabled=!busy&&pending.length()==0&&status=="Synced"){Text("Edit")}}}}
+        Text("Check/uncheck changes are stored on this device and retried while the list is open. Adding, editing and clearing items require a connection.",style=MaterialTheme.typography.bodySmall)
     }
     if(adding)EditorDialog("Add shopping item",shoppingFields,onDismiss={adding=false}){p->api.send("/api/shopping/items",p);revision++}
+    editing?.let{item->EditorDialog("Edit shopping item",shoppingFields,item,{editing=null}){p->
+        api.send("/api/shopping/items/"+item.id(),p,"PUT");revision++
+    }}
     if(clear)DeleteConfirm("completed shopping items",{clear=false}){api.request("/api/shopping/completed","DELETE");revision++}
 }
 suspend fun jpegFromUri(context:Context,uri:Uri):ByteArray=withContext(Dispatchers.IO){
