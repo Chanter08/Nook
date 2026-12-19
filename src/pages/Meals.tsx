@@ -5,7 +5,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import RecipeCard from "@/components/meals/RecipeCard";
 import MealSuggestions from "@/components/meals/MealSuggestions";
 import RecipeFilters from "@/components/meals/RecipeFilters";
-import { filterRecipes, getRecipeFilterQuery } from "@/lib/recipeFilters";
+import RecipeCategoryTabs from "@/components/meals/RecipeCategoryTabs";
+import { filterRecipes, getRecipeCategoryOptions, getRecipeFilterQuery } from "@/lib/recipeFilters";
 import { getRecipes } from "@/api/recipes";
 import type { RecipeSummary } from "@/types/recipe";
 
@@ -38,10 +39,13 @@ function MealsPage() {
     void loadRecipes();
   }, []);
 
-  const mealTypes = useMemo(
-    () =>
-      Array.from(new Set(recipes.flatMap((recipe) => recipe.mealTypes))).sort(),
-    [recipes],
+  const categories = useMemo(
+    () => getRecipeCategoryOptions(recipes, {
+      searchTerm,
+      mealType: selectedMealType,
+      cuisine: selectedCuisine,
+    }),
+    [recipes, searchTerm, selectedMealType, selectedCuisine],
   );
 
   const cuisines = useMemo(
@@ -115,21 +119,26 @@ function MealsPage() {
 
       <MealSuggestions key={selectedMealType} mealType={selectedMealType} />
 
+      {!loading && !error && recipes.length > 0 && (
+        <RecipeCategoryTabs
+          options={categories}
+          selected={selectedMealType}
+          onChange={(value) => updateFilter("mealType", value, "All")}
+        />
+      )}
+
       <RecipeFilters
         searchTerm={searchTerm}
-        selectedMealType={selectedMealType}
         selectedCuisine={selectedCuisine}
-        mealTypes={mealTypes}
         cuisines={cuisines}
         hasFilters={hasFilters}
         onSearchChange={(value) => updateFilter("q", value)}
-        onMealTypeChange={(value) => updateFilter("mealType", value, "All")}
         onCuisineChange={(value) => updateFilter("cuisine", value, "All")}
         onClear={clearFilters}
       />
 
       {!loading && !error && (
-        <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+        <p aria-live="polite" className="mb-4 text-sm text-stone-500 dark:text-stone-400">
           {filteredRecipes.length}{" "}
           {filteredRecipes.length === 1 ? "recipe" : "recipes"}
           {hasFilters && recipes.length !== filteredRecipes.length && (
