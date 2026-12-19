@@ -2,37 +2,32 @@ import { Search, X } from "lucide-react";
 
 interface RecipeFiltersProps {
   searchTerm: string;
-  selectedMealType: string;
   selectedCuisine: string;
-  mealTypes: string[];
   cuisines: string[];
   hasFilters: boolean;
   onSearchChange: (value: string) => void;
-  onMealTypeChange: (value: string) => void;
   onCuisineChange: (value: string) => void;
   onClear: () => void;
 }
 
 function RecipeFilters({
   searchTerm,
-  selectedMealType,
   selectedCuisine,
-  mealTypes,
   cuisines,
   hasFilters,
   onSearchChange,
-  onMealTypeChange,
   onCuisineChange,
   onClear
 }: RecipeFiltersProps) {
   return (
-    <section className="mb-6">
+    <section className="mb-4">
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 dark:text-stone-500" />
 
           <input
             type="search"
+            aria-label="Search recipes"
             value={searchTerm}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Search recipes..."
@@ -41,17 +36,7 @@ function RecipeFilters({
         </div>
 
         <select
-          value={selectedMealType}
-          onChange={(event) => onMealTypeChange(event.target.value)}
-          className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-800 outline-none transition focus:border-emerald-700 dark:border-white/[0.08] dark:bg-[#252b26] dark:text-stone-200 dark:focus:border-emerald-500"
-        >
-          <option value="All">All categories</option>
-          {mealTypes.map((type) => (
-            <option key={type} value={type}>{type}</option>
-          ))}
-        </select>
-
-        <select
+          aria-label="Filter by cuisine"
           value={selectedCuisine}
           onChange={(event) => onCuisineChange(event.target.value)}
           className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-800 outline-none transition focus:border-emerald-700 dark:border-white/[0.08] dark:bg-[#252b26] dark:text-stone-200 dark:focus:border-emerald-500"
