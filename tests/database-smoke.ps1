@@ -1,6 +1,8 @@
 # CI only: runs the real API against a disposable SQL Server, including the deployment
 # backup and restricted-login scripts. Never point this at a real household database.
 $ErrorActionPreference = 'Stop'
+# The home server's Windows PowerShell 5.1 puts a byte order mark before piped text. Do the same here.
+$OutputEncoding = New-Object System.Text.UTF8Encoding($true)
 if ($env:CI -ne 'true') { throw 'This script is only for disposable CI machines.' }
 $repo = Split-Path $PSScriptRoot -Parent
 $dll = Join-Path $repo 'server/Nook.Api/bin/Release/net9.0/Nook.Api.dll'

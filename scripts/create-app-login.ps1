@@ -32,7 +32,8 @@ IF USER_ID(N'$Login') IS NULL CREATE USER [$Login] FOR LOGIN [$Login];
 ALTER ROLE db_owner ADD MEMBER [$Login];
 GO
 "@ -replace "`r", ''
-$output = $sql | & docker exec -i $Container bash -c 'SQLCMDPASSWORD=$MSSQL_SA_PASSWORD exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b'
+# sed removes the byte order mark Windows PowerShell 5.1 can put before piped text.
+$output = $sql | & docker exec -i $Container bash -c 'LC_ALL=C sed ''1s/^\xEF\xBB\xBF//'' | SQLCMDPASSWORD=$MSSQL_SA_PASSWORD /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b'
 if ($LASTEXITCODE -ne 0) { throw "Could not create the login: $($output -join ' ')" }
 
 $lines = @(Get-Content -LiteralPath $envFile | Where-Object { $_ -notmatch '^\s*SQL_APP_(USER|PASSWORD)\s*=' })
