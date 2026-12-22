@@ -24,6 +24,7 @@ function Start-Nook($connection) {
     $env:ConnectionStrings__NookDb = $connection
     $env:ASPNETCORE_URLS = 'http://127.0.0.1:5099'
     $env:Auth__Password = 'ci-household'
+    foreach ($key in 'PublicKey', 'PrivateKey', 'Subject') { Set-Item "env:WebPush__$key" 'ci' }
     $script:app = Start-Process dotnet -ArgumentList $dll -WorkingDirectory $work -PassThru -RedirectStandardOutput "$work/app.log" -RedirectStandardError "$work/app.err"
     for ($i = 0; $i -lt 40; $i++) {
         try { if ((Invoke-RestMethod http://127.0.0.1:5099/health -TimeoutSec 3).status -eq 'healthy') { return } } catch { }
@@ -113,6 +114,45 @@ try {
     foreach ($path in @('/api/pantry', '/api/household/expenses', '/api/household/maintenance', '/api/household/readings', "/api/meal-plan/suggestions?date=$today&today=$today&mode=available")) {
         Api GET $path | Out-Null; Assert ($status -eq 200) "GET $path"
     }
+
+    # Household: the owner sets it up, invites someone, and removes them again.
+    function New-Session { New-Object Microsoft.PowerShell.Commands.WebRequestSession }
+    $setup = @{ householdName = 'CI home'; displayName = 'Owner'; username = 'Owner'; password = 'owner password' }
+    $shared = $session; $script:session = New-Session
+    Api POST '/api/auth/setup' $setup | Out-Null; Assert ($status -eq 401) 'setup needs the shared password'
+    $script:session = $shared
+    Api POST '/api/auth/setup' $setup | Out-Null; Assert ($status -eq 200) 'household is set up'
+    $owner = $session
+    Assert ((Api GET '/api/recipes').Count -gt 20) 'the owner keeps the existing data'
+    $code = (Api POST '/api/members/invites').code; Assert ($status -eq 200) 'owner invites'
+
+    $script:session = New-Session
+    Api GET '/api/recipes' | Out-Null; Assert ($status -eq 401) 'everyone else must sign in'
+    Api POST '/api/push/native/android' @{ token = 'x' } | Out-Null; Assert ($status -eq 401) 'an unknown phone cannot ask for reminders'
+    $join = @{ code = $code; displayName = 'Sam'; username = 'sam'; password = 'member password' }
+    Api POST '/api/auth/join' $join | Out-Null; Assert ($status -eq 200) 'the invite works'
+    $member = $session
+    $join.username = 'other'; Api POST '/api/auth/join' $join | Out-Null; Assert ($status -eq 404) 'the invite works only once'
+    Api POST '/api/members/invites' | Out-Null; Assert ($status -eq 403) 'a member cannot invite'
+    $push = Api POST '/api/push/subscriptions' @{ endpoint = 'https://fcm.googleapis.com/ci'; keys = @{ p256dh = 'ci'; auth = 'ci' } }
+    Assert ($status -eq 200) 'member registers for reminders'
+    $device = @{ 'X-Push-Token' = $push.token }; $deviceUrl = "http://127.0.0.1:5099/api/push/subscriptions/$($push.id)"
+    Invoke-RestMethod $deviceUrl -Headers $device -SkipHttpErrorCheck -StatusCodeVariable found | Out-Null; Assert ($found -eq 200) 'reminder device exists'
+
+    $script:session = $owner
+    $home1 = Api GET '/api/members'; $sam = @($home1.members | Where-Object username -eq 'sam')[0].id
+    Assert ($home1.members.Count -eq 2 -and $home1.members[0].role -eq 'Owner') 'owner sees both members'
+    Api DELETE "/api/members/$($home1.me)" | Out-Null; Assert ($status -eq 409) 'the last owner stays'
+    Api DELETE "/api/members/$sam" | Out-Null; Assert ($status -eq 204) 'owner removes the member'
+    $script:session = $member
+    Api GET '/api/recipes' | Out-Null; Assert ($status -eq 401) 'the removed member is signed out'
+    Invoke-RestMethod $deviceUrl -Headers $device -SkipHttpErrorCheck -StatusCodeVariable found | Out-Null; Assert ($found -eq 404) 'and their reminders stop'
+
+    $reset = (& dotnet $dll --reset-password owner) -join ' '
+    Assert ($LASTEXITCODE -eq 0 -and $reset -match 'Reset code for owner: (\S+)') 'the server can create a reset code'
+    $script:session = New-Session
+    Api POST '/api/auth/join' @{ code = $Matches[1]; password = 'brand new password' } | Out-Null; Assert ($status -eq 200) 'the reset code sets a new password'
+    Assert ((Api GET '/api/members').isOwner -eq $true) 'and the owner is back in'
     Write-Host 'Database smoke test passed.'
 } catch {
     if (Test-Path "$work/app.log") { Get-Content "$work/app.log" -Tail 60 }

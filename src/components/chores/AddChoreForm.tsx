@@ -3,16 +3,19 @@ import type { Chore, ChoreRecurrence, SaveChorePayload } from "@/types/chore";
 
 interface AddChoreFormProps {
   chore?: Chore;
+  members?: string[];
   onSubmit: (payload: SaveChorePayload) => Promise<void>;
   onCancel: () => void;
 }
 
-function AddChoreForm({ chore, onSubmit, onCancel }: AddChoreFormProps) {
+function AddChoreForm({ chore, members = [], onSubmit, onCancel }: AddChoreFormProps) {
   const [title, setTitle] = useState(chore?.title ?? "");
   const [assignedTo, setAssignedTo] = useState(chore?.assignedTo ?? "");
   const [dueDate, setDueDate] = useState(chore?.dueDate ?? "");
   const [recurrence, setRecurrence] = useState<ChoreRecurrence>(chore?.recurrence ?? "None");
   const [saving, setSaving] = useState(false);
+  // Keeps a name typed before the household existed, or of someone who has left.
+  const assignees = [...new Set([...members, ...(chore?.assignedTo ? [chore.assignedTo] : [])])];
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,7 +40,8 @@ function AddChoreForm({ chore, onSubmit, onCancel }: AddChoreFormProps) {
       </label>
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label><span className="text-xs font-medium text-stone-500 dark:text-stone-400">Assigned to</span><input value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} maxLength={80} placeholder="Anyone" className="mt-1.5 w-full rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-emerald-500 dark:border-white/[0.08] dark:bg-white/[0.05]" /></label>
+        <label><span className="text-xs font-medium text-stone-500 dark:text-stone-400">Assigned to</span>{members.length > 0 ? <select value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-emerald-500 dark:border-white/[0.08] dark:bg-stone-900"><option value="">Anyone</option>{assignees.map((name) => <option key={name}>{name}</option>)}</select>
+          : <input value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} maxLength={80} placeholder="Anyone" className="mt-1.5 w-full rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-emerald-500 dark:border-white/[0.08] dark:bg-white/[0.05]" />}</label>
         <label><span className="text-xs font-medium text-stone-500 dark:text-stone-400">Due</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-emerald-500 dark:border-white/[0.08] dark:bg-white/[0.05]" /></label>
         <label><span className="text-xs font-medium text-stone-500 dark:text-stone-400">Repeat</span><select value={recurrence} onChange={(event) => setRecurrence(event.target.value as ChoreRecurrence)} className="mt-1.5 w-full rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-emerald-500 dark:border-white/[0.08] dark:bg-stone-900"><option value="None">Never</option><option value="Daily">Daily</option><option value="Weekly">Weekly</option><option value="Monthly">Monthly</option></select></label>
       </div>

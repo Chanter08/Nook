@@ -201,10 +201,34 @@ if (args.Any(x => x.Equals("--verify-dinner-slots", StringComparison.OrdinalIgno
     return;
 }
 
+// For an owner who forgot their password: docker exec nook dotnet Nook.Api.dll --reset-password <username>
+var resetIndex = Array.FindIndex(args, x => x.Equals("--reset-password", StringComparison.OrdinalIgnoreCase));
+if (resetIndex >= 0)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<NookDbContext>();
+    var username = HouseholdMembers.NormalizeUsername(args.ElementAtOrDefault(resetIndex + 1));
+    var user = await db.AppUsers.AsNoTracking().FirstOrDefaultAsync(x => x.Username == username);
+    if (user is null)
+    {
+        var known = await db.AppUsers.AsNoTracking().OrderBy(x => x.Username).Select(x => x.Username).ToListAsync();
+        Console.WriteLine($"No such username. Usernames: {(known.Count == 0 ? "none yet" : string.Join(", ", known))}");
+        Environment.ExitCode = 1;
+        return;
+    }
+    var membership = await db.HouseholdMembers.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == user.Id);
+    var (code, _) = await scope.ServiceProvider.GetRequiredService<HouseholdMembers>()
+        .CreateInviteAsync(membership!.HouseholdId, user.Id, DateTime.UtcNow);
+    Console.WriteLine($"Reset code for {user.Username}: {code}");
+    Console.WriteLine("Open Nook, choose \"I have a code\" and enter it within 24 hours.");
+    return;
+}
+
 app.UseStaticFiles();
 app.UseHouseholdLogin();
 
-app.MapHouseholdLogin();
+app.MapAuthEndpoints();
+app.MapMemberEndpoints();
 
 app.MapPushEndpoints();
 app.MapCalendarEndpoints();

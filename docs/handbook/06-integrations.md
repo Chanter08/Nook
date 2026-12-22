@@ -9,7 +9,7 @@ ASP.NET configuration uses colon-separated keys in code and double underscores i
 | .env / setting | Server key | Purpose |
 |---|---|---|
 | NOOK_PORT | Compose host port | Browser access to Nook |
-| NOOK_PASSWORD | Auth:Password | Shared household password; sign-in is off when empty |
+| NOOK_PASSWORD | Auth:Password | Shared password until a household is set up; ignored afterwards |
 | SQL_SA_PASSWORD | MSSQL_SA_PASSWORD | SQL administrator: container setup, backups, and the app until the next two are set |
 | SQL_APP_USER, SQL_APP_PASSWORD | ConnectionStrings:NookDb | Limited login for the app, written by scripts/create-app-login.ps1 |
 | HA_BASE_URL | HomeAssistant:BaseUrl | HA server URL |
@@ -59,6 +59,10 @@ Android native sender uses Firebase Admin credentials from application default c
 
 ## Security model and limitations
 
-Set NOOK_PASSWORD (choose a long one) in .env and restart Nook to require one shared household password. A signed-in browser keeps an HttpOnly session cookie for 180 days; the Capacitor app keeps a token instead. Changing the password signs every device out. Wrong passwords are limited to 10 attempts a minute. There are no separate users or roles. /health, plant photo files and the push routes that carry their own device token stay reachable without signing in. The separate native iOS branch has no sign-in screen yet, so it stops working while a password is set. Without NOOK_PASSWORD the API is open to everyone who can reach it, and the server logs a warning at startup. CORS is not authentication. Keep the service on a trusted LAN/Tailscale network with appropriate ACLs/firewall; do not expose SQL publicly. Avoid public reverse proxy access without proper authentication and authorization. Private-network access alone does not establish per-user isolation.
+Set up a household (Us → Set up your household) to give everyone their own login. Passwords are stored with the ASP.NET Core password hasher. Each signed-in device has its own session, kept in an HttpOnly cookie (the Capacitor app keeps a token) and renewed with use; it ends after 180 days without use, on sign-out, or when the person is removed. Changing a password signs out the other devices. Sign-in, codes and password changes share a limit of 10 attempts a minute.
+
+Before a household exists, NOOK_PASSWORD in .env can require one shared password; it is then also needed to set up the household, and is ignored afterwards. Without it the API is open to everyone who can reach it, so set up the household soon: whoever does it first becomes the owner.
+
+/health, plant photo files and the push routes that carry their own device token stay reachable without signing in. The separate native iOS branch has no sign-in screen yet, so it stops working once sign-in is required. The installed Android app shows the web sign-in, and phones already registered for reminders keep them, but it does not send the session when registering, so enabling reminders on another Android phone fails until the app is updated. Those older Android registrations are also not linked to a person: use *Disable* on the phone before removing its owner. CORS is not authentication. Keep the service on a trusted LAN/Tailscale network with appropriate ACLs/firewall; do not expose SQL publicly. Avoid public reverse proxy access without proper authentication and authorization. Private-network access alone does not establish per-user isolation.
 
 Because household data, device controls and credentials are sensitive, keep secret configuration and backups off Git, restrict Docker/admin access, rotate leaked tokens, and never output rendered Compose configuration or full environment in public logs. Review security boundaries before adding new public endpoints, uploads, arbitrary URLs or device commands.

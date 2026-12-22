@@ -104,9 +104,75 @@ namespace Nook.Api.Data.Migrations
                     b.ToTable("UtilityReading", (string)null);
                 });
 
+            modelBuilder.Entity("Nook.Api.Models.Household", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Name").IsRequired().HasMaxLength(60).HasColumnType("nvarchar(60)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("Household", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.AppUser", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<string>("Username").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("DisplayName").IsRequired().HasMaxLength(60).HasColumnType("nvarchar(60)");
+                    b.Property<string>("PasswordHash").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("Username").IsUnique();
+                    b.ToTable("AppUser", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.HouseholdMember", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<int>("HouseholdId").HasColumnType("int");
+                    b.Property<Guid>("UserId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Role").IsRequired().HasMaxLength(10).HasColumnType("nvarchar(10)");
+                    b.Property<DateTime>("JoinedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("UserId");
+                    b.HasIndex("HouseholdId", "UserId").IsUnique();
+                    b.ToTable("HouseholdMember", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.UserSession", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("UserId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("TokenHash").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.Property<string>("Device").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime>("LastSeenAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime>("ExpiresAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("TokenHash").IsUnique();
+                    b.HasIndex("UserId");
+                    b.ToTable("UserSession", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.HouseholdInvite", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<int>("HouseholdId").HasColumnType("int");
+                    b.Property<Guid?>("ResetUserId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("CodeHash").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime>("ExpiresAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("CodeHash").IsUnique();
+                    b.HasIndex("HouseholdId");
+                    b.HasIndex("ResetUserId");
+                    b.ToTable("HouseholdInvite", (string)null);
+                });
+
             modelBuilder.Entity("Nook.Api.Models.PushSubscription", b =>
                 {
                     b.Property<Guid>("Id").HasColumnType("uniqueidentifier");
+                    b.Property<Guid?>("SessionId").HasColumnType("uniqueidentifier");
                     b.Property<string>("AccessToken").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
                     b.Property<string>("Endpoint").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
                     b.Property<string>("P256dh").IsRequired().HasMaxLength(512).HasColumnType("nvarchar(512)");
@@ -120,6 +186,7 @@ namespace Nook.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
                     b.HasKey("Id");
                     b.HasIndex("Endpoint").IsUnique();
+                    b.HasIndex("SessionId");
                     b.ToTable("PushSubscription", (string)null);
                 });
 
@@ -697,6 +764,50 @@ namespace Nook.Api.Data.Migrations
                     b.Navigation("Cuisine");
 
                     b.Navigation("Recipe");
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.HouseholdMember", b =>
+                {
+                    b.HasOne("Nook.Api.Models.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                    b.HasOne("Nook.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.UserSession", b =>
+                {
+                    b.HasOne("Nook.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.HouseholdInvite", b =>
+                {
+                    b.HasOne("Nook.Api.Models.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                    b.HasOne("Nook.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ResetUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.PushSubscription", b =>
+                {
+                    b.HasOne("Nook.Api.Models.UserSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Nook.Api.Models.PushDelivery", b =>

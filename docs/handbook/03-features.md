@@ -8,6 +8,17 @@ Paths below are relative to the repository. Backend short names are under server
 
 Home is the household dashboard: upcoming meals, weekly overview, quick actions, events, household alerts and server state. Plans is a planning screen; the calendar also incorporates local waste schedule logic and duty markers used in meal planning. Begin with pages/Home.tsx, pages/Plans.tsx, components/home, lib/homeDashboard.ts, lib/wasteSchedule.ts and hooks/useMealPlan.ts. Backend: MealPlanEndpoints, CalendarEndpoints, CalendarService.
 
+## Household and members
+
+One server holds one household. **Us → Set up your household** creates it: the first person becomes the owner, all existing data stays, and from then on everyone needs their own login. Until someone does this, Nook works as before (open, or with the shared NOOK_PASSWORD).
+
+- **Adding someone:** an owner presses *Invite someone* and sends the link, or reads out the code. It works once, for 7 days. The new person opens it and chooses a name, username and password. Nook sends no e-mail.
+- **Forgotten password:** an owner creates a reset code for that person (24 hours). For an owner without another owner, see [operations](05-operations.md).
+- **Roles:** everyone can use everything. Only owners invite, remove, reset, change roles and rename the household. There can be several owners and there is always at least one.
+- **Removing or leaving** deletes the login, signs out every device and stops its reminders. Shared items stay.
+
+UI: pages/Members.tsx, components/AuthGate.tsx, components/auth, api/auth.ts, api/members.ts. Backend: AuthEndpoints, MemberEndpoints, Services/HouseholdMembers.cs (logins, sessions, codes), Services/HouseholdLogin.cs (request check and the older shared password), Models/Household.cs. Household data is not filtered by household yet; supporting several households on one server would need that on every table.
+
 ## Recipes
 
 Meals lists saved recipes and provides suggestions; Recipe displays details, steps, categories, portions and nutrition; AddRecipe and EditRecipe share components/recipe/RecipeForm.tsx. UI: pages/Meals.tsx, Recipe.tsx, AddRecipe.tsx, components/meals, components/recipe, api/recipes.ts, types/recipe.ts. Backend: RecipeEndpoints, RecipeCategories, Models/Recipe.cs and related models.

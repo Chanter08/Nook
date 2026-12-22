@@ -6,8 +6,9 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Nook.Api.Services;
 
 /// <summary>
-/// One optional shared password for the household (Auth:Password, NOOK_PASSWORD in .env).
-/// Without it Nook behaves as before and relies on the private network alone.
+/// One optional shared password (Auth:Password, NOOK_PASSWORD in .env), used until a household
+/// with its own members is set up. See HouseholdMembers for the logins that replace it.
+/// Without either, Nook relies on the private network alone.
 /// Sessions are signed with a key derived from the password: they survive deployments
 /// without server storage, and changing the password signs every device out.
 /// </summary>
@@ -46,14 +47,15 @@ public sealed class HouseholdLogin
             Encoding.UTF8.GetBytes(parts[1]), Encoding.UTF8.GetBytes(Sign(parts[0])));
     }
 
-    public bool IsSignedIn(HttpRequest request)
+    public static string? ReadToken(HttpRequest request)
     {
         var header = request.Headers.Authorization.ToString();
-        var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+        return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
             ? header["Bearer ".Length..].Trim()
             : request.Cookies[CookieName];
-        return IsValid(token, DateTimeOffset.UtcNow);
     }
+
+    public bool IsSignedIn(HttpRequest request) => IsValid(ReadToken(request), DateTimeOffset.UtcNow);
 
     /// <summary>
     /// Health and login stay open. Push routes that check their own device token stay open too,
@@ -66,6 +68,10 @@ public sealed class HouseholdLogin
         return !path.StartsWithSegments("/api/push/subscriptions", out var rest) || !rest.HasValue || rest == "/";
     }
 
+    /// <summary>With members, a new phone must be signed in before it can ask for reminders.</summary>
+    public static bool NeedsMember(string method, PathString path) => NeedsSession(path) ||
+        (HttpMethods.IsPost(method) && path.StartsWithSegments("/api/push/native"));
+
     private string Sign(string value) =>
         Convert.ToHexString(HMACSHA256.HashData(_key!, Encoding.UTF8.GetBytes(value)));
 
@@ -75,11 +81,14 @@ public sealed class HouseholdLogin
 
 public static class HouseholdLoginExtensions
 {
-    private const string LoginLimit = "household-login";
+    public const string LoginLimit = "household-login";
+    private const string MemberKey = "nook-member";
 
     public static IServiceCollection AddHouseholdLogin(this IServiceCollection services)
     {
         services.AddSingleton<HouseholdLogin>();
+        services.AddSingleton<HouseholdState>();
+        services.AddScoped<HouseholdMembers>();
         return services.AddRateLimiter(options =>
         {
             options.AddFixedWindowLimiter(LoginLimit, limit =>
@@ -96,52 +105,41 @@ public static class HouseholdLoginExtensions
         });
     }
 
+    /// <summary>The signed-in member, or null when signed out or before a household is set up.</summary>
+    public static CurrentMember? Member(this HttpContext context) => context.Items[MemberKey] as CurrentMember;
+
     public static void UseHouseholdLogin(this WebApplication app)
     {
         var login = app.Services.GetRequiredService<HouseholdLogin>();
-        if (!login.Required)
-            app.Logger.LogWarning("No household password is set (NOOK_PASSWORD). Anyone who can reach this server can use Nook.");
-
         app.UseRateLimiter();
         app.Use(async (context, next) =>
         {
-            if (login.Required && HouseholdLogin.NeedsSession(context.Request.Path) && !login.IsSignedIn(context.Request))
+            if (!context.Request.Path.StartsWithSegments("/api")) { await next(); return; }
+
+            bool allowed;
+            var members = context.RequestServices.GetRequiredService<HouseholdMembers>();
+            if (await members.ExistsAsync(context.RequestAborted))
             {
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                context.Response.Headers.CacheControl = "no-store";
-                await context.Response.WriteAsJsonAsync(new { message = "Sign in to Nook to continue.", signInRequired = true });
-                return;
+                var token = HouseholdLogin.ReadToken(context.Request);
+                var member = await members.FindAsync(token, DateTime.UtcNow, context.RequestAborted);
+                context.Items[MemberKey] = member;
+                if (member is { Renewed: true } && context.Request.Cookies[HouseholdLogin.CookieName] == token) context.SetSessionCookie(token!);
+                allowed = member is not null || !HouseholdLogin.NeedsMember(context.Request.Method, context.Request.Path);
             }
-            await next();
-        });
-    }
+            else allowed = !login.Required || !HouseholdLogin.NeedsSession(context.Request.Path) || login.IsSignedIn(context.Request);
 
-    public sealed record LoginRequest(string? Password, bool WantToken = false);
-
-    public static void MapHouseholdLogin(this IEndpointRouteBuilder app)
-    {
-        var group = app.MapGroup("/api/auth");
-        group.MapGet("/status", (HouseholdLogin login, HttpContext context) =>
-        {
+            if (allowed) { await next(); return; }
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(new { required = login.Required, signedIn = !login.Required || login.IsSignedIn(context.Request) });
-        });
-        group.MapPost("/login", (LoginRequest request, HouseholdLogin login, HttpContext context) =>
-        {
-            if (!login.Required) return Results.Ok(new { token = (string?)null });
-            if (!login.PasswordMatches(request.Password))
-                return Results.Json(new { message = "That password isn't right." }, statusCode: StatusCodes.Status401Unauthorized);
-            var token = login.Issue(DateTimeOffset.UtcNow);
-            context.Response.Cookies.Append(HouseholdLogin.CookieName, token, CookieFor(context, HouseholdLogin.Lifetime));
-            // Packaged apps run on another origin where the cookie is not sent.
-            return Results.Ok(new { token = request.WantToken ? token : null });
-        }).RequireRateLimiting(LoginLimit);
-        group.MapPost("/logout", (HttpContext context) =>
-        {
-            context.Response.Cookies.Delete(HouseholdLogin.CookieName, CookieFor(context, null));
-            return Results.NoContent();
+            await context.Response.WriteAsJsonAsync(new { message = "Sign in to Nook to continue.", signInRequired = true });
         });
     }
+
+    public static void SetSessionCookie(this HttpContext context, string token) =>
+        context.Response.Cookies.Append(HouseholdLogin.CookieName, token, CookieFor(context, HouseholdLogin.Lifetime));
+
+    public static void ClearSessionCookie(this HttpContext context) =>
+        context.Response.Cookies.Delete(HouseholdLogin.CookieName, CookieFor(context, null));
 
     private static CookieOptions CookieFor(HttpContext context, TimeSpan? maxAge) => new()
     {

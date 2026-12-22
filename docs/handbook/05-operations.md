@@ -103,6 +103,16 @@ Get-ChildItem ./backups
 
 Check the actual file exists and copy it to a protected separate device. Encrypt/protect backups since they contain personal household data. VERIFYONLY is not a full restore test. Practice restoring a copy to an isolated SQL instance using RESTORE FILELISTONLY to determine logical names and RESTORE DATABASE with MOVE to isolated paths. Never use WITH REPLACE on the live database as a casual troubleshooting step.
 
+## An owner is locked out
+
+Another owner can create a reset code under Us → household → Manage → Forgot password. If there is no other owner, run on the home server:
+
+```powershell
+docker exec nook dotnet Nook.Api.dll --reset-password <username>
+```
+
+It prints a single-use code, valid for 24 hours. Open Nook, choose *I have a code* and set a new password. Without a username it lists the existing usernames.
+
 ## Stop using the SQL administrator account
 
 Run once on the home server, from a checkout of this repository, then redeploy or run `docker compose up -d nook` in the deployment folder:

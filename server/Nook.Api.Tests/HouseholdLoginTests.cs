@@ -51,4 +51,13 @@ public class HouseholdLoginTests
     [InlineData("/meals", false)]
     public void HouseholdDataNeedsASession(string path, bool expected) =>
         Assert.Equal(expected, HouseholdLogin.NeedsSession(path));
+
+    [Fact]
+    public void NewPhonesNeedAMemberButRegisteredOnesKeepWorking()
+    {
+        Assert.True(HouseholdLogin.NeedsMember("POST", "/api/push/native/android"));
+        Assert.False(HouseholdLogin.NeedsMember("PUT", "/api/push/native/android/3f2504e0-4f89-11d3-9a0c-0305e82c3301/token"));
+        Assert.True(HouseholdLogin.NeedsMember("GET", "/api/members"));
+        Assert.False(HouseholdLogin.NeedsMember("POST", "/api/auth/join"));
+    }
 }
