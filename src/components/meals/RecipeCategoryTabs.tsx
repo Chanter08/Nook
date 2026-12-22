@@ -37,7 +37,7 @@ export default function RecipeCategoryTabs({ options, selected, onChange }: Reci
               : "border-stone-200 bg-white text-stone-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-white/[0.09] dark:bg-white/[0.045] dark:text-stone-200 dark:hover:border-emerald-500 dark:hover:text-emerald-300"}`}>
             {label}
             <span aria-hidden="true" className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${active
-              ? "bg-white/15 text-white"
+              ? "bg-black/20 text-white"
               : "bg-stone-100 text-stone-500 dark:bg-white/10 dark:text-stone-300"}`}>{count}</span>
           </button>
         );

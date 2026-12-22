@@ -1,6 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getEventDay, getEventMonth, getEventTime } from "@/lib/homeDashboard";
+import { getEventUntil } from "@/lib/calendarEvents";
 import type { CalendarEvent } from "@/types/calendar";
 
 interface UpcomingEventsProps {
@@ -19,7 +20,7 @@ function  UpcomingEvents({ events, loading, error }: UpcomingEventsProps) {
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Coming up</h2>
 
-        <Link to="/plans" className="text-sm font-medium text-emerald-800 transition hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-300">
+        <Link to="/plans" className="inline-flex min-h-10 items-center text-sm font-medium text-emerald-800 transition hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-300">
           View all
         </Link>
       </div>
@@ -50,10 +51,10 @@ function  UpcomingEvents({ events, loading, error }: UpcomingEventsProps) {
 
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-stone-900 dark:text-stone-100">{event.title}</p>
-              <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{getEventTime(event)}</p>
+              <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{[getEventTime(event), getEventUntil(event)].filter(Boolean).join(" · ")}</p>
             </div>
 
-            <CalendarDays size={19} className="shrink-0 text-stone-400 dark:text-stone-500" />
+            <CalendarDays size={19} className="shrink-0 text-stone-500 dark:text-stone-400" />
           </div>
         ))}
       </div>

@@ -142,7 +142,7 @@ function MealsPage() {
           {filteredRecipes.length}{" "}
           {filteredRecipes.length === 1 ? "recipe" : "recipes"}
           {hasFilters && recipes.length !== filteredRecipes.length && (
-            <span className="text-stone-400 dark:text-stone-500">
+            <span className="text-stone-500 dark:text-stone-400">
               {" "}
               of {recipes.length}
             </span>
@@ -171,7 +171,7 @@ function MealsPage() {
         <div className="rounded-3xl bg-stone-100 p-8 text-center dark:bg-white/[0.05] dark:ring-1 dark:ring-white/[0.06]">
           <UtensilsCrossed
             size={28}
-            className="mx-auto text-stone-400 dark:text-stone-500"
+            className="mx-auto text-stone-500 dark:text-stone-400"
           />
           <p className="mt-4 font-medium text-stone-900 dark:text-stone-100">
             No recipes yet
@@ -189,7 +189,7 @@ function MealsPage() {
           <div className="rounded-3xl bg-stone-100 p-8 text-center dark:bg-white/[0.05] dark:ring-1 dark:ring-white/[0.06]">
             <Search
               size={28}
-              className="mx-auto text-stone-400 dark:text-stone-500"
+              className="mx-auto text-stone-500 dark:text-stone-400"
             />
             <p className="mt-4 font-medium text-stone-900 dark:text-stone-100">
               No matching recipes

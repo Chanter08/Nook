@@ -9,6 +9,7 @@ public class PushSubscription {
  public bool ChoresEnabled { get; set; } = true;
  public bool EventsEnabled { get; set; } = true;
  public bool PantryEnabled { get; set; } = true;
+ public bool HouseholdEnabled { get; set; } = true;
  public int ReminderHour { get; set; } = 9;
  public DateTime CreatedAtUtc { get; set; }
 }

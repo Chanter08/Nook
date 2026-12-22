@@ -139,7 +139,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
             </p>
           </div>
           <button aria-label="Close" type="button" disabled={submitting} onClick={onClose}
-            className="rounded-full p-2 text-stone-500 hover:bg-stone-100 dark:hover:bg-white/10">
+            className="rounded-full p-2 text-stone-500 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/10">
             <X size={20} />
           </button>
         </header>
@@ -162,7 +162,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
             Choose Skip for anything you didn't use, or select a different pantry item for substitutions.
           </p>
 
-          {loading && <div className="flex items-center gap-2 text-sm text-stone-500"><LoaderCircle className="animate-spin" size={16} /> Loading pantry...</div>}
+          {loading && <div className="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400"><LoaderCircle className="animate-spin" size={16} /> Loading pantry...</div>}
           {preview && !loading && (
             <div className="space-y-3">
               {preview.ingredients.map((ingredient) => {
@@ -174,12 +174,12 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
                     className="rounded-2xl border border-stone-200 p-4 dark:border-white/10">
                     <div className="mb-3">
                       <p className="font-medium text-stone-900 dark:text-stone-100">{ingredient.name}</p>
-                      <p className="text-xs text-stone-500">
+                      <p className="text-xs text-stone-500 dark:text-stone-400">
                         Recipe: {ingredient.requiredQuantity ?? "as needed"} {ingredient.unit ?? ""}
                       </p>
                     </div>
                     <div className="grid grid-cols-[1fr_110px] gap-2">
-                      <label className="min-w-0 text-xs text-stone-500">
+                      <label className="min-w-0 text-xs text-stone-500 dark:text-stone-400">
                         Pantry item / substitution
                         <select value={selection.pantryItemId ?? ""}
                           onChange={(event) => {
@@ -233,7 +233,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
             {submitting ? <LoaderCircle size={17} className="animate-spin" /> : <Check size={17} />}
             {submitting ? "Saving..." : `Confirm cooked · deduct ${deductedCount} ${deductedCount === 1 ? "ingredient" : "ingredients"}`}
           </button>
-          <p className="mt-2 text-center text-xs text-stone-500">
+          <p className="mt-2 text-center text-xs text-stone-500 dark:text-stone-400">
             Unused ingredients remain in stock. You can undo this cooking record from the recipe page.
           </p>
         </footer>

@@ -23,7 +23,7 @@ function RecipeFilters({
     <section className="mb-4">
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 dark:text-stone-500" />
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-500 dark:text-stone-400" />
 
           <input
             type="search"

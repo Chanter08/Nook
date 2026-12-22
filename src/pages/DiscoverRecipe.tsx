@@ -77,7 +77,7 @@ function DiscoverRecipePage() {
         {recipe.imageUrl ? (
           <img src={recipe.imageUrl} alt={recipe.name} className="h-[320px] w-full object-cover sm:h-[420px]" />
         ) : (
-          <div className="flex h-[320px] w-full items-center justify-center bg-stone-100 text-stone-400 dark:bg-white/[0.05] dark:text-stone-500 sm:h-[420px]">
+          <div className="flex h-[320px] w-full items-center justify-center bg-stone-100 text-stone-500 dark:bg-white/[0.05] dark:text-stone-400 sm:h-[420px]">
             <UtensilsCrossed size={36} />
           </div>
         )}

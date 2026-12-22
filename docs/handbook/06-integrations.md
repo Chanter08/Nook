@@ -9,7 +9,9 @@ ASP.NET configuration uses colon-separated keys in code and double underscores i
 | .env / setting | Server key | Purpose |
 |---|---|---|
 | NOOK_PORT | Compose host port | Browser access to Nook |
-| SQL_SA_PASSWORD | ConnectionStrings:NookDb / MSSQL_SA_PASSWORD | SQL credentials in both containers |
+| NOOK_PASSWORD | Auth:Password | Shared household password; sign-in is off when empty |
+| SQL_SA_PASSWORD | MSSQL_SA_PASSWORD | SQL administrator: container setup, backups, and the app until the next two are set |
+| SQL_APP_USER, SQL_APP_PASSWORD | ConnectionStrings:NookDb | Limited login for the app, written by scripts/create-app-login.ps1 |
 | HA_BASE_URL | HomeAssistant:BaseUrl | HA server URL |
 | HA_ACCESS_TOKEN | HomeAssistant:AccessToken | HA long-lived token |
 | HA_ALLOWED_ENTITIES | HomeAssistant:AllowedEntities | Approved entities |
@@ -20,7 +22,6 @@ ASP.NET configuration uses colon-separated keys in code and double underscores i
 | WEB_PUSH_PRIVATE_KEY | WebPush:PrivateKey | Server signing key |
 | WEB_PUSH_SUBJECT | WebPush:Subject | VAPID contact |
 | GOOGLE_CALENDAR_ICAL_URL | GoogleCalendar:IcalUrl | Private read-only calendar feed |
-| RECIPE_API_KEY | RecipeApi:ApiKey | Recipe provider configuration |
 | SPOONACULAR_RAPID_API_KEY | Spoonacular:RapidApiKey | Legacy provider credential |
 | SPOONACULAR_RAPID_API_HOST | Spoonacular:RapidApiHost | Legacy provider host |
 | OPENAI_API_KEY | OpenAI:ApiKey | Receipt/plant analysis |
@@ -58,6 +59,6 @@ Android native sender uses Firebase Admin credentials from application default c
 
 ## Security model and limitations
 
-There is no general login/role/household isolation layer in the current Program.cs pipeline. Some push subscription operations use their own authorization checks and smart-home commands validate capabilities/allowlist and request headers. These are not a replacement for full API authorization. CORS is not authentication. Keep the service on a trusted LAN/Tailscale network with appropriate ACLs/firewall; do not expose SQL publicly. Avoid public reverse proxy access without proper authentication and authorization. Private-network access alone does not establish per-user isolation.
+Set NOOK_PASSWORD (choose a long one) in .env and restart Nook to require one shared household password. A signed-in browser keeps an HttpOnly session cookie for 180 days; the Capacitor app keeps a token instead. Changing the password signs every device out. Wrong passwords are limited to 10 attempts a minute. There are no separate users or roles. /health, plant photo files and the push routes that carry their own device token stay reachable without signing in. The separate native iOS branch has no sign-in screen yet, so it stops working while a password is set. Without NOOK_PASSWORD the API is open to everyone who can reach it, and the server logs a warning at startup. CORS is not authentication. Keep the service on a trusted LAN/Tailscale network with appropriate ACLs/firewall; do not expose SQL publicly. Avoid public reverse proxy access without proper authentication and authorization. Private-network access alone does not establish per-user isolation.
 
 Because household data, device controls and credentials are sensitive, keep secret configuration and backups off Git, restrict Docker/admin access, rotate leaked tokens, and never output rendered Compose configuration or full environment in public logs. Review security boundaries before adding new public endpoints, uploads, arbitrary URLs or device commands.

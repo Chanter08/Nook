@@ -1,3 +1,4 @@
+import { formatDayTime } from "@/lib/dates";
 import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, Plus, Trash2, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -128,7 +129,7 @@ function ShoppingPage() {
       {shoppingList && (offline || pendingCount > 0) && (
         <div role="status" className="mb-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
           <p className="font-semibold">{offline ? "Offline shopping — saved on this device" : "Synchronising shopping changes"}</p>
-          <p>{savedAt ? "Last synced: " + new Date(savedAt).toLocaleString() : "No sync timestamp"} · {pendingCount} pending changes</p>
+          <p>{savedAt ? "Last synced: " + formatDayTime(new Date(savedAt).toISOString()) : "No sync timestamp"} · {pendingCount} pending changes</p>
           <p>You can tick and undo items. Adding, editing or clearing items requires a successful sync.</p>
           <button type="button" className="mt-2 font-semibold underline" onClick={() => void refresh()}>Sync now</button>
         </div>
@@ -199,10 +200,10 @@ function ShoppingPage() {
                 {activeGroups.map((group: ShoppingGroup) => (
                   <div key={group.category}>
                     <div className="mb-2 flex items-center gap-2 px-1">
-                      <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
                         {group.category}
                       </h3>
-                      <span className="text-xs text-stone-300 dark:text-stone-600">
+                      <span className="text-xs text-stone-500 dark:text-stone-400">
                         {group.items.length}
                       </span>
                     </div>
@@ -234,7 +235,7 @@ function ShoppingPage() {
                   <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
                     Completed
                   </h2>
-                  <p className="mt-0.5 text-xs text-stone-400 dark:text-stone-500">
+                  <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                     Tap undo if you checked something by mistake.
                   </p>
                 </div>

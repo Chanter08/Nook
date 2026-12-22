@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/dates";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -80,14 +81,6 @@ function formatQuantity(item: PantryItem) {
   return `${item.quantity}${item.unit ? ` ${item.unit}` : ""}`;
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(`${value}T12:00:00`));
-}
-
 function shoppingName(name: string) {
   return name.trim().toLowerCase().split(" ").filter(Boolean).join(" ");
 }
@@ -147,7 +140,7 @@ function PantryPage() {
       }
 
       if (stockFilter === "low" && !item.isLowStock) return false;
-      if (stockFilter === "expiring" && !item.isExpiringSoon) return false;
+      if (stockFilter === "expiring" && !item.isExpiringSoon && !item.isExpired) return false;
 
       if (!normalizedQuery) return true;
 
@@ -342,7 +335,7 @@ function PantryPage() {
           {([
             { value: "all", label: "Tracked", count: pantry.itemCount, Icon: Package, background: "bg-stone-100 dark:bg-white/[0.045]", iconColor: "text-stone-500 dark:text-stone-400", selected: "ring-emerald-600 dark:ring-emerald-400" },
             { value: "low", label: "Low stock", count: pantry.lowStockCount, Icon: AlertTriangle, background: "bg-amber-50 dark:bg-amber-400/[0.06]", iconColor: "text-amber-700 dark:text-amber-400", selected: "ring-amber-600 dark:ring-amber-400" },
-            { value: "expiring", label: "Expiring soon", count: pantry.expiringSoonCount, Icon: Clock3, background: "bg-rose-50 dark:bg-rose-400/[0.06]", iconColor: "text-rose-700 dark:text-rose-400", selected: "ring-rose-600 dark:ring-rose-400" },
+            { value: "expiring", label: pantry.expiredCount > 0 ? `Expiring · ${pantry.expiredCount} expired` : "Expiring soon", count: pantry.expiringSoonCount + pantry.expiredCount, Icon: Clock3, background: "bg-rose-50 dark:bg-rose-400/[0.06]", iconColor: "text-rose-700 dark:text-rose-400", selected: "ring-rose-600 dark:ring-rose-400" },
           ] as const).map(({value, label, count, Icon, background, iconColor, selected}) => (
             <button key={value} type="button" aria-pressed={stockFilter === value}
               onClick={() => setStockFilter(current => current === value ? "all" : value)}
@@ -372,12 +365,12 @@ function PantryPage() {
         <div className="relative">
           <Search
             size={18}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-500"
           />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search pantry..."
+            aria-label="Search pantry" placeholder="Search pantry..."
             className="h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 pl-11 pr-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100"
           />
         </div>
@@ -403,7 +396,7 @@ function PantryPage() {
 
       {!loading && !loadError && pantry && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-stone-500 dark:text-stone-400">
-          <p role="status">Showing {filteredItems.length} of {pantry.itemCount} items{stockFilter === "low" ? " · Low stock" : stockFilter === "expiring" ? " · Expiring soon" : ""}</p>
+          <p role="status">Showing {filteredItems.length} of {pantry.itemCount} items{stockFilter === "low" ? " · Low stock" : stockFilter === "expiring" ? " · Expiring or expired" : ""}</p>
           {(stockFilter !== "all" || location !== "All" || query.trim()) && (
             <button type="button" onClick={() => {setStockFilter("all");setLocation("All");setQuery("");}}
               className="font-medium text-emerald-800 underline underline-offset-2 dark:text-emerald-300">Clear filters</button>
@@ -457,10 +450,10 @@ function PantryPage() {
           {groups.map((group) => (
             <section key={group.storageLocation}>
               <div className="mb-2 flex items-center gap-2 px-1">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
                   {group.storageLocation}
                 </h2>
-                <span className="text-xs text-stone-300 dark:text-stone-600">
+                <span className="text-xs text-stone-500 dark:text-stone-400">
                   {group.items.length}
                 </span>
               </div>
@@ -482,6 +475,11 @@ function PantryPage() {
                               Low
                             </span>
                           )}
+                          {item.isExpired && (
+                            <span className="rounded-full bg-rose-700 px-2 py-0.5 text-[10px] font-semibold text-white dark:bg-rose-600">
+                              Expired
+                            </span>
+                          )}
                           {item.isExpiringSoon && (
                             <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800 dark:bg-rose-400/10 dark:text-rose-300">
                               Expiring
@@ -495,10 +493,10 @@ function PantryPage() {
                         </p>
 
                         {(item.expiryDate || item.notes) && (
-                          <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
+                          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
                             {[
                               item.expiryDate
-                                ? `Expires ${formatDate(item.expiryDate)}`
+                                ? `${item.isExpired ? "Expired" : "Expires"} ${formatDay(item.expiryDate)}`
                                 : null,
                               item.notes,
                             ]
@@ -533,7 +531,7 @@ function PantryPage() {
                           type="button"
                           aria-label={`Edit ${item.name}`}
                           onClick={() => openEdit(item)}
-                          className="flex h-9 w-9 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-white/[0.06] dark:hover:text-stone-200"
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-white/[0.06] dark:hover:text-stone-200"
                         >
                           <Pencil size={16} />
                         </button>
@@ -542,7 +540,7 @@ function PantryPage() {
                           aria-label={`Remove ${item.name}`}
                           disabled={deletingIds.includes(item.id)}
                           onClick={() => void removeItem(item)}
-                          className="flex h-9 w-9 items-center justify-center rounded-full text-stone-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-400/10 dark:hover:text-red-400"
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-400/10 dark:hover:text-red-400"
                         >
                           <Trash2 size={16} />
                         </button>

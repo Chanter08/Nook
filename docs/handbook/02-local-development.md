@@ -98,12 +98,12 @@ Open server/Nook.Api/Nook.Api.csproj as a project; choose the http launch profil
 ```powershell
 npm run build
 npm run lint
-node --experimental-strip-types --test tests/*.test.mjs
+npm test
 dotnet test server/Nook.Api.Tests/Nook.Api.Tests.csproj -c Release
 dotnet run --project server/Nook.Api/Nook.Api.csproj -- --verify-migrations
 ```
 
-The verification mode compares EF metadata; it does not connect to SQL or apply migrations. The live recipe smoke test is optional/network-dependent; see CI for its flag. Do not assume lint and every test are enforced by the current CI filters.
+The verification mode compares EF metadata; it does not connect to SQL or apply migrations. The live recipe smoke test is optional/network-dependent; see CI for its flag. CI runs lint and every other test.
 
 ## Common startup errors
 

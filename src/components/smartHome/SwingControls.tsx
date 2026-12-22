@@ -72,19 +72,19 @@ export default function SwingControls({device,disabled,onCommand,busy=false,erro
   return <>
     {hasControls&&<button ref={trigger} type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Open airflow controls" onClick={show} className="mt-5 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-stone-200 px-3 py-3 text-left transition hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-white/10 dark:hover:bg-white/5">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"><Wind size={22} aria-hidden="true"/></span>
-      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Airflow</span><span className="mt-0.5 block truncate text-xs text-stone-500 dark:text-stone-400">{summary}</span></span><ChevronRight size={18} className="shrink-0 text-stone-400" aria-hidden="true"/>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Airflow</span><span className="mt-0.5 block truncate text-xs text-stone-500 dark:text-stone-400">{summary}</span></span><ChevronRight size={18} className="shrink-0 text-stone-500 dark:text-stone-400" aria-hidden="true"/>
     </button>}
     <dialog ref={dialog} aria-labelledby={titleId} onClose={()=>{setOpen(false);trigger.current?.focus();}} onClick={e=>{if(e.target===e.currentTarget)close();}} className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-[2rem] border-0 bg-white p-0 text-stone-900 shadow-2xl backdrop:bg-black/50 dark:bg-stone-900 dark:text-stone-100 sm:inset-0 sm:m-auto sm:w-[calc(100%_-_2rem)] sm:max-w-md sm:rounded-3xl">
       <div className="flex max-h-[85dvh] flex-col">
         <header className="relative flex shrink-0 items-center justify-center px-5 pb-2 pt-5">
           <h2 id={titleId} className="text-xl font-semibold">Airflow</h2>
-          <button type="button" autoFocus aria-label="Close airflow controls" onClick={close} className="absolute right-4 top-3 flex h-10 w-10 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 dark:hover:bg-white/10"><X size={20}/></button>
+          <button type="button" autoFocus aria-label="Close airflow controls" onClick={close} className="absolute right-4 top-3 flex h-10 w-10 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/10"><X size={20}/></button>
         </header>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {(!device.available||device.state==="off")&&<p role="status" className="rounded-xl bg-stone-100 p-3 text-xs text-stone-600 dark:bg-white/5 dark:text-stone-300">{!device.available?"AC is unavailable. Controls will unlock when it reconnects.":"Turn on the AC to adjust airflow."}</p>}
-          {busy&&<p role="status" className="text-xs text-stone-500">Applying setting — waiting for Home Assistant…</p>}
+          {busy&&<p role="status" className="text-xs text-stone-500 dark:text-stone-400">Applying setting — waiting for Home Assistant…</p>}
           {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-200">{error}</p>}
-          {!hasControls&&<p className="text-sm text-stone-500">Home Assistant is not currently reporting airflow controls.</p>}
+          {!hasControls&&<p className="text-sm text-stone-500 dark:text-stone-400">Home Assistant is not currently reporting airflow controls.</p>}
           {(verticalAuto||horizontalAuto||modes.length>0||horizontal.length>0)&&<section className="space-y-3" aria-label="Fan Direction">
             <h3 className="text-base font-medium">Fan Direction</h3>
             {(verticalAuto||horizontalAuto)&&<div className="grid grid-cols-2 gap-3">

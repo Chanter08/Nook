@@ -147,7 +147,7 @@ async function addItem(item: AddShoppingItemPayload) {
   mutation = operation;
   try { await operation; }
   catch(error) {
-    if(error instanceof Error&&error.name==="TimeoutError") throw new Error("The add request timed out. Refresh the list before trying again; the server may have received it.");
+    if(error instanceof Error&&error.name==="TimeoutError") throw new Error("The add request timed out. Refresh the list before trying again; the server may have received it.", { cause: error });
     throw error;
   }
   finally { writesRevision++; mutation = null; void refresh(); }
@@ -170,7 +170,7 @@ async function editItem(id: number, item: UpdateShoppingItemPayload) {
       publish({ actionError: null });
     }
   } catch (error) {
-    if (error instanceof Error && error.name === "TimeoutError") throw new Error("The edit timed out. Refresh before trying again; the server may have received it.");
+    if (error instanceof Error && error.name === "TimeoutError") throw new Error("The edit timed out. Refresh before trying again; the server may have received it.", { cause: error });
     throw error;
   } finally {
     writesRevision++;

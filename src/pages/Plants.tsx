@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/dates";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Camera, ClipboardList, CloudRain, Leaf, Plus, Sprout, SunMedium, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -149,7 +150,7 @@ export default function PlantsPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-8 sm:px-6 lg:px-8 sm:pt-12">
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 dark:bg-white/[0.06]"><ArrowLeft size={20}/></button>
+        <button type="button" aria-label="Go back" onClick={() => navigate(-1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 dark:bg-white/[0.06]"><ArrowLeft size={20}/></button>
         <ThemeToggle />
       </div>
 
@@ -211,12 +212,12 @@ export default function PlantsPage() {
             )}
             <div className="p-5">
               <div className="flex items-start justify-between gap-3">
-                <div><h2 className="text-lg font-semibold">{plant.name}</h2><p className="text-sm text-stone-500">{[plant.species, plant.variety].filter(Boolean).join(" · ") || "Species not set"}</p></div>
-                <button onClick={(e) => void remove(e, plant)} className="flex h-9 w-9 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={16}/></button>
+                <div><h2 className="text-lg font-semibold">{plant.name}</h2><p className="text-sm text-stone-500 dark:text-stone-400">{[plant.species, plant.variety].filter(Boolean).join(" · ") || "Species not set"}</p></div>
+                <button type="button" aria-label={`Delete ${plant.name}`} onClick={(e) => void remove(e, plant)} className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 hover:bg-red-50 hover:text-red-600"><Trash2 size={16}/></button>
               </div>
               <div className="mt-4 flex flex-wrap gap-2 text-xs text-stone-500">
                 {plant.location && <span className="rounded-full bg-stone-100 px-2.5 py-1 dark:bg-white/[0.06]">{plant.location}</span>}
-                {plant.lastWateredAtUtc && <span className="rounded-full bg-blue-50 px-2.5 py-1 dark:bg-blue-400/10">Watered {new Date(plant.lastWateredAtUtc).toLocaleDateString()}</span>}
+                {plant.lastWateredAtUtc && <span className="rounded-full bg-blue-50 px-2.5 py-1 dark:bg-blue-400/10">Watered {formatDay(plant.lastWateredAtUtc)}</span>}
               </div>
             </div>
           </article>
@@ -367,7 +368,9 @@ export default function PlantsPage() {
               <input placeholder="Species" value={form.species ?? ""} onChange={e => setForm({...form,species:e.target.value})} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5"/>
               <input placeholder="Variety" value={form.variety ?? ""} onChange={e => setForm({...form,variety:e.target.value})} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5"/>
               <input placeholder="Location e.g. terrace" value={form.location ?? ""} onChange={e => setForm({...form,location:e.target.value})} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5"/>
-              <input type="date" value={form.acquiredDate ?? ""} onChange={e => setForm({...form,acquiredDate:e.target.value || null})} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5 sm:col-span-2"/>
+              <label className="grid gap-1 text-xs font-medium text-stone-500">Date acquired (optional)
+                <input type="date" value={form.acquiredDate ?? ""} onChange={e => setForm({...form,acquiredDate:e.target.value || null})} className="text-sm font-normal text-stone-900 dark:text-stone-100 h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5 sm:col-span-2"/>
+              </label>
               <textarea placeholder="Notes" value={form.notes ?? ""} onChange={e => setForm({...form,notes:e.target.value})} className="min-h-24 rounded-2xl border border-stone-200 bg-stone-50 p-4 dark:border-white/10 dark:bg-white/5 sm:col-span-2"/>
             </div>
             <PlantGrowingConditions value={form} onChange={(patch) => setForm((current) => ({ ...current, ...patch }))} />

@@ -25,12 +25,14 @@ export interface PantryItem {
   lastPurchasedDate: string | null;
   isLowStock: boolean;
   isExpiringSoon: boolean;
+  isExpired: boolean;
 }
 
 export interface PantryResponse {
   itemCount: number;
   lowStockCount: number;
   expiringSoonCount: number;
+  expiredCount: number;
   items: PantryItem[];
 }
 

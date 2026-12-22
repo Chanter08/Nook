@@ -1,5 +1,5 @@
 import { ApiError, apiRequest } from "@/api/client";
-export type PushPreferences = { id:string; mealsEnabled:boolean; choresEnabled:boolean; eventsEnabled:boolean; pantryEnabled:boolean; reminderHour:number };
+export type PushPreferences = { id:string; mealsEnabled:boolean; choresEnabled:boolean; eventsEnabled:boolean; pantryEnabled:boolean; householdEnabled:boolean; reminderHour:number };
 type Device={id:string;token:string};
 const key="nook:push-device";
 function identity():Device|null { try {return JSON.parse(localStorage.getItem(key)??"null") as Device|null;} catch{return null;} }

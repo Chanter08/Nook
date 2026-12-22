@@ -43,6 +43,7 @@ public class PantryService
             ItemCount = items.Count,
             LowStockCount = items.Count(x => x.IsLowStock),
             ExpiringSoonCount = items.Count(x => x.IsExpiringSoon),
+            ExpiredCount = items.Count(x => x.IsExpired),
             Items = items
         };
     }
@@ -468,7 +469,9 @@ public class PantryService
             IsExpiringSoon =
                 entity.ExpiryDate.HasValue &&
                 entity.ExpiryDate.Value >= today &&
-                entity.ExpiryDate.Value <= soon
+                entity.ExpiryDate.Value <= soon,
+            // An empty row has nothing left to throw away.
+            IsExpired = entity.ExpiryDate < today && (entity.Quantity is null || entity.Quantity > 0)
         };
     }
 

@@ -31,6 +31,8 @@ if ($firebaseExpected) {
 
 Invoke-Compose -Arguments @('config','--services')
 Invoke-Compose -Arguments @('pull','nook')
+# A failed backup stops here, with the current version still running.
+& (Join-Path $PSScriptRoot 'backup-database.ps1')
 Invoke-Compose -Arguments @('run','--rm','--no-deps','nook','--migrate')
 # Deploy only Nook; leave the database container and named volumes untouched.
 Invoke-Compose -Arguments @('up','-d','--no-deps','nook')

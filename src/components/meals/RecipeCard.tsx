@@ -21,7 +21,7 @@ function RecipeCard({ recipe, query }: RecipeCardProps) {
         {imageSrc ? (
           <img src={imageSrc} alt={recipe.name} className="h-48 w-full object-cover" />
         ) : (
-          <div className="flex h-48 w-full items-center justify-center bg-stone-100 text-stone-400 dark:bg-white/[0.05] dark:text-stone-500">
+          <div className="flex h-48 w-full items-center justify-center bg-stone-100 text-stone-500 dark:bg-white/[0.05] dark:text-stone-400">
             <UtensilsCrossed size={30} />
           </div>
         )}

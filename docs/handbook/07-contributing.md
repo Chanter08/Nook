@@ -56,7 +56,7 @@ For a TV volume slider that jumps backwards, observe timing of PUT/POST response
 | Offline and health | offlineNavigation.test.mjs, serverHealth.test.mjs |
 | Deployment config | deploy-compose.tests.ps1 |
 
-The CI workflow currently runs selected .NET tests, an explicit list of frontend Node tests, deployment Compose tests, frontend/backend builds and EF verification. Live recipe source checks are continue-on-error. The main PR verification separately checks builds and migration metadata. Full local dotnet test is broader than the configured filter; don't equate green CI with complete coverage.
+CI runs lint, every frontend test, every .NET test except the live recipe-source check (continue-on-error), the deployment Compose tests, both builds and EF verification. It also runs tests/database-smoke.ps1 against a real SQL Server: all migrations, a backup, the limited login and the main API routes. The main PR verification separately checks builds and migration metadata.
 
 Useful commands from root:
 
@@ -64,7 +64,7 @@ Useful commands from root:
 npm ci
 npm run build
 npm run lint
-node --experimental-strip-types --test tests/*.test.mjs
+npm test
 dotnet test server/Nook.Api.Tests/Nook.Api.Tests.csproj -c Release
 pwsh -File tests/deploy-compose.tests.ps1
 dotnet run --project server/Nook.Api/Nook.Api.csproj -- --verify-migrations

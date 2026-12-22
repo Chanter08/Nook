@@ -273,6 +273,29 @@ public class ShoppingServiceTests
     }
 
     [Fact]
+    public async Task RecipeIngredients_AreScaledToTheRequestedServings()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new NookDbContext(new DbContextOptionsBuilder<NookDbContext>()
+            .UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var service = new ShoppingService(db);
+        var ingredient = await AddRecipeIngredientAsync(db, "Rice", 0.3m, "kg");
+        var recipe = await db.Recipes.SingleAsync();
+        recipe.Servings = 4;
+        await db.SaveChangesAsync();
+
+        var result = await service.AddRecipeIngredientsAsync(recipe.RecipeId,
+            new AddRecipeToShoppingRequest { RecipeIngredientIds = [ingredient.RecipeIngredientId], Servings = 6 });
+        Assert.True(result.IsSuccess);
+        Assert.Equal(450m, Assert.Single((await service.GetShoppingListAsync()).Items).Quantity);
+
+        Assert.True((await service.AddRecipeIngredientsAsync(recipe.RecipeId,
+            new AddRecipeToShoppingRequest { RecipeIngredientIds = [ingredient.RecipeIngredientId], Servings = 0 })).IsInvalidSelection);
+    }
+
+    [Fact]
     public async Task QuantityWithoutUnit_StillReusesCountUnitsFromCatalog()
     {
         using var connection = new SqliteConnection("Data Source=:memory:");

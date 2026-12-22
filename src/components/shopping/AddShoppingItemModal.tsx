@@ -235,7 +235,7 @@ function AddShoppingItemModal({
               {searching && (
                 <Search
                   size={16}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 animate-pulse text-stone-400"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 animate-pulse text-stone-500 dark:text-stone-400"
                 />
               )}
             </div>
@@ -255,7 +255,7 @@ function AddShoppingItemModal({
                       </p>
 
                       {(item.category || item.notes) && (
-                        <p className="mt-0.5 truncate text-xs text-stone-400 dark:text-stone-500">
+                        <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-stone-400">
                           {[item.category, item.notes]
                             .filter(Boolean)
                             .join(" · ")}
@@ -264,7 +264,7 @@ function AddShoppingItemModal({
                     </div>
 
                     {item.unit && (
-                      <span className="shrink-0 text-xs text-stone-400">
+                      <span className="shrink-0 text-xs text-stone-500 dark:text-stone-400">
                         {item.unit}
                       </span>
                     )}
@@ -346,7 +346,7 @@ function AddShoppingItemModal({
                 placeholder="e.g. 400"
                 className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100" />
               {Number.isFinite(packageTotal) && packageTotal > 0 && (
-                <p className="mt-2 text-sm text-stone-500">Total to buy: {Number(packageTotal.toFixed(5))} {unit}</p>
+                <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Total to buy: {Number(packageTotal.toFixed(5))} {unit}</p>
               )}
             </div>
           )}
@@ -381,7 +381,7 @@ function AddShoppingItemModal({
               className="text-sm font-medium text-stone-700 dark:text-stone-300"
             >
               Notes
-              <span className="ml-1 font-normal text-stone-400">optional</span>
+              <span className="ml-1 font-normal text-stone-500 dark:text-stone-400">optional</span>
             </label>
 
             <input

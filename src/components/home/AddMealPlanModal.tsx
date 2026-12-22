@@ -152,7 +152,7 @@ function AddMealPlanModal({
               Add meal
             </h2>
             <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
-              {date.toLocaleDateString(undefined, {
+              {date.toLocaleDateString("en-GB", {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
@@ -232,7 +232,7 @@ function AddMealPlanModal({
                 <div className="relative mt-2">
                   <Search
                     size={17}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-500 dark:text-stone-400"
                   />
 
                   <input
@@ -286,7 +286,7 @@ function AddMealPlanModal({
                             className="h-14 w-14 shrink-0 rounded-xl object-cover"
                           />
                         ) : (
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-400 dark:bg-white/[0.05]">
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-500 dark:bg-white/[0.05]">
                             <UtensilsCrossed size={18} />
                           </div>
                         )}
@@ -297,7 +297,7 @@ function AddMealPlanModal({
                           </p>
 
                           {recipe.cuisines.length > 0 && (
-                            <p className="mt-0.5 text-xs text-stone-400 dark:text-stone-500">
+                            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                               {recipe.cuisines.join(" · ")}
                             </p>
                           )}

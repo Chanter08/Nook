@@ -42,8 +42,11 @@ function RecipeIngredients({
       <div className="mt-4 grid grid-cols-2 gap-3">
         {ingredients.map((ingredient, index) => (
           <div key={`${ingredient.name}-${index}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-stone-200 bg-white p-3 dark:border-white/[0.07] dark:bg-white/[0.045] dark:ring-1 dark:ring-white/[0.025]">
-            <p className="min-w-0 text-sm leading-snug text-stone-800 dark:text-stone-200">{ingredient.name}</p>
-            <p className="max-w-[120px] text-right text-sm leading-snug text-stone-500 dark:text-stone-400">{formatIngredientAmount(ingredient)}</p>
+            <div className="min-w-0 text-sm leading-snug">
+              <p className="break-words text-stone-800 dark:text-stone-200">{ingredient.name}</p>
+              {ingredient.notes && <p className="mt-0.5 break-words text-xs text-stone-500 dark:text-stone-400">{ingredient.notes}</p>}
+            </div>
+            <p className="max-w-[120px] text-right text-sm leading-snug text-stone-500 dark:text-stone-400">{formatIngredientAmount({ ...ingredient, notes: null })}</p>
           </div>
         ))}
       </div>

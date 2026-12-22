@@ -54,7 +54,7 @@ Next follow the [local development guide](docs/handbook/02-local-development.md)
 
 ## Important boundaries
 
-- Nook is designed for trusted private network access. The ordinary API has no general user authentication/authorization layer. Do not expose it directly to the public internet.
+- Nook is designed for trusted private network access. An optional shared household password (`NOOK_PASSWORD`) protects the API; without it, anyone who can reach the server can use it. Do not expose Nook directly to the public internet either way.
 - Never commit .env files, connection strings with real passwords, AI keys, private calendar URLs, Home Assistant tokens or Firebase credentials.
 - Do not delete production Docker volumes to fix an application problem.
 - The active release workflow deploys on a push to main; documentation-only changes can also trigger it.

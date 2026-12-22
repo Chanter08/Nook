@@ -6,14 +6,19 @@ import NotificationSettings from "@/components/NotificationSettings";
 import AddChoreForm from "@/components/chores/AddChoreForm";
 import ChoreRow from "@/components/chores/ChoreRow";
 import { useChores } from "@/hooks/useChores";
+import { getAuthStatus, signOut } from "@/api/auth";
+import type { Chore } from "@/types/chore";
 
 function UsPage() {
   const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [canSignOut, setCanSignOut] = useState(false);
+  useEffect(() => { getAuthStatus().then(status => setCanSignOut(status.required)).catch(() => {}); }, []);
   const { hash } = useLocation();
   useEffect(() => {
     if (hash === "#notifications") document.getElementById("notifications")?.scrollIntoView({ block: "start" });
   }, [hash]);
-  const { chores, loading, error, actionError, busyIds, refresh, createChore, complete, restore, remove } = useChores();
+  const { chores, loading, error, actionError, busyIds, refresh, createChore, editChore, complete, restore, remove } = useChores();
 
   const activeChores = useMemo(() => chores.filter((chore) => !chore.isCompleted).sort((a, b) => {
     if (a.dueDate === b.dueDate) return a.title.localeCompare(b.title);
@@ -23,6 +28,12 @@ function UsPage() {
   }), [chores]);
 
   const completedChores = useMemo(() => chores.filter((chore) => chore.isCompleted).sort((a, b) => (b.lastCompletedDate ?? "").localeCompare(a.lastCompletedDate ?? "")), [chores]);
+
+  function renderChore(chore: Chore) {
+    if (editingId === chore.id) return <div key={chore.id} className="p-3 pb-0"><AddChoreForm chore={chore} onSubmit={(payload) => editChore(chore.id, payload)} onCancel={() => setEditingId(null)} /></div>;
+    return <ChoreRow key={chore.id} chore={chore} busy={busyIds.includes(chore.id)} onComplete={() => void complete(chore.id)} onRestore={() => void restore(chore.id)} onEdit={() => setEditingId(chore.id)}
+      onDelete={() => { if (window.confirm(`Delete "${chore.title}"?`)) void remove(chore.id); }} />;
+  }
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
@@ -64,23 +75,25 @@ function UsPage() {
         {!loading && !error && activeChores.length > 0 && (
           <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white dark:border-white/[0.07] dark:bg-white/[0.035]">
             <div className="divide-y divide-stone-100 dark:divide-white/[0.06]">
-              {activeChores.map((chore) => <ChoreRow key={chore.id} chore={chore} busy={busyIds.includes(chore.id)} onComplete={() => void complete(chore.id)} onRestore={() => void restore(chore.id)} onDelete={() => void remove(chore.id)} />)}
+              {activeChores.map(renderChore)}
             </div>
           </div>
         )}
 
         {!loading && !error && completedChores.length > 0 && (
           <section className="mt-8">
-            <div className="mb-3 flex items-center gap-2"><CheckCircle2 size={18} className="text-stone-400" /><h3 className="text-sm font-semibold text-stone-600 dark:text-stone-300">Completed</h3><span className="text-xs text-stone-400">{completedChores.length}</span></div>
+            <div className="mb-3 flex items-center gap-2"><CheckCircle2 size={18} className="text-stone-500 dark:text-stone-400" /><h3 className="text-sm font-semibold text-stone-600 dark:text-stone-300">Completed</h3><span className="text-xs text-stone-500 dark:text-stone-400">{completedChores.length}</span></div>
             <div className="overflow-hidden rounded-3xl bg-stone-100 dark:bg-white/[0.025] dark:ring-1 dark:ring-white/[0.04]">
               <div className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
-                {completedChores.map((chore) => <ChoreRow key={chore.id} chore={chore} busy={busyIds.includes(chore.id)} onComplete={() => void complete(chore.id)} onRestore={() => void restore(chore.id)} onDelete={() => void remove(chore.id)} />)}
+                {completedChores.map(renderChore)}
               </div>
             </div>
           </section>
         )}
       </section>
       <NotificationSettings />
+      {canSignOut && <button type="button" onClick={() => void signOut().then(() => window.location.reload()).catch(() => window.alert("Couldn't sign out. Check your connection."))}
+        className="mt-6 min-h-11 text-sm font-medium text-stone-600 underline underline-offset-4 dark:text-stone-300">Sign out on this device</button>}
     </main>
   );
 }

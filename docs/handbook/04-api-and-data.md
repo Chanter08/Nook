@@ -9,9 +9,10 @@ The routes below are declared in the corresponding *Endpoints.cs file in server/
 | Prefix | Methods and relative paths |
 |---|---|
 | /health | GET |
+| /api/auth | GET /status; POST /login, /logout |
 | /api/calendar | GET /upcoming |
 | /api/chores | GET /; POST /; PUT /:id; PATCH /:id/complete, /:id/restore; DELETE /:id |
-| /api/recipes | GET /, /options, /:id; POST /; PUT /:id/categories |
+| /api/recipes | GET /, /options, /:id; POST /; PUT /:id, /:id/categories; DELETE /:id (archives) |
 | /api/recipes (cooking) | GET /:id/cook/preview, /:id/cooks; POST /:id/cook, /cooks/:cookingId/undo |
 | /api/meal-plan | GET /week, /suggestions; POST /weekly-draft, /weekly-save, /, /batch; PATCH /:id/move; DELETE /:id |
 | /api/discover | GET /search, /:externalId |
@@ -32,7 +33,7 @@ Invoke-RestMethod "$api/api/meal-plan/week?start=2026-12-14"
 Invoke-RestMethod "$api/api/pantry"
 ```
 
-Use browser Network tab to inspect exact request JSON and headers. Typical HTTP outcomes: 200 success, 204 success without a response body, 400 invalid input, 404 missing resource, 409 conflict (e.g. pantry overspend, conflicting meal slot), 503 unavailable dependency or database. Specific endpoints may return other codes. A JSON error message is preferred; frontend ApiError carries the status. Do not return success on a failed write.
+Use browser Network tab to inspect exact request JSON and headers. Typical HTTP outcomes: 200 success, 204 success without a response body, 400 invalid input, 401 with `signInRequired` when a household password is set and the request has no session, 404 missing resource or unknown /api route, 409 conflict (e.g. pantry overspend, conflicting meal slot), 503 unavailable dependency or database. Specific endpoints may return other codes. A JSON error message is preferred; frontend ApiError carries the status. Do not return success on a failed write.
 
 ## Database map
 
@@ -67,7 +68,7 @@ This is a conceptual subset of the relationships, not a complete physical ERD. F
 | Maintenance | MaintenanceTask, MaintenanceLog | Completion history linked to task |
 | Utilities | UtilityReading | Decimal reading precision; calculation is client-side |
 | Notifications | PushSubscription, PushDelivery | Unique endpoint and subscription/event key |
-| Chores | Chore | Completion/due date index |
+| Chores | Chore | Completion/due date index; RecurrenceDay keeps a monthly chore on its original day after short months |
 | Plants | Plant tables in garden migrations | Endpoint SQL and migrations are authoritative |
 
 Money is represented with decimal precision (household amounts 12,2); utility readings 18,3; pantry/shopping quantities and package sizes commonly 10,2. Check mapping before changing precision or unit conversions. The SQL database is shared by clients: browser state is not a substitute for persistence.

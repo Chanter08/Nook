@@ -15,7 +15,7 @@ export interface PlantSummary {
   lastWateredAtUtc: string | null;
 }
 
-export interface Plant extends Omit<PlantSummary, "lastObservedAtUtc" | "lastWateredAtUtc"> {}
+export type Plant = Omit<PlantSummary, "lastObservedAtUtc" | "lastWateredAtUtc">;
 
 export interface PlantObservation {
   id: number;

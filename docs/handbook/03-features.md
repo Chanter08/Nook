@@ -10,9 +10,9 @@ Home is the household dashboard: upcoming meals, weekly overview, quick actions,
 
 ## Recipes
 
-Meals lists saved recipes and provides suggestions; Recipe displays details, steps, categories, portions and nutrition; AddRecipe handles creation. UI: pages/Meals.tsx, Recipe.tsx, AddRecipe.tsx, components/meals, components/recipe, api/recipes.ts, types/recipe.ts. Backend: RecipeEndpoints, RecipeCategories, Models/Recipe.cs and related models.
+Meals lists saved recipes and provides suggestions; Recipe displays details, steps, categories, portions and nutrition; AddRecipe and EditRecipe share components/recipe/RecipeForm.tsx. UI: pages/Meals.tsx, Recipe.tsx, AddRecipe.tsx, components/meals, components/recipe, api/recipes.ts, types/recipe.ts. Backend: RecipeEndpoints, RecipeCategories, Models/Recipe.cs and related models.
 
-A recipe is a parent row, with ingredient quantities and ordered steps; cuisines and recipe types are many-to-many. Some recipes are added through data migrations, others through application creation. Before adding a recipe migration check existing records and image/source attribution. Do not silently duplicate a recipe or rewrite previously applied migrations.
+A recipe is a parent row, with ingredient quantities and ordered steps; cuisines and recipe types are many-to-many. Add recipes in the app or from a [recipe file](../../recipes/README.md), not with a migration; older recipe migrations stay because they were already applied. Removing a recipe archives it, so cooking history survives; the server refuses while the recipe is planned for today or later. Adding ingredients to Shopping scales them to the chosen servings.
 
 See [recipe categories](../recipe-categories.md) and the image/source-credit documents in docs/.
 

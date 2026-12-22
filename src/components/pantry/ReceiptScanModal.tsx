@@ -336,7 +336,7 @@ function ReceiptScanModal({
                             )}
                           </div>
 
-                          <p className="mt-1 truncate text-xs text-stone-400 dark:text-stone-500">
+                          <p className="mt-1 truncate text-xs text-stone-500 dark:text-stone-400">
                             {item.receiptText}
                           </p>
 

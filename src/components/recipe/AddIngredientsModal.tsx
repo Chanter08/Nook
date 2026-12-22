@@ -5,6 +5,9 @@ interface AddIngredientsModalProps {
   open: boolean;
   ingredients: RecipeIngredient[];
   selectedIds: number[];
+  baseServings: number | null;
+  servings: number | null;
+  onServingsChange: (servings: number) => void;
   loading: boolean;
   error: string | null;
   onClose: () => void;
@@ -13,12 +16,10 @@ interface AddIngredientsModalProps {
   onSubmit: () => void;
 }
 
-function formatAmount(ingredient: RecipeIngredient) {
+function formatAmount(ingredient: RecipeIngredient, ratio: number) {
   if (ingredient.quantity === null) return "";
 
-  const quantity = Number.isInteger(ingredient.quantity)
-    ? ingredient.quantity.toString()
-    : ingredient.quantity.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+  const quantity = Number((ingredient.quantity * ratio).toFixed(2)).toString();
 
   if (!ingredient.unit || ingredient.unit.toLowerCase() === "each") return quantity;
 
@@ -29,6 +30,9 @@ function AddIngredientsModal({
   open,
   ingredients,
   selectedIds,
+  baseServings,
+  servings,
+  onServingsChange,
   loading,
   error,
   onClose,
@@ -38,6 +42,7 @@ function AddIngredientsModal({
 }: AddIngredientsModalProps) {
   if (!open) return null;
 
+  const ratio = servings && baseServings ? servings / baseServings : 1;
   const allSelected = selectedIds.length === ingredients.length;
 
   return (
@@ -53,6 +58,15 @@ function AddIngredientsModal({
             <X size={18} />
           </button>
         </div>
+
+        {servings !== null && <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-3 dark:border-white/[0.06]">
+          <p id="shopping-servings" className="text-sm font-medium text-stone-700 dark:text-stone-300">Servings</p>
+          <div role="group" aria-labelledby="shopping-servings" className="flex items-center gap-2">
+            <button type="button" aria-label="Fewer servings" disabled={servings <= 1 || loading} onClick={() => onServingsChange(servings - 1)} className="h-10 w-10 rounded-xl border border-stone-200 text-lg disabled:opacity-40 dark:border-white/15">−</button>
+            <span aria-live="polite" className="min-w-8 text-center text-sm font-semibold">{servings}</span>
+            <button type="button" aria-label="More servings" disabled={servings >= 100 || loading} onClick={() => onServingsChange(servings + 1)} className="h-10 w-10 rounded-xl border border-stone-200 text-lg disabled:opacity-40 dark:border-white/15">+</button>
+          </div>
+        </div>}
 
         <div className="flex items-center justify-between border-b border-stone-100 px-5 py-3 dark:border-white/[0.06]">
           <p className="text-sm text-stone-500 dark:text-stone-400">{selectedIds.length} of {ingredients.length} selected</p>
@@ -75,10 +89,10 @@ function AddIngredientsModal({
 
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-stone-800 dark:text-stone-200">{ingredient.name}</p>
-                    {ingredient.notes && <p className="mt-0.5 text-xs text-stone-400 dark:text-stone-500">{ingredient.notes}</p>}
+                    {ingredient.notes && <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{ingredient.notes}</p>}
                   </div>
 
-                  <p className="shrink-0 text-sm text-stone-500 dark:text-stone-400">{formatAmount(ingredient)}</p>
+                  <p className="shrink-0 text-sm text-stone-500 dark:text-stone-400">{formatAmount(ingredient, ratio)}</p>
                 </button>
               );
             })}

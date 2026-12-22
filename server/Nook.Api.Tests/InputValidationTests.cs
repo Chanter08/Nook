@@ -65,6 +65,24 @@ public class InputValidationTests
     }
 
     [Fact]
+    public async Task Pantry_FlagsExpiredStockSeparatelyFromExpiringSoon()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        await using var db = await OpenDb(connection);
+        var service = new PantryService(db);
+        var today = RecurringExpenseService.Today;
+        await service.AddItemAsync(new() { Name = "Old milk", Quantity = 1, ExpiryDate = today.AddDays(-1) });
+        await service.AddItemAsync(new() { Name = "Used up", Quantity = 0, ExpiryDate = today.AddDays(-1) });
+        await service.AddItemAsync(new() { Name = "Fresh milk", Quantity = 1, ExpiryDate = today });
+
+        var pantry = await service.GetPantryAsync();
+        Assert.Equal(1, pantry.ExpiredCount);
+        Assert.Equal(1, pantry.ExpiringSoonCount);
+        Assert.True(pantry.Items.Single(i => i.Name == "Old milk").IsExpired);
+        Assert.False(pantry.Items.Single(i => i.Name == "Old milk").IsExpiringSoon);
+    }
+
+    [Fact]
     public async Task ReceiptImport_ShortensLongReceiptTextInsteadOfFailing()
     {
         using var connection = new SqliteConnection("Data Source=:memory:");

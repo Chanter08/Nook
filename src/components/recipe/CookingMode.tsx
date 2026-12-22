@@ -79,15 +79,15 @@ export default function CookingMode({ recipe, initialServings, onClose, onFinish
         </label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={keepAwake} onChange={e => setKeepAwake(e.target.checked)} /> Keep screen awake</label>
       </div>
-      <p className="text-xs text-stone-500">{wakeStatus}. Ingredient amounts scale; quantities in written steps may need manual adjustment.</p>
+      <p className="text-xs text-stone-500 dark:text-stone-400">{wakeStatus}. Ingredient amounts scale; quantities in written steps may need manual adjustment.</p>
       <GradientProgress label="Cooking progress" value={step+1} max={Math.max(1,steps.length)} valueText={step===-1?"Preparing ingredients":`Step ${step+1} of ${steps.length}`}/>
       {step === -1 ? <div>
         <h2 className="mb-3 text-xl font-semibold">Get your ingredients ready</h2>
-        <p className="mb-3 text-sm text-stone-500">{checked.length} of {recipe.ingredients.length} ready</p>
+        <p className="mb-3 text-sm text-stone-500 dark:text-stone-400">{checked.length} of {recipe.ingredients.length} ready</p>
         <div className="divide-y rounded-2xl border border-stone-200 dark:divide-white/10 dark:border-white/10">
           {recipe.ingredients.map(i => <label key={i.id} className="flex cursor-pointer items-start gap-3 p-4 text-base">
             <input type="checkbox" checked={checked.includes(i.id)} onChange={e => setChecked(old => e.target.checked ? [...old,i.id] : old.filter(id=>id!==i.id))} className="mt-1 h-5 w-5 accent-emerald-700" />
-            <span className={checked.includes(i.id) ? "line-through opacity-60" : ""}>{i.name} <strong>{i.quantity === null ? "" : Number((i.quantity*servings/base).toFixed(2))} {i.unit ?? ""}</strong>{i.notes && <small className="block text-stone-500">{i.notes}</small>}</span>
+            <span className={checked.includes(i.id) ? "line-through opacity-60" : ""}>{i.name} <strong>{i.quantity === null ? "" : Number((i.quantity*servings/base).toFixed(2))} {i.unit ?? ""}</strong>{i.notes && <small className="block text-stone-500 dark:text-stone-400">{i.notes}</small>}</span>
           </label>)}
         </div>
       </div> : <div className="flex-1 rounded-3xl bg-stone-100 p-6 dark:bg-white/5">
@@ -102,7 +102,7 @@ export default function CookingMode({ recipe, initialServings, onClose, onFinish
           {deadline !== null && <button type="button" onClick={()=>setDeadline(null)} className="rounded-xl border px-3 py-2">Reset</button>}
           {finishedTimer && <strong role="alert" className="text-amber-700 dark:text-amber-300">Time is up!</strong>}
         </div>
-        <p className="mt-2 text-xs text-stone-500">The timer continues by elapsed time while this screen is open. No background alarm is guaranteed.</p>
+        <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">The timer continues by elapsed time while this screen is open. No background alarm is guaranteed.</p>
       </details>
       <footer className="mt-auto flex gap-3">
         <button type="button" disabled={step < 0} onClick={()=>setStep(s=>s-1)} className="flex-1 rounded-2xl border p-4 font-medium disabled:opacity-40">Back</button>

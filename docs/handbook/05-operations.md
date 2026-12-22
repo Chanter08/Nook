@@ -13,7 +13,8 @@ flowchart TD
   Build --> Registry["GHCR latest + sha tag"]
   Registry --> Runner["Windows self-hosted runner"]
   Runner --> Config["Prepare base Compose; preserve local override"]
-  Config --> Migrate["Pull image; run --migrate"]
+  Config --> Backup["Pull image; back up the database"]
+  Backup --> Migrate["Run --migrate"]
   Migrate --> Start["Start/recreate Nook only"]
   Start --> Health["Check /health"]
 ```
@@ -22,7 +23,7 @@ The active workflow is .github/workflows/release.yml. It builds frontend with No
 
 The prepare script requires an existing deployment folder with docker-compose.yml and .env. It preserves any existing docker-compose.override.yml, creates a Firebase overlay if the expected local credential file is present and an overlay does not exist, and backs up the old base Compose before replacing it. The deploy script validates merged configuration, pulls Nook, applies migrations with --no-deps, starts Nook without restarting SQL, verifies the Firebase mount when applicable and polls /health.
 
-**Important gap:** the current active release script does not invoke a SQL backup or stop the running old app before migrating. The older deploy/deploy.ps1 does both, and calls backup.ps1. Do not confuse these scripts. Schedule/verify database backups before risky releases and consider improving the active workflow in a separate PR. The current health check confirms database connectivity only, not the complete schema, all endpoints, external integrations or device commands.
+deploy-home.ps1 runs scripts/backup-database.ps1 before migrating: a checksummed, verified backup named `Nook-deploy-<time>.bak` in ./backups. The newest 14 are kept. If the backup fails, the deployment stops and the running app is left alone. The running app is not stopped while migrations are applied, so keep migrations compatible with the previous version. The health check confirms database connectivity only, not every endpoint, integration or device command.
 
 ## Containers and persistence
 
@@ -85,7 +86,7 @@ This pulls the latest published image, not the working directory source. Verify 
 
 ## Backups (recommended procedure; verify on your server)
 
-Before schema-changing deployments, obtain a SQL native backup plus separately copy plant images, smart-home data and private configuration. The older deploy/backup.ps1 creates a timestamped SQL backup with CHECKSUM and verifies it, but checks a host path relative to the script directory; confirm it matches the actual Compose backup bind mount before using it. The SQL backup does not include plant images or local preferences. A running volume copy is not a substitute for a consistent SQL backup.
+Each deployment backs up the database by itself. Those files are on the same machine, so regularly copy them elsewhere, and separately copy plant images, smart-home data and private configuration. The older deploy/backup.ps1 creates a timestamped SQL backup with CHECKSUM and verifies it, but checks a host path relative to the script directory; confirm it matches the actual Compose backup bind mount before using it. The SQL backup does not include plant images or local preferences. A running volume copy is not a substitute for a consistent SQL backup.
 
 Example from the deployment directory, using the existing SQL container's password environment inside the container:
 
@@ -101,6 +102,16 @@ Get-ChildItem ./backups
 ```
 
 Check the actual file exists and copy it to a protected separate device. Encrypt/protect backups since they contain personal household data. VERIFYONLY is not a full restore test. Practice restoring a copy to an isolated SQL instance using RESTORE FILELISTONLY to determine logical names and RESTORE DATABASE with MOVE to isolated paths. Never use WITH REPLACE on the live database as a casual troubleshooting step.
+
+## Stop using the SQL administrator account
+
+Run once on the home server, from a checkout of this repository, then redeploy or run `docker compose up -d nook` in the deployment folder:
+
+```powershell
+./scripts/create-app-login.ps1 -DeployPath 'C:\path\to\nook'
+```
+
+It creates the `nook_app` SQL login, which owns only the Nook database, and writes SQL_APP_USER and SQL_APP_PASSWORD to .env. Until then Nook connects as `sa`. Keep SQL_SA_PASSWORD: the SQL container and the backups use it. Run it again to change the app password.
 
 ## Rollback decision
 

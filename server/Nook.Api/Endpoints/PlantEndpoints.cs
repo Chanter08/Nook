@@ -203,6 +203,7 @@ public static class PlantEndpoints
     {
         if (string.IsNullOrWhiteSpace(request.Name))
             return Results.BadRequest(new { message = "Plant name is required." });
+        if (PlantTextError(request) is { } textError) return Results.BadRequest(new { message = textError });
 
         if (!IsValidCondition(request.GrowingIn, "pot", "ground") ||
             !IsValidCondition(request.RainExposure, "exposed", "sheltered", "indoor") ||
@@ -234,6 +235,7 @@ public static class PlantEndpoints
     {
         if (string.IsNullOrWhiteSpace(request.Name))
             return Results.BadRequest(new { message = "Plant name is required." });
+        if (PlantTextError(request) is { } textError) return Results.BadRequest(new { message = textError });
 
         if (!IsValidCondition(request.GrowingIn, "pot", "ground") ||
             !IsValidCondition(request.RainExposure, "exposed", "sheltered", "indoor") ||
@@ -262,15 +264,45 @@ public static class PlantEndpoints
         return await command.ExecuteNonQueryAsync() == 0 ? Results.NotFound() : Results.NoContent();
     }
 
-    private static async Task<IResult> DeletePlant(int id, NookDbContext db)
+    private static async Task<IResult> DeletePlant(int id, IWebHostEnvironment environment, NookDbContext db, ILoggerFactory loggers)
     {
         var connection = db.Database.GetDbConnection();
         await db.Database.OpenConnectionAsync();
+
+        var photos = new List<string>();
+        await using (var photoCommand = connection.CreateCommand())
+        {
+            photoCommand.CommandText = """
+                SELECT CoverImageUrl FROM Plant WHERE PlantId=@id AND CoverImageUrl IS NOT NULL
+                UNION SELECT ImageUrl FROM PlantObservation WHERE PlantId=@id AND ImageUrl IS NOT NULL;
+                """;
+            AddParameter(photoCommand, "@id", id);
+            await using var reader = await photoCommand.ExecuteReaderAsync();
+            while (await reader.ReadAsync()) photos.Add(reader.GetString(0));
+        }
+
         await using var command = connection.CreateCommand();
         command.CommandText = "DELETE FROM Plant WHERE PlantId=@id;";
         AddParameter(command, "@id", id);
-        return await command.ExecuteNonQueryAsync() == 0 ? Results.NotFound() : Results.NoContent();
+        if (await command.ExecuteNonQueryAsync() == 0) return Results.NotFound();
+
+        foreach (var file in PlantPhotoFiles(environment.WebRootPath, photos))
+        {
+            try { File.Delete(file); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                loggers.CreateLogger("Nook.Plants").LogWarning(ex, "Could not delete a photo of removed plant {PlantId}", id);
+            }
+        }
+        return Results.NoContent();
     }
+
+    // Only files Nook itself stored in the plant folder; anything else is left alone.
+    public static string[] PlantPhotoFiles(string webRoot, IEnumerable<string> urls) => urls
+        .Where(url => url.StartsWith("/images/plants/", StringComparison.Ordinal))
+        .Select(url => url["/images/plants/".Length..])
+        .Where(name => name.Length > 0 && name == Path.GetFileName(name) && !name.Contains('\\') && name is not ("." or ".."))
+        .Select(name => Path.Combine(webRoot, "images", "plants", name)).Distinct().ToArray();
 
     private static async Task<IResult> AddObservation(int id, HttpRequest request, IWebHostEnvironment environment, NookDbContext db)
     {
@@ -376,6 +408,8 @@ public static class PlantEndpoints
         var allowed = new[] { "Watered", "Fed", "Pruned", "Repotted", "Treated", "Moved", "Other" };
         if (!allowed.Contains(request.EventType, StringComparer.OrdinalIgnoreCase))
             return Results.BadRequest(new { message = "Unknown care event type." });
+        if (request.Notes?.Trim().Length > 800)
+            return Results.BadRequest(new { message = "Keep care notes under 800 characters." });
 
         var eventType = allowed.First(x => x.Equals(request.EventType, StringComparison.OrdinalIgnoreCase));
         var occurredAt = request.OccurredAtUtc ?? DateTime.UtcNow;
@@ -409,6 +443,8 @@ public static class PlantEndpoints
         var allowed = new[] { "Watered", "Fed", "Pruned", "Repotted", "Treated", "Moved", "Other" };
         if (!allowed.Contains(request.EventType, StringComparer.OrdinalIgnoreCase))
             return Results.BadRequest(new { message = "Unknown care event type." });
+        if (request.Notes?.Trim().Length > 800)
+            return Results.BadRequest(new { message = "Keep care notes under 800 characters." });
 
         var eventType = allowed.First(type => type.Equals(request.EventType, StringComparison.OrdinalIgnoreCase));
         var occurredAt = request.OccurredAtUtc ?? DateTime.UtcNow;
@@ -477,6 +513,12 @@ public static class PlantEndpoints
 
     private static DateOnly? GetNullableDateOnly(IDataRecord reader, int index) =>
         reader.IsDBNull(index) ? null : DateOnly.FromDateTime(reader.GetDateTime(index));
+
+    private static string? PlantTextError(PlantRequest request) =>
+        request.Name.Trim().Length > 120 || request.Species?.Length > 160 || request.Variety?.Length > 120 ||
+        request.Location?.Length > 120 || request.Notes?.Length > 1000
+            ? "Keep the name, variety and location under 120 characters, species under 160 and notes under 1,000."
+            : null;
 
     private static bool IsValidCondition(string? value, params string[] allowed) =>
         value is null || allowed.Contains(value, StringComparer.OrdinalIgnoreCase);

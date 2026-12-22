@@ -5,7 +5,6 @@ using Nook.Api.Models;
 using Nook.Api.Endpoints;
 using Nook.Api.Integrations.Recipes.Spoonacular;
 using Nook.Api.Services;
-using Nook.Api.Integrations.Recipes.FatSecret;
 using Nook.Api.Integrations.Recipes;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +13,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddMemoryCache();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new UtcDateTimeJsonConverter()));
+builder.Services.AddHouseholdLogin();
 builder.Services.AddSingleton<HdmiInputPreferences>();
 builder.Services.AddHttpClient<HomeAssistantClient>(client => client.Timeout = TimeSpan.FromSeconds(60))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -56,14 +56,6 @@ builder.Services.AddScoped<ReceiptScannerService>();
 builder.Services.AddScoped<PlantAnalysisService>();
 builder.Services.AddScoped<MaltaWeatherService>();
 builder.Services.AddScoped<PlantCareAdviceService>();
-
-builder.Services.AddSingleton<FatSecretTokenService>();
-
-builder.Services.AddHttpClient<FatSecretProvider>(client =>
-{
-    client.BaseAddress = new Uri(
-        "https://platform.fatsecret.com/rest/");
-});
 
 builder.Services.AddHttpClient<SpoonacularProvider>((services, client) =>
 {
@@ -210,6 +202,9 @@ if (args.Any(x => x.Equals("--verify-dinner-slots", StringComparison.OrdinalIgno
 }
 
 app.UseStaticFiles();
+app.UseHouseholdLogin();
+
+app.MapHouseholdLogin();
 
 app.MapPushEndpoints();
 app.MapCalendarEndpoints();
@@ -240,6 +235,9 @@ app.MapGet("/health", async (NookDbContext db, HttpContext context, Cancellation
             statusCode: StatusCodes.Status503ServiceUnavailable
         );
 });
+
+// Unknown API addresses must fail as API calls, not return the web page.
+app.MapFallback("/api/{**path}", () => Results.NotFound(new { message = "Unknown Nook API address." }));
 
 app.MapFallbackToFile("index.html");
 

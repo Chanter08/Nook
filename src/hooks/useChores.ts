@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { addChore, completeChore, deleteChore, getChores, restoreChore } from "@/api/chores";
+import { addChore, completeChore, deleteChore, getChores, restoreChore, updateChore } from "@/api/chores";
 import type { Chore, SaveChorePayload } from "@/types/chore";
 
 export function useChores() {
@@ -34,6 +34,18 @@ export function useChores() {
     } catch (error) {
       console.error("Create chore error:", error);
       setActionError("Couldn't add that chore.");
+      throw error;
+    }
+  }
+
+  async function editChore(id: number, payload: SaveChorePayload) {
+    setActionError(null);
+    try {
+      const updated = await updateChore(id, payload);
+      setChores((current) => current.map((chore) => chore.id === id ? updated : chore));
+    } catch (error) {
+      console.error("Edit chore error:", error);
+      setActionError("Couldn't save that chore.");
       throw error;
     }
   }
@@ -86,5 +98,5 @@ export function useChores() {
     }
   }
 
-  return { chores, loading, error, actionError, busyIds, refresh, createChore, complete, restore, remove };
+  return { chores, loading, error, actionError, busyIds, refresh, createChore, editChore, complete, restore, remove };
 }

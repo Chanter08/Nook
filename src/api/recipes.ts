@@ -48,6 +48,14 @@ export function createRecipe(payload: CreateRecipePayload) {
   });
 }
 
+export function updateRecipe(id: number, payload: CreateRecipePayload) {
+  return apiRequest<void>(`/api/recipes/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+}
+
+export function removeRecipe(id: number) {
+  return apiRequest<void>(`/api/recipes/${id}`, { method: "DELETE" });
+}
+
 export function updateRecipeCategories(id: number, categories: string[]) {
   return apiRequest<string[]>(`/api/recipes/${id}/categories`, {
     method: "PUT", body: JSON.stringify({categories}),

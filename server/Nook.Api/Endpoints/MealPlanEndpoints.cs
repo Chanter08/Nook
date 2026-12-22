@@ -182,6 +182,7 @@ public static class MealPlanEndpoints
                 Date = x.PlanDate,
                 MealType = x.MealType,
                 PlannedServings = x.PlannedServings,
+                IsCooked = db.CookedRecipes.Any(c => c.MealPlanEntryId == x.MealPlanEntryId && c.UndoneAtUtc == null),
                 Recipe = new MealPlanRecipeResponse
                 {
                     Id = x.Recipe.RecipeId,

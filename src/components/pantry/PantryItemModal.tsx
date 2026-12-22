@@ -266,7 +266,7 @@ function PantryItemModal({
                 placeholder="e.g. 400"
                 className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100" />
               {total !== null && Number.isFinite(total) && Number(packageSize) > 0 && (
-                <p className="mt-2 text-sm text-stone-500">Total stock: {Number(total.toFixed(2))} {unit}</p>
+                <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Total stock: {Number(total.toFixed(2))} {unit}</p>
               )}
             </div>
           )}
@@ -311,7 +311,7 @@ function PantryItemModal({
             <div>
               <label htmlFor="pantry-expiry" className="text-sm font-medium text-stone-700 dark:text-stone-300">
                 Expiry
-                <span className="ml-1 font-normal text-stone-400">optional</span>
+                <span className="ml-1 font-normal text-stone-500 dark:text-stone-400">optional</span>
               </label>
               <input
                 id="pantry-expiry"
@@ -325,7 +325,7 @@ function PantryItemModal({
             <div>
               <label htmlFor="pantry-threshold" className="text-sm font-medium text-stone-700 dark:text-stone-300">
                 Low at {isPackaged ? `(${unit})` : ""}
-                <span className="ml-1 font-normal text-stone-400">optional</span>
+                <span className="ml-1 font-normal text-stone-500 dark:text-stone-400">optional</span>
               </label>
               <input
                 id="pantry-threshold"
@@ -344,7 +344,7 @@ function PantryItemModal({
           <div>
             <label htmlFor="pantry-notes" className="text-sm font-medium text-stone-700 dark:text-stone-300">
               Notes
-              <span className="ml-1 font-normal text-stone-400">optional</span>
+              <span className="ml-1 font-normal text-stone-500 dark:text-stone-400">optional</span>
             </label>
             <input
               id="pantry-notes"

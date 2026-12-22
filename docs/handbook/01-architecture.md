@@ -43,7 +43,7 @@ Not every request traverses every box. Simple endpoints query EF directly; compl
 | server/Nook.Api/Models/ | Persistent model classes |
 | server/Nook.Api/DTOs/ | Request/response shapes |
 | server/Nook.Api/Data/NookDbContext.cs | EF mapping, precision, indexes and relationships |
-| server/Nook.Api/Data/Migrations/ | Schema changes and some recipe data changes |
+| server/Nook.Api/Data/Migrations/ | Schema changes and older recipe data changes (new recipes use [recipe files](../../recipes/README.md)) |
 | server/Nook.Api/Integrations/ | Recipe provider adapters and provider-specific contracts |
 | server/Nook.Api.Tests/ | .NET regression and integration-style tests |
 | tests/ | Node and PowerShell tests |

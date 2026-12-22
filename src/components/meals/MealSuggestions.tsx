@@ -120,8 +120,8 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
               <option value="all">All recipe sources</option><option value="everyday">Nook Everyday (original recipes)</option><option value="open-corpus">Open Recipe Corpus (cookbooks)</option><option value="forkue">Forkue (ingredient cards)</option><option value="publishers">Publisher websites (recent posts)</option><option value="unitools">UniTools (open catalogue)</option>
             </select>
           </label>
-          <p className="text-xs text-stone-500">Searches cached catalogues and recent publisher feed titles. Pantry details and search text stay on your server. Some sources provide links rather than full recipes; no general web scraping or AI-generated images.</p>
-          {source==="publishers"&&<p className="text-xs text-stone-500">Recent posts have no ingredient data or meal-type metadata. Browse without pantry restrictions; open the original page for the recipe.</p>}
+          <p className="text-xs text-stone-500 dark:text-stone-400">Searches cached catalogues and recent publisher feed titles. Pantry details and search text stay on your server. Some sources provide links rather than full recipes; no general web scraping or AI-generated images.</p>
+          {source==="publishers"&&<p className="text-xs text-stone-500 dark:text-stone-400">Recent posts have no ingredient data or meal-type metadata. Browse without pantry restrictions; open the original page for the recipe.</p>}
         </div>}
         <label className="block text-sm">Dish or ingredient (optional)
           <input type="search" maxLength={200} disabled={loading} value={query} onChange={e => setQuery(e.target.value)}
@@ -162,21 +162,21 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
           className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
           {loading ? "Finding meals…" : visibleResults ? hasMore ? "Find more recipes" : "All matches shown" : "Find recipes"}
         </button>
-        {target < today && <p className="text-sm text-stone-500">Suggestions are available for today and future dates.</p>}
+        {target < today && <p className="text-sm text-stone-500 dark:text-stone-400">Suggestions are available for today and future dates.</p>}
         {external&&visibleResults&&unavailable.length>0&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">Some sources are temporarily unavailable: {unavailable.join(", ")}. Showing available sources.</p>}
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
         <div aria-live="polite">
-          {visibleResults?.length === 0 && <p className="text-sm text-stone-500">No matching recipes. Try a different search, source or pantry filter.</p>}
+          {visibleResults?.length === 0 && <p className="text-sm text-stone-500 dark:text-stone-400">No matching recipes. Try a different search, source or pantry filter.</p>}
         </div>
-        {visibleResults && visibleResults.length > 0 && <p className="text-sm text-stone-500" aria-live="polite">{visibleResults.length} unique recipes shown{!hasMore ? " · No more matches with these settings." : ""}</p>}
+        {visibleResults && visibleResults.length > 0 && <p className="text-sm text-stone-500 dark:text-stone-400" aria-live="polite">{visibleResults.length} unique recipes shown{!hasMore ? " · No more matches with these settings." : ""}</p>}
         {visibleResults?.map(r => <article key={r.webRecipe?.externalId ?? r.recipeId} className="flex gap-3 rounded-xl border border-stone-200 p-3 dark:border-white/10">
           {r.imageUrl && <img src={assetUrl(r.imageUrl) ?? undefined} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
           <div className="min-w-0 flex-1 space-y-1">
             {r.webRecipe ? <p className="font-semibold">{r.name}</p> :
               <Link to={"/meals/" + r.recipeId} className="font-semibold hover:underline">{r.name}</Link>}
-            {r.webRecipe && <p className="text-xs text-stone-500">Online recipe · {r.webRecipe.sourceUrl?<a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a>:r.webRecipe.sourceName} {r.webRecipe.licenseUrl && <>· <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></>}</p>}
-            {r.webRecipe?.attribution && <p className="text-xs text-stone-500">{r.webRecipe.attribution}</p>}
-            {r.webRecipe?.hasIngredientData===false?<p className="text-xs text-stone-500">Publisher post · pantry coverage not available</p>:<p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>}
+            {r.webRecipe && <p className="text-xs text-stone-500 dark:text-stone-400">Online recipe · {r.webRecipe.sourceUrl?<a href={r.webRecipe.sourceUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.sourceName}</a>:r.webRecipe.sourceName} {r.webRecipe.licenseUrl && <>· <a href={r.webRecipe.licenseUrl} target="_blank" rel="noreferrer" className="underline">{r.webRecipe.license}</a></>}</p>}
+            {r.webRecipe?.attribution && <p className="text-xs text-stone-500 dark:text-stone-400">{r.webRecipe.attribution}</p>}
+            {r.webRecipe?.hasIngredientData===false?<p className="text-xs text-stone-500 dark:text-stone-400">Publisher post · pantry coverage not available</p>:<p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>}
             {mode !== "discover" && r.webRecipe && r.missingIngredients.length + r.unverifiedIngredients.length > Number(maxMissing) &&
               <p className="text-xs text-amber-700 dark:text-amber-300">Near match · {r.missingIngredients.length + r.unverifiedIngredients.length} missing or unverified ingredients</p>}
             {r.expiringIngredients.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">Use before expiry: {r.expiringIngredients.map(i => i.name + " (" + i.expiryDate + ")").join(", ")}</p>}

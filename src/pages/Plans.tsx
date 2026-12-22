@@ -3,7 +3,7 @@ import { BriefcaseBusiness, CalendarDays } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import type { CalendarEvent } from "@/types/calendar";
 import { getUpcomingCalendarEvents } from "@/api/calendar";
-import { getMealPlanningEventKind } from "@/lib/calendarEvents";
+import { getEventUntil, getMealPlanningEventKind } from "@/lib/calendarEvents";
 
 function formatDate(event: CalendarEvent) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -162,7 +162,7 @@ function PlansPage() {
                     </div>
 
                     <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-                      {formatDate(event)} · {formatTime(event)}
+                      {[formatDate(event), formatTime(event), getEventUntil(event)].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                 </div>

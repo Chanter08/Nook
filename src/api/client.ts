@@ -1,5 +1,24 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
+/** Packaged apps run on their own origin, where the sign-in cookie is not sent. */
+export const isPackagedApp = API_URL !== "";
+export const signedOutEvent = "nook:signed-out";
+const sessionKey = "nook:session";
+
+export function saveSession(token: string | null) {
+  try {
+    if (token) localStorage.setItem(sessionKey, token);
+    else localStorage.removeItem(sessionKey);
+  } catch { /* Storage may be disabled. */ }
+}
+
+export function sessionHeader(): Record<string, string> {
+  try {
+    const token = isPackagedApp ? localStorage.getItem(sessionKey) : null;
+    return token ? { Authorization: "Bearer " + token } : {};
+  } catch { return {}; }
+}
+
 export class ApiError extends Error {
   status: number;
 
@@ -33,6 +52,7 @@ export function assetUrl(url: string | null | undefined) {
 async function getErrorMessage(response: Response) {
   try {
     const body = await response.json();
+    if (response.status === 401 && body?.signInRequired === true) window.dispatchEvent(new Event(signedOutEvent));
 
     if (body && typeof body.message === "string") {
       return body.message;
@@ -49,6 +69,7 @@ export async function apiRequest<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
+  for (const [name, value] of Object.entries(sessionHeader())) headers.set(name, value);
 
   if (
     options.body &&

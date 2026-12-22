@@ -1,3 +1,4 @@
+import { formatDayTime } from "@/lib/dates";
 import { formatShoppingAmount } from "@/lib/shoppingAmount";
 import { useEffect } from "react";
 import { Check, ShoppingBasket, X } from "lucide-react";
@@ -72,7 +73,7 @@ function ShoppingPreviewModal({
         <div className="max-h-[55dvh] overflow-y-auto px-5 py-3">
           {shoppingList && (offline || pendingCount > 0) && <div role="status" className="my-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
             {offline ? "Offline · saved list" : "Syncing"} · {pendingCount} pending changes
-            {savedAt && <p>Last synced: {new Date(savedAt).toLocaleString()}</p>}
+            {savedAt && <p>Last synced: {formatDayTime(new Date(savedAt).toISOString())}</p>}
             <button type="button" className="mt-1 underline" onClick={onRetry}>Sync now</button>
           </div>}
           {loading && <div className="py-8 text-center text-sm text-stone-500 dark:text-stone-400">Loading shopping list...</div>}
@@ -111,7 +112,7 @@ function ShoppingPreviewModal({
 
                     <div className="min-w-0 flex-1">
                       <p className={`truncate text-sm font-medium text-stone-800 transition dark:text-stone-200 ${isCompleting ? "line-through" : ""}`}>{item.name}</p>
-                      {item.notes && <p className="mt-0.5 truncate text-xs text-stone-400 dark:text-stone-500">{item.notes}</p>}
+                      {item.notes && <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-stone-400">{item.notes}</p>}
                     </div>
 
                     <p className={`shrink-0 text-sm text-stone-500 transition dark:text-stone-400 ${isCompleting ? "line-through" : ""}`}>{formatShoppingAmount(item)}</p>

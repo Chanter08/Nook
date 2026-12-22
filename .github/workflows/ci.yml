@@ -33,8 +33,11 @@ jobs:
       - name: Build frontend
         run: npm run build
 
-      - name: Test utility forecasts and climate controls
-        run: node --experimental-strip-types --test tests/utilityForecast.test.mjs tests/fanControls.test.mjs tests/temperatureDial.test.mjs tests/offlineNavigation.test.mjs tests/serverHealth.test.mjs tests/shoppingSync.test.mjs tests/airflowControls.test.mjs tests/tvSources.test.mjs tests/meterPercent.test.mjs tests/recipeCategories.test.mjs
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Test frontend
+        run: npm test
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -57,3 +60,6 @@ jobs:
         run: dotnet run --project ./server/Nook.Api/Nook.Api.csproj -c Release --no-build -- --verify-migrations
         env:
           ConnectionStrings__NookDb: "Server=localhost;Database=NookMigrationValidation;User Id=sa;Password=NotARealPassword123!;Encrypt=False"
+      - name: Run migrations, deployment scripts and API against a real SQL Server
+        shell: pwsh
+        run: ./tests/database-smoke.ps1
