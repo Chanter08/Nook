@@ -1,6 +1,7 @@
 # Takes and verifies a SQL backup inside the running database container.
 # SQL is piped in and the password stays in the container's environment, because
-# Windows PowerShell 5.1 drops double quotes passed to native programs.
+# Windows PowerShell 5.1 drops double quotes passed to native programs. It can also put a
+# UTF-8 byte order mark before piped text, which SQL Server rejects, so sed removes it.
 param(
     [string]$Container = 'nook-db',
     [string]$Database = 'Nook',
@@ -11,7 +12,7 @@ if ($Database -notmatch '^[A-Za-z0-9_]+$') { throw 'Unexpected database name.' }
 
 function Invoke-ContainerSql {
     param([string]$Sql)
-    $output = ($Sql + "`nGO`n") | & docker exec -i $Container bash -c 'SQLCMDPASSWORD=$MSSQL_SA_PASSWORD exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -h -1 -W'
+    $output = ($Sql + "`nGO`n") | & docker exec -i $Container bash -c 'LC_ALL=C sed ''1s/^\xEF\xBB\xBF//'' | SQLCMDPASSWORD=$MSSQL_SA_PASSWORD /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -h -1 -W'
     if ($LASTEXITCODE -ne 0) { throw "Database backup step failed: $($output -join ' ')" }
     return ($output -join "`n")
 }
