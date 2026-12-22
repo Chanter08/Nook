@@ -23,7 +23,7 @@ interface SwipeStart {
   y: number;
 }
 
-function RecipePage() {
+function RecipeView() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -455,4 +455,9 @@ function RecipePage() {
   );
 }
 
-export default RecipePage;
+// Remount for each recipe. Swiping to the next one must not keep the previous recipe's
+// planned meal, servings, open dialogs or "Cooked" state.
+export default function RecipePage() {
+  const { id } = useParams();
+  return <RecipeView key={id} />;
+}

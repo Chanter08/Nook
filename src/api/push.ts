@@ -1,4 +1,4 @@
-import { apiRequest } from "@/api/client";
+import { ApiError, apiRequest } from "@/api/client";
 export type PushPreferences = { id:string; mealsEnabled:boolean; choresEnabled:boolean; eventsEnabled:boolean; pantryEnabled:boolean; reminderHour:number };
 type Device={id:string;token:string};
 const key="nook:push-device";
@@ -44,7 +44,9 @@ export async function testPush():Promise<void>{
 }
 export async function disablePush():Promise<void>{
  const device=identity();
- if(device)await apiRequest<void>(`/api/push/subscriptions/${device.id}`,{method:"DELETE",headers:auth()});
+ // The server drops expired subscriptions itself, so "not found" already means disabled.
+ if(device)await apiRequest<void>(`/api/push/subscriptions/${device.id}`,{method:"DELETE",headers:auth()})
+  .catch(error=>{if(!(error instanceof ApiError&&error.status===404))throw error;});
  const sub=await currentSubscription();if(sub)await sub.unsubscribe();
  localStorage.removeItem(key);
 }

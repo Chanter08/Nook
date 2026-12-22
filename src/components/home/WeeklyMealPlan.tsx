@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { PlannedMeal } from "@/types/mealPlan";
+import { assetUrl } from "@/api/client";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -48,6 +49,8 @@ function WeeklyMealPlan({
   meals,
   events,
   loading,
+  error,
+  actionError,
   onRefresh,
   onRemove,
   removingIds,
@@ -89,6 +92,15 @@ function WeeklyMealPlan({
 
       {moveError && (
         <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{moveError}</p>
+      )}
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{actionError}</p>
+      )}
+      {!loading && error && (
+        <p role="alert" className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+          Couldn't load this meal plan, so days may look empty.{" "}
+          <button type="button" className="font-semibold underline" onClick={() => void onRefresh()}>Try again</button>
+        </p>
       )}
       {loading ? (
         <div className="rounded-3xl bg-stone-100 p-6 text-sm text-stone-500 dark:bg-white/[0.045] dark:text-stone-400 dark:ring-1 dark:ring-white/[0.06]">
@@ -251,7 +263,7 @@ function WeeklyMealPlan({
                           className={`group relative rounded-2xl cursor-grab active:cursor-grabbing ${movingIds.includes(meal.id) ? "opacity-50" : ""} bg-stone-50 transition hover:bg-stone-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]`}
                         >
                           <Link
-                            to={`/meals/${meal.recipe.id}${meal.plannedServings?`?mealPlanEntryId=${meal.id}&servings=${meal.plannedServings}`:""}`}
+                            to={`/meals/${meal.recipe.id}?mealPlanEntryId=${meal.id}${meal.plannedServings?`&servings=${meal.plannedServings}`:""}`}
                             className="block p-3 pr-10"
                           >
                             <p className="mb-2 flex items-center gap-1 text-xs font-medium text-stone-500 dark:text-stone-400">
@@ -264,7 +276,7 @@ function WeeklyMealPlan({
                             <div className="flex items-center gap-3 sm:block">
                               {meal.recipe.imageUrl ? (
                                 <img
-                                  src={meal.recipe.imageUrl}
+                                  src={assetUrl(meal.recipe.imageUrl) ?? undefined}
                                   alt={meal.recipe.name}
                                   className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-full"
                                 />

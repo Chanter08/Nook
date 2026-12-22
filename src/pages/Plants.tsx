@@ -140,8 +140,10 @@ export default function PlantsPage() {
   async function remove(event: React.MouseEvent, plant: PlantSummary) {
     event.stopPropagation();
     if (!confirm(`Remove ${plant.name} and its history?`)) return;
-    await deletePlant(plant.id);
-    await refresh();
+    try {
+      await deletePlant(plant.id);
+      await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't remove the plant."); }
   }
 
   return (

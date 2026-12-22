@@ -8,6 +8,8 @@ export interface WeeklyMealPlanProps {
   meals: PlannedMeal[];
   events: CalendarEvent[];
   loading: boolean;
+  error: boolean;
+  actionError: string | null;
   onRefresh: () => Promise<void>;
   onRemove: (id: number) => Promise<void>;
   removingIds: number[];

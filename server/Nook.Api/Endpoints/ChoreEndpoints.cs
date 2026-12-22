@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Nook.Api.Data;
 using Nook.Api.DTOs.Chores;
 using Nook.Api.Models;
+using Nook.Api.Services;
 
 namespace Nook.Api.Endpoints;
 
@@ -94,7 +95,7 @@ public static class ChoreEndpoints
         else
         {
             chore.IsCompleted = false;
-            chore.DueDate = GetNextDueDate(chore.DueDate, chore.Recurrence);
+            chore.DueDate = GetNextDueDate(chore.DueDate, chore.Recurrence, RecurringExpenseService.Today);
         }
 
         await db.SaveChangesAsync();
@@ -142,24 +143,23 @@ public static class ChoreEndpoints
         return (normalizedTitle, normalizedRecurrence, null);
     }
 
-    private static DateOnly GetNextDueDate(DateOnly? currentDueDate, string recurrence)
+    // Always step from the original date: stepping month by month would turn the 31st
+    // into the 28th after February and keep it there.
+    public static DateOnly GetNextDueDate(DateOnly? currentDueDate, string recurrence, DateOnly today)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var next = currentDueDate ?? today;
+        var start = currentDueDate ?? today;
 
-        do
+        for (var step = 1; ; step++)
         {
-            next = recurrence switch
+            var next = recurrence switch
             {
-                "Daily" => next.AddDays(1),
-                "Weekly" => next.AddDays(7),
-                "Monthly" => next.AddMonths(1),
-                _ => next
+                "Daily" => start.AddDays(step),
+                "Weekly" => start.AddDays(7 * step),
+                "Monthly" => start.AddMonths(step),
+                _ => throw new ArgumentOutOfRangeException(nameof(recurrence))
             };
+            if (next > today) return next;
         }
-        while (next <= today);
-
-        return next;
     }
 
     private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -16,7 +16,7 @@ test("invalid responses never replace a valid list with an empty list",()=>{
   for(const bad of [null,{},[],{...list,items:"bad"},{...list,items:[null]}])assert.throws(()=>normalizeShoppingList(bad));
   assert.equal(normalizeShoppingList(list).itemCount,2);
 });
-function store({get,write,edit,fallback,pending={},cached=null}){
+function store({get,write,edit,add,fallback,pending={},cached=null}){
   let view;
   let saved={list:cached,savedAt:null,pending};
   let effects=[];
@@ -25,7 +25,7 @@ function store({get,write,edit,fallback,pending={},cached=null}){
   const require=id=>{
     if(id==="react")return {useEffect:f=>effects.push(f),useSyncExternalStore:(_s,g)=>g()};
     if(id==="@/api/client")return {ApiError:class extends Error{}};
-    if(id==="@/api/shopping")return {getShoppingList:get,getShoppingListFallback:fallback,updateShoppingItem:edit,completeShoppingItem:write,restoreShoppingItem:write};
+    if(id==="@/api/shopping")return {getShoppingList:get,getShoppingListFallback:fallback,updateShoppingItem:edit,addShoppingItem:add,completeShoppingItem:write,restoreShoppingItem:write};
     if(id==="@/lib/shoppingDeadline")return {shoppingDeadline:run=>run(new AbortController().signal)};
     if(id==="@/lib/offlineShopping")return {readShoppingSnapshot:()=>saved,saveShoppingSnapshot:s=>{saved=s;},normalizeShoppingList,projectedList,applyCheck,removeCachedItem,emptyShoppingSnapshot};
     throw Error(id);
@@ -95,4 +95,40 @@ test("offline item editing is rejected without sending a write",async()=>{
   await assert.rejects(s.view().editItem(1,{name:"Oat milk"}),/Reconnect and sync/);
   assert.equal(edits,0);
   assert.equal(s.view().shoppingList.items[0].name,"Milk");
+});
+
+const bigList={id:1,name:"Shopping",items:[1,2,3,4,5,6].map(id=>({id,name:"Item "+id})),completedItems:[],itemCount:6,completedCount:0};
+const queued=ids=>Object.fromEntries(ids.map(id=>[String(id),{completed:true,token:"t"+id}]));
+test("one refresh sends every queued tick, not only the first few",async()=>{
+  const sent=[];
+  const s=store({get:async()=>bigList,write:async id=>{sent.push(id);},pending:queued([1,2,3,4,5])});
+  await s.view().refresh();
+  assert.deepEqual(sent,[1,2,3,4,5]);
+  assert.equal(s.view().pendingCount,0);
+});
+test("an item ticked while another is syncing is sent in the same pass",async()=>{
+  const sent=[];
+  let release;
+  const s=store({get:async()=>bigList,cached:bigList,write:id=>{sent.push(id);return id===1?new Promise(resolve=>{release=resolve;}):Promise.resolve();}});
+  const first=s.view();
+  void first.completeItem(1);
+  await new Promise(resolve=>setImmediate(resolve));
+  void first.completeItem(2);
+  await new Promise(resolve=>setImmediate(resolve));
+  release();
+  await new Promise(resolve=>setTimeout(resolve,20));
+  assert.deepEqual(sent,[1,2]);
+  assert.equal(s.view().pendingCount,0);
+});
+test("adding an item waits for a sync in progress instead of failing",async()=>{
+  let release;
+  const added=[];
+  const s=store({get:async()=>bigList,cached:bigList,write:()=>new Promise(resolve=>{release=resolve;}),add:async item=>{added.push(item.name);}});
+  void s.view().completeItem(1);
+  await new Promise(resolve=>setImmediate(resolve));
+  const adding=s.view().addItem({name:"Bread"});
+  await new Promise(resolve=>setImmediate(resolve));
+  release();
+  await adding;
+  assert.deepEqual(added,["Bread"]);
 });

@@ -89,9 +89,10 @@ async function sync(){
   // Fetch before any write, even if a large queue has been restored.
   if(!await readLatest())return;
   let changed=false;
-  for(const id of Object.keys(snapshot.pending).slice(0,3)){
+  // Re-read the queue each time so items ticked during this pass are sent too.
+  // Every round either removes an entry or returns, so this always ends.
+  for(let id=Object.keys(snapshot.pending)[0];id!==undefined;id=Object.keys(snapshot.pending)[0]){
     const check=snapshot.pending[id];
-    if(!check)continue;
     let removed=false;
     try{
       await deadline(signal=>check.completed?completeShoppingItem(Number(id),signal):restoreShoppingItem(Number(id),signal),8000);
@@ -119,6 +120,11 @@ function refresh():Promise<void>{
   syncing=sync().finally(()=>{syncing=null;});
   return syncing;
 }
+// Adding, editing and clearing need an empty queue, so let a running sync finish first.
+async function settle() {
+  if (syncing) await syncing;
+  await refresh();
+}
 function setChecked(id: number, completed: boolean) {
   if (mutation) { publish({ actionError: "Shopping list is updating. Try again shortly." }); return; }
   if (!snapshot.list) return;
@@ -135,7 +141,7 @@ function setChecked(id: number, completed: boolean) {
 async function completeItem(id: number) { setChecked(id, true); }
 async function restoreItem(id: number) { setChecked(id, false); }
 async function addItem(item: AddShoppingItemPayload) {
-  await refresh();
+  await settle();
   if (view.offline || view.pendingCount || mutation || syncing) throw new Error("Reconnect and sync your shopping list before adding items.");
   const operation = deadline(signal=>addShoppingItem(item,signal));
   mutation = operation;
@@ -147,7 +153,7 @@ async function addItem(item: AddShoppingItemPayload) {
   finally { writesRevision++; mutation = null; void refresh(); }
 }
 async function editItem(id: number, item: UpdateShoppingItemPayload) {
-  await refresh();
+  await settle();
   if (view.offline || view.pendingCount || mutation || syncing) throw new Error("Reconnect and sync your shopping list before editing items.");
   const operation = deadline(signal => updateShoppingItem(id, item, signal));
   mutation = operation;
@@ -176,7 +182,7 @@ async function editItem(id: number, item: UpdateShoppingItemPayload) {
 }
 async function clearCompleted() {
   if (mutation) return;
-  await refresh();
+  await settle();
   if (view.offline || view.pendingCount || mutation || syncing) {
     publish({ actionError: "Reconnect and sync before clearing completed items." });
     return;

@@ -4,6 +4,10 @@ import { BrowserRouter } from "react-router-dom"
 
 import "./index.css"
 import App from "./App.tsx"
+import { applyTheme, getInitialTheme } from "@/lib/theme"
+
+// Before the first render, because not every page shows the theme switch.
+applyTheme(getInitialTheme())
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

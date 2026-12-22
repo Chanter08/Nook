@@ -250,6 +250,43 @@ public class ShoppingServiceTests
         Assert.Null(missingError);
     }
 
+    [Theory]
+    [InlineData("kg", "g")]
+    [InlineData("l", "ml")]
+    public async Task QuantityWithoutUnit_DoesNotInheritWeightOrVolumeFromCatalog(string firstUnit, string storedUnit)
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new NookDbContext(new DbContextOptionsBuilder<NookDbContext>()
+            .UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var service = new ShoppingService(db);
+        await service.AddManualItemAsync(new AddShoppingItemRequest { Name = "Chicken", Quantity = 1m, Unit = firstUnit });
+
+        // "2 chicken" must not become "2 g" and disappear into the 1 kg row.
+        await service.AddManualItemAsync(new AddShoppingItemRequest { Name = "Chicken", Quantity = 2m });
+
+        var items = (await service.GetShoppingListAsync()).Items;
+        Assert.Equal(2, items.Count);
+        Assert.Equal(1000m, items.Single(x => x.Unit == storedUnit).Quantity);
+        Assert.Equal(2m, items.Single(x => x.Unit == null).Quantity);
+    }
+
+    [Fact]
+    public async Task QuantityWithoutUnit_StillReusesCountUnitsFromCatalog()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new NookDbContext(new DbContextOptionsBuilder<NookDbContext>()
+            .UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var service = new ShoppingService(db);
+        await service.AddManualItemAsync(new AddShoppingItemRequest { Name = "Eggs", Quantity = 6m, Unit = "each" });
+        await service.AddManualItemAsync(new AddShoppingItemRequest { Name = "Eggs", Quantity = 2m });
+
+        Assert.Equal(8m, Assert.Single((await service.GetShoppingListAsync()).Items).Quantity);
+    }
+
     private static async Task<RecipeIngredient> AddRecipeIngredientAsync(
         NookDbContext db,
         string name,

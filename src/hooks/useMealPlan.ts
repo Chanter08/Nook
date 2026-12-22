@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { deleteMealPlanEntry, getMealPlan, moveMealPlanEntry } from "@/api/mealPlan";
 import type { PlannedMeal } from "@/types/mealPlan";
 
@@ -20,16 +20,21 @@ export function useMealPlan(startDate: Date, enabled = true) {
   const [moveError, setMoveError] = useState<string | null>(null);
   const startKey = getDateKey(startDate);
 
+  const latestRequest = useRef(0);
+
   const refresh = useCallback(async () => {
     if (!enabled) return;
+    // Paging quickly through weeks can return out of order; only the newest answer counts.
+    const request = ++latestRequest.current;
     try {
       setError(false);
-      setMeals(await getMealPlan(startKey));
+      const data = await getMealPlan(startKey);
+      if (request === latestRequest.current) setMeals(data);
     } catch (error) {
       console.error("Meal plan error:", error);
-      setError(true);
+      if (request === latestRequest.current) setError(true);
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [startKey, enabled]);
 

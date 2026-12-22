@@ -220,6 +220,7 @@ function AddShoppingItemModal({
             <div className="relative mt-2">
               <input
                 id="shopping-item-name"
+                maxLength={150}
                 value={name}
                 onChange={(event) => {
                   setName(event.target.value);
@@ -385,6 +386,7 @@ function AddShoppingItemModal({
 
             <input
               id="shopping-item-notes"
+              maxLength={250}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="e.g. Unscented, large size"

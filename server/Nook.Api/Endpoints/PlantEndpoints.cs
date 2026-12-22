@@ -283,28 +283,40 @@ public static class PlantEndpoints
         var observedAt = DateTime.UtcNow;
         if (DateTime.TryParse(form["observedAtUtc"], out var parsed)) observedAt = parsed.ToUniversalTime();
 
-        string? imageUrl = null;
+        if (notes.Length > 1500 || issueSummary.Length > 500)
+            return Results.BadRequest(new { message = "Keep notes under 1,500 characters and the issue summary under 500." });
+
+        string? extension = null;
         var image = form.Files.GetFile("image");
         if (image is { Length: > 0 })
         {
-            if (!image.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-                return Results.BadRequest(new { message = "Only image files can be uploaded." });
+            extension = PlantImageExtension(image.ContentType);
+            if (extension is null)
+                return Results.BadRequest(new { message = "Use a JPEG, PNG, or WebP plant photo." });
             if (image.Length > 10 * 1024 * 1024)
                 return Results.BadRequest(new { message = "Plant photos must be 10 MB or smaller." });
-
-            var extension = Path.GetExtension(image.FileName);
-            if (string.IsNullOrWhiteSpace(extension) || extension.Length > 8) extension = ".jpg";
-            var directory = Path.Combine(environment.WebRootPath, "images", "plants");
-            Directory.CreateDirectory(directory);
-            var fileName = $"{id}-{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-            var destination = Path.Combine(directory, fileName);
-            await using var stream = File.Create(destination);
-            await image.CopyToAsync(stream);
-            imageUrl = $"/images/plants/{fileName}";
         }
 
         var connection = db.Database.GetDbConnection();
         await db.Database.OpenConnectionAsync();
+
+        await using (var existsCommand = connection.CreateCommand())
+        {
+            existsCommand.CommandText = "SELECT 1 FROM Plant WHERE PlantId=@id;";
+            AddParameter(existsCommand, "@id", id);
+            if (await existsCommand.ExecuteScalarAsync() is null) return Results.NotFound();
+        }
+
+        string? imageUrl = null;
+        if (image is not null && extension is not null)
+        {
+            var directory = Path.Combine(environment.WebRootPath, "images", "plants");
+            Directory.CreateDirectory(directory);
+            var fileName = $"{id}-{Guid.NewGuid():N}{extension}";
+            await using var stream = File.Create(Path.Combine(directory, fileName));
+            await image.CopyToAsync(stream);
+            imageUrl = $"/images/plants/{fileName}";
+        }
 
         await using var command = connection.CreateCommand();
         command.CommandText = """
@@ -448,6 +460,17 @@ public static class PlantEndpoints
         rainExposure = GetNullableString(reader, 12),
         sunExposure = GetNullableString(reader, 13)
     };
+
+    // These files are served from Nook's own origin, so never take the extension from the
+    // upload: an .html or .svg "photo" would run as a page with access to the whole API.
+    public static string? PlantImageExtension(string? contentType) =>
+        contentType?.Split(';')[0].Trim().ToLowerInvariant() switch
+        {
+            "image/jpeg" or "image/jpg" => ".jpg",
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            _ => null
+        };
 
     private static string? GetNullableString(IDataRecord reader, int index) =>
         reader.IsDBNull(index) ? null : reader.GetString(index);

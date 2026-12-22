@@ -27,7 +27,7 @@ public sealed class MaltaWeatherService
 
         var forecast = await forecastTask;
         var baseline = await climateTask;
-        var todayIndex = forecast.Dates.FindIndex(x => x == DateOnly.FromDateTime(DateTime.Now));
+        var todayIndex = forecast.Dates.FindIndex(x => x == RecurringExpenseService.Today);
         if (todayIndex < 0) todayIndex = Math.Min(3, forecast.Dates.Count - 1);
 
         double Sum(IEnumerable<double> values) => Math.Round(values.Sum(), 1);
@@ -90,7 +90,7 @@ public sealed class MaltaWeatherService
             var rain = ReadDoubles(dailyElement.GetProperty("precipitation_sum"));
             var et0 = ReadDoubles(dailyElement.GetProperty("et0_fao_evapotranspiration"));
 
-            var month = DateTime.Now.Month;
+            var month = RecurringExpenseService.Today.Month;
             var indexes = dates.Select((date, index) => (date, index)).Where(x => x.date.Month == month).Select(x => x.index).ToArray();
             double Average(IReadOnlyList<double> values) => indexes.Length == 0 ? 0 : Math.Round(indexes.Average(i => values[i]), 1);
 

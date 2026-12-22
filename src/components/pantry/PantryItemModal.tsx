@@ -195,6 +195,7 @@ function PantryItemModal({
             </label>
             <input
               id="pantry-name"
+              maxLength={150}
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="e.g. Basmati rice"
@@ -347,6 +348,7 @@ function PantryItemModal({
             </label>
             <input
               id="pantry-notes"
+              maxLength={250}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="e.g. Open pack, top shelf"

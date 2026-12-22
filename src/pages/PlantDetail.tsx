@@ -55,7 +55,7 @@ export default function PlantDetailPage() {
     try {
       const result = await analyzePlantPhoto(image, plant.name, plant.species);
       setAnalysis(result);
-      setIssueSummary(result.possibleIssues.join("; ") || result.summary);
+      setIssueSummary((result.possibleIssues.join("; ") || result.summary).slice(0, 500));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't analyze plant photo.");
     } finally {
@@ -216,8 +216,8 @@ export default function PlantDetailPage() {
         <form onSubmit={saveObservation} className="rounded-3xl border border-stone-200 p-5 dark:border-white/[0.08]">
           <div className="flex items-center gap-2"><Camera size={19} className="text-emerald-700"/><h2 className="font-semibold">Progress check</h2></div>
           <p className="mt-1 text-xs text-stone-500">Add a photo and notes so you can compare how the plant changes over time.</p>
-          <textarea value={notes} onChange={e=>setNotes(e.target.value)} placeholder="What changed? New growth, yellow leaves, pests..." className="mt-4 min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-sm dark:border-white/10 dark:bg-white/5"/>
-          <input value={issueSummary} onChange={e=>setIssueSummary(e.target.value)} placeholder="Possible issue (optional)" className="mt-2 h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 text-sm dark:border-white/10 dark:bg-white/5"/>
+          <textarea maxLength={1500} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="What changed? New growth, yellow leaves, pests..." className="mt-4 min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-sm dark:border-white/10 dark:bg-white/5"/>
+          <input maxLength={500} value={issueSummary} onChange={e=>setIssueSummary(e.target.value)} placeholder="Possible issue (optional)" className="mt-2 h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 text-sm dark:border-white/10 dark:bg-white/5"/>
           <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-2xl bg-stone-100 px-4 py-3 text-sm dark:bg-white/[0.06]"><Plus size={16}/>{image ? image.name : "Choose photo"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setImage(e.target.files?.[0] ?? null); setAnalysis(null);}} className="hidden"/></label>
           {image && <button type="button" onClick={() => void analyzePhoto()} disabled={analyzing} className="mt-2 w-full rounded-full border border-emerald-800 py-2.5 text-sm font-medium text-emerald-800 disabled:opacity-40 dark:border-emerald-500 dark:text-emerald-400">{analyzing ? "Checking photo..." : "Check plant health"}</button>}
           {analysis && (
@@ -296,7 +296,7 @@ export default function PlantDetailPage() {
           <div className="mt-4 grid grid-cols-2 gap-2">
             {careTypes.map(type => <button type="button" key={type} onClick={()=>setCareType(type)} className={`rounded-2xl px-3 py-2 text-sm ${careType===type ? "bg-emerald-900 text-white dark:bg-emerald-700" : "bg-stone-100 dark:bg-white/[0.06]"}`}>{type}</button>)}
           </div>
-          <textarea value={careNotes} onChange={e=>setCareNotes(e.target.value)} placeholder="Optional notes" className="mt-3 min-h-20 w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-sm dark:border-white/10 dark:bg-white/5"/>
+          <textarea maxLength={800} value={careNotes} onChange={e=>setCareNotes(e.target.value)} placeholder="Optional notes" className="mt-3 min-h-20 w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-sm dark:border-white/10 dark:bg-white/5"/>
           <button disabled={saving} className="mt-3 w-full rounded-full bg-emerald-900 py-2.5 text-sm font-medium text-white dark:bg-emerald-700">Log {careType.toLowerCase()}</button>
         </form>
       </section>

@@ -5,6 +5,7 @@ import type { RecipeSummary } from "@/types/recipe";
 import MealSuggestions from "@/components/meals/MealSuggestions";
 import { getRecipes } from "@/api/recipes";
 import { addMealPlanEntries } from "@/api/mealPlan";
+import { assetUrl } from "@/api/client";
 
 interface AddMealPlanModalProps {
   date: Date;
@@ -280,7 +281,7 @@ function AddMealPlanModal({
                       >
                         {recipe.imageUrl ? (
                           <img
-                            src={recipe.imageUrl}
+                            src={assetUrl(recipe.imageUrl) ?? undefined}
                             alt=""
                             className="h-14 w-14 shrink-0 rounded-xl object-cover"
                           />
