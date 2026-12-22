@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/dates";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -17,6 +18,8 @@ const expenseColors: Record<string,string> = {
   "Groceries":"#15803d", "Electricity & water":"#2563eb", "Internet & subscriptions":"#9333ea",
   "Home maintenance":"#c2410c", "Pets":"#db2777", "Household":"#0d9488", "Other":"#64748b"
 };
+/** Brings a form into view when it opens; the button that opened it may be far away. */
+const reveal = (form: HTMLFormElement | null) => form?.scrollIntoView({ behavior: "smooth", block: "start" });
 function expenseColor(category: string) {
   if (Object.hasOwn(expenseColors, category)) return expenseColors[category];
   const palette = ["#4f46e5","#a16207","#be123c","#0369a1","#7e22ce"];
@@ -58,9 +61,9 @@ function Maintenance() {
   async function remove(id:number){if(!window.confirm("Delete this task and its maintenance history?"))return;setBusy(true);try{await deleteHouseholdItem("maintenance",id);setHistory(null);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
   async function showHistory(id:number){try{setHistory({id,rows:await getMaintenanceHistory(id)});}catch(e){setError(message(e));}}
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-stone-500">Recurring jobs, appliances, manuals and service history.</p><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyTask());}}>Add task</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-stone-500 dark:text-stone-400">Recurring jobs, appliances, manuals and service history.</p><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyTask());}}>Add task</button></div>
     {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-400/10 dark:text-red-300">{error} <button className="underline" onClick={()=>void refresh()}>Retry</button></p>}
-    {draft&&<form className={panel+" space-y-3"} onSubmit={submit}>
+    {draft&&<form key={editing??"new"} ref={reveal} className={panel+" scroll-mt-4 space-y-3"} onSubmit={submit}>
       <Field label="Task"><input className={field} required maxLength={150} value={draft.title} onChange={e=>patch({title:e.target.value})} placeholder="Clean AC filters"/></Field>
       <Field label="Appliance / asset"><input className={field} required maxLength={150} value={draft.asset} onChange={e=>patch({asset:e.target.value})} placeholder="Bedroom AC"/></Field>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -74,17 +77,17 @@ function Maintenance() {
       <FormActions busy={busy} onCancel={()=>setDraft(null)}/>
     </form>}
     {loading&&<p>Loading maintenance…</p>}
-    {!loading&&!tasks.length&&<p className="text-sm text-stone-500">No maintenance tasks yet.</p>}
+    {!loading&&!tasks.length&&<p className="text-sm text-stone-500 dark:text-stone-400">No maintenance tasks yet.</p>}
     {tasks.map(t=><article key={t.id} className={panel+" space-y-2"}>
-      <div className="flex justify-between gap-2"><div><h2 className="font-semibold">{t.title}</h2><p className="text-sm text-stone-500">{t.asset}{t.modelNumber?" · "+t.modelNumber:""}</p></div><p className={"text-sm "+(t.dueDate&&t.dueDate<=localDate()?"text-amber-700 dark:text-amber-300":"text-stone-500")}>{t.dueDate?"Due "+t.dueDate:"No next due date"}</p></div>
-      <p className="text-xs text-stone-500">{t.intervalDays?"Every "+t.intervalDays+" days · ":""}{t.lastCompletedDate?"Last completed "+t.lastCompletedDate:"Not yet completed"}{t.warrantyUntil?" · Warranty "+t.warrantyUntil:""}</p>
+      <div className="flex justify-between gap-2"><div><h2 className="font-semibold">{t.title}</h2><p className="text-sm text-stone-500 dark:text-stone-400">{t.asset}{t.modelNumber?" · "+t.modelNumber:""}</p></div><p className={"text-sm "+(t.dueDate&&t.dueDate<=localDate()?"text-amber-700 dark:text-amber-300":"text-stone-500 dark:text-stone-400")}>{t.dueDate?"Due "+formatDay(t.dueDate):"No next due date"}</p></div>
+      <p className="text-xs text-stone-500 dark:text-stone-400">{t.intervalDays?"Every "+t.intervalDays+" days · ":""}{t.lastCompletedDate?"Last completed "+formatDay(t.lastCompletedDate):"Not yet completed"}{t.warrantyUntil?" · Warranty until "+formatDay(t.warrantyUntil):""}</p>
       {t.notes&&<p className="text-sm whitespace-pre-wrap">{t.notes}</p>}{t.manualUrl&&/^https?:\/\//i.test(t.manualUrl)&&<a className="block w-fit text-sm underline" href={t.manualUrl} target="_blank" rel="noreferrer">Manual</a>}
       <div className="flex flex-wrap gap-2 pt-2"><button className={primary} disabled={busy} onClick={()=>setCompletion({id:t.id,date:localDate(),notes:""})}>Complete</button>
-        <button className={secondary} disabled={busy} onClick={()=>{setEditing(t.id);setDraft({...t});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button>
+        <button className={secondary} disabled={busy} onClick={()=>{setEditing(t.id);setDraft({...t});}}>Edit</button>
         <button className={secondary} onClick={()=>history?.id===t.id?setHistory(null):void showHistory(t.id)}>History</button>
         <button className={secondary} disabled={busy} onClick={()=>void remove(t.id)}>Delete</button></div>
       {completion?.id===t.id&&<form onSubmit={finish} className="space-y-2"><Field label="Completed on"><input className={field} type="date" max={localDate()} required value={completion.date} onChange={e=>setCompletion({...completion,date:e.target.value})}/></Field><Field label="Service notes"><textarea className={field} maxLength={1000} value={completion.notes} onChange={e=>setCompletion({...completion,notes:e.target.value})}/></Field><FormActions busy={busy} onCancel={()=>setCompletion(null)}/></form>}
-      {history?.id===t.id&&<div className="border-t pt-2 text-sm dark:border-white/10">{history.rows.length===0?"No completion history.":history.rows.map(h=><p key={h.id}>{h.completedDate}{h.notes?" — "+h.notes:""}</p>)}</div>}
+      {history?.id===t.id&&<div className="border-t pt-2 text-sm dark:border-white/10">{history.rows.length===0?"No completion history.":history.rows.map(h=><p key={h.id}>{formatDay(h.completedDate)}{h.notes?" — "+h.notes:""}</p>)}</div>}
     </article>)}
   </section>;
 }
@@ -120,18 +123,18 @@ function Finances() {
   async function markPaid(e:HouseholdExpense){setBusy(true);try{await saveExpense({...e,paidDate:localDate()},e.id);await refresh();}catch(err){setError(message(err));}finally{setBusy(false);}}
   async function remove(id:number){if(!window.confirm("Delete this expense?"))return;setBusy(true);try{await deleteHouseholdItem("expenses",id);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
   return <section className="space-y-4">
-    <p className="text-sm text-stone-500">Shared EUR expense and bill ledger. Recurring bills are created automatically; no bank connection or payment processing.</p>
+    <p className="text-sm text-stone-500 dark:text-stone-400">Shared EUR expense and bill ledger. Recurring bills are created automatically; no bank connection or payment processing.</p>
     <div className={panel+" space-y-3"}><div className="flex flex-wrap items-end justify-between gap-2"><Field label="Month"><input type="month" className={field} value={month} onChange={e=>setMonth(e.target.value)}/></Field><div className="flex flex-wrap gap-2"><button className={secondary} aria-pressed={!month} onClick={()=>setMonth(month?"":localDate().slice(0,7))}>{month?"All months":"This month"}</button><button className={secondary} disabled={busy} onClick={()=>void refresh()}>Refresh</button><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyExpense());}}>Add expense</button></div></div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={receiptOnly} onChange={e=>setReceiptOnly(e.target.checked)}/> Receipt expenses only ({receiptCount} across all months)</label>
-      {!loading&&month&&receiptCount>0&&<p className="text-xs text-stone-500">Receipts are listed by purchase date, not scan date. Select All months to find older receipts.</p>}
-      {!loading&&<><div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-stone-500">Recorded in {month?"selected month":"all months"}</p><p className="text-2xl font-semibold">{euro(total)}</p></div><div><p className="text-xs text-stone-500">Outstanding (all months)</p><p className="text-2xl font-semibold">{euro(outstanding)}</p></div></div>
+      {!loading&&month&&receiptCount>0&&<p className="text-xs text-stone-500 dark:text-stone-400">Receipts are listed by purchase date, not scan date. Select All months to find older receipts.</p>}
+      {!loading&&<><div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-stone-500 dark:text-stone-400">Recorded in {month?"selected month":"all months"}</p><p className="text-2xl font-semibold">{euro(total)}</p></div><div><p className="text-xs text-stone-500 dark:text-stone-400">Outstanding (all months)</p><p className="text-2xl font-semibold">{euro(outstanding)}</p></div></div>
       {grouped.map(([name,value])=><div key={name}><div className="flex justify-between text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:expenseColor(name)}}/>{name}</span><span>{euro(value)}</span></div><div className="mt-1 h-2 rounded-full bg-stone-100 dark:bg-white/10"><div className="h-full rounded-full" style={{backgroundColor:expenseColor(name),width:(total>0?100*value/total:0)+"%"}}/></div></div>)}</>}
     </div>
     {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error} <button className="underline" onClick={()=>void refresh()}>Retry</button></p>}
     <section className={panel+" space-y-3"}>
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Recurring expenses</h2><p className="text-xs text-stone-500">Monthly on the first. Edit the default for future bills.</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Recurring expenses</h2><p className="text-xs text-stone-500 dark:text-stone-400">Monthly on the first. Edit the default for future bills.</p></div>
         <button className={primary} disabled={busy} onClick={()=>{setRecurringEditing(undefined);setRecurringDraft({description:"",category:"Internet & subscriptions",amount:0,nextDate:nextMonthStart(),isActive:true});}}>Add recurring</button></div>
-      {recurringDraft&&<form className="space-y-3 rounded-xl border border-stone-200 p-3 dark:border-white/10" onSubmit={submitRecurring}>
+      {recurringDraft&&<form key={recurringEditing??"new"} ref={reveal} className="scroll-mt-4 space-y-3 rounded-xl border border-stone-200 p-3 dark:border-white/10" onSubmit={submitRecurring}>
         <Field label="Description"><input className={field} required maxLength={200} value={recurringDraft.description} onChange={e=>patchRecurring({description:e.target.value})}/></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Category"><select className={field} value={recurringDraft.category} onChange={e=>patchRecurring({category:e.target.value})}>{[...new Set([...categories,recurringDraft.category])].map(c=><option key={c}>{c}</option>)}</select></Field>
@@ -139,13 +142,13 @@ function Finances() {
           {recurringEditing===undefined&&<Field label="First billing month"><input className={field} type="month" required min={localDate().slice(0,7)} value={recurringDraft.nextDate.slice(0,7)} onChange={e=>patchRecurring({nextDate:e.target.value+"-01"})}/></Field>}
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={recurringDraft.isActive} onChange={e=>patchRecurring({isActive:e.target.checked})}/>Active schedule</label>
-        <p className="text-xs text-stone-500">Editing the default does not change existing monthly bills. Paused months are skipped when reactivated.</p>
+        <p className="text-xs text-stone-500 dark:text-stone-400">Editing the default does not change existing monthly bills. Paused months are skipped when reactivated.</p>
         <FormActions busy={busy} onCancel={()=>setRecurringDraft(null)}/>
       </form>}
-      {!loading&&!recurring.length&&<p className="text-sm text-stone-500">No recurring expenses yet.</p>}
-      {recurring.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 dark:border-white/10"><div className="min-w-0 flex-1"><p className="font-medium">{item.description}</p><p className="flex items-center gap-2 text-xs text-stone-500"><span className="h-2 w-2 rounded-full" style={{backgroundColor:expenseColor(item.category)}}/>{item.category} · {item.isActive?"Next "+item.nextDate:"Paused"}</p></div><div className="text-right"><p className="font-semibold">{euro(item.amount)}<span className="text-xs font-normal text-stone-500"> / month</span></p><button className={secondary+" mt-1"} disabled={busy} onClick={()=>{setRecurringEditing(item.id);setRecurringDraft({...item});}}>Edit schedule</button></div></div>)}
+      {!loading&&!recurring.length&&<p className="text-sm text-stone-500 dark:text-stone-400">No recurring expenses yet.</p>}
+      {recurring.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 dark:border-white/10"><div className="min-w-0 flex-1"><p className="font-medium">{item.description}</p><p className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400"><span className="h-2 w-2 rounded-full" style={{backgroundColor:expenseColor(item.category)}}/>{item.category} · {item.isActive?"Next "+formatDay(item.nextDate):"Paused"}</p></div><div className="text-right"><p className="font-semibold">{euro(item.amount)}<span className="text-xs font-normal text-stone-500 dark:text-stone-400"> / month</span></p><button className={secondary+" mt-1"} disabled={busy} onClick={()=>{setRecurringEditing(item.id);setRecurringDraft({...item});}}>Edit schedule</button></div></div>)}
     </section>
-    {draft&&<form className={panel+" space-y-3"} onSubmit={submit}>
+    {draft&&<form key={editing??"new"} ref={reveal} className={panel+" scroll-mt-4 space-y-3"} onSubmit={submit}>
       {editing!==undefined&&expenses.some(item=>item.id===editing&&item.recurringExpenseId)&&<p className="rounded-xl bg-stone-100 p-3 text-xs dark:bg-white/10">Editing this month's bill only. A credit or discount here will not change future recurring amounts.</p>}
       <Field label="Description"><input className={field} required maxLength={200} value={draft.description} onChange={e=>patch({description:e.target.value})}/></Field>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -159,11 +162,11 @@ function Finances() {
     </form>}
     {loading&&<p>Loading expenses…</p>}
     {!loading&&!error&&targetId>0&&!target&&<p role="alert" className="text-sm text-amber-700 dark:text-amber-300">Expense #{targetId} was not found in the refreshed ledger. Do not import the receipt again until checked.</p>}
-    {!loading&&target&&!visible.some(e=>e.id===targetId)&&<button className={secondary} onClick={()=>{setMonth(target.expenseDate.slice(0,7));setReceiptOnly(false);}}>Show expense #{targetId} ({target.expenseDate})</button>}
-    {!loading&&!visible.length&&<p className="text-sm text-stone-500">No expenses match the selected filters.</p>}
-    {visible.map(e=><article key={e.id} id={"expense-"+e.id} className={panel+" space-y-2"+(targetId===e.id?" ring-2 ring-emerald-500":"")}><div className="flex justify-between gap-2"><div><h2 className="font-semibold">{e.description}</h2><p className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:expenseColor(e.category)}}/>{e.category} · {e.expenseDate}{isReceipt(e)&&<span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-white/10">Receipt</span>}{e.recurringExpenseId&&<span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-white/10">Recurring</span>}</p></div><strong>{euro(e.amount)}</strong></div>
-      <p className={"text-xs "+(!e.paidDate?"text-amber-700 dark:text-amber-300":"text-stone-500")}>{e.paidDate?"Paid "+e.paidDate:e.dueDate?"Unpaid · Due "+e.dueDate:"Unpaid"}</p>{e.notes&&<p className="text-sm">{e.notes}</p>}
-      <div className="flex flex-wrap gap-2">{!e.paidDate&&<button className={primary} disabled={busy} onClick={()=>void markPaid(e)}>Mark paid</button>}<button className={secondary} disabled={busy} onClick={()=>{setEditing(e.id);setDraft({...e});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(e.id)}>Delete</button></div></article>)}
+    {!loading&&target&&!visible.some(e=>e.id===targetId)&&<button className={secondary} onClick={()=>{setMonth(target.expenseDate.slice(0,7));setReceiptOnly(false);}}>Show expense #{targetId} ({formatDay(target.expenseDate)})</button>}
+    {!loading&&!visible.length&&<p className="text-sm text-stone-500 dark:text-stone-400">No expenses match the selected filters.</p>}
+    {visible.map(e=><article key={e.id} id={"expense-"+e.id} className={panel+" space-y-2"+(targetId===e.id?" ring-2 ring-emerald-500":"")}><div className="flex justify-between gap-2"><div><h2 className="font-semibold">{e.description}</h2><p className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400"><span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:expenseColor(e.category)}}/>{e.category} · {formatDay(e.expenseDate)}{isReceipt(e)&&<span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-white/10">Receipt</span>}{e.recurringExpenseId&&<span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-white/10">Recurring</span>}</p></div><strong>{euro(e.amount)}</strong></div>
+      <p className={"text-xs "+(!e.paidDate?"text-amber-700 dark:text-amber-300":"text-stone-500 dark:text-stone-400")}>{e.paidDate?"Paid "+formatDay(e.paidDate):e.dueDate?"Unpaid · Due "+formatDay(e.dueDate):"Unpaid"}</p>{e.notes&&<p className="text-sm">{e.notes}</p>}
+      <div className="flex flex-wrap gap-2">{!e.paidDate&&<button className={primary} disabled={busy} onClick={()=>void markPaid(e)}>Mark paid</button>}<button className={secondary} disabled={busy} onClick={()=>{setEditing(e.id);setDraft({...e});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(e.id)}>Delete</button></div></article>)}
   </section>;
 }
 
@@ -182,9 +185,9 @@ function Utilities() {
   async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!draft||busy)return;setBusy(true);setError("");try{await saveReading(draft,editing);setDraft(null);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
   async function remove(id:number){if(!window.confirm("Delete this meter reading?"))return;setBusy(true);try{await deleteHouseholdItem("readings",id);await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-stone-500">Log cumulative meter readings. Consumption is the difference between readings for the same meter.</p><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyReading());}}>Add reading</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-stone-500 dark:text-stone-400">Log cumulative meter readings. Consumption is the difference between readings for the same meter.</p><button className={primary} disabled={busy} onClick={()=>{setEditing(undefined);setDraft(emptyReading());}}>Add reading</button></div>
     {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error} <button className="underline" onClick={()=>void refresh()}>Retry</button></p>}
-    {draft&&<form className={panel+" space-y-3"} onSubmit={submit}>
+    {draft&&<form key={editing??"new"} ref={reveal} className={panel+" scroll-mt-4 space-y-3"} onSubmit={submit}>
       <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Utility"><select className={field} value={draft.utilityType} onChange={e=>patch({utilityType:e.target.value as UtilityReading["utilityType"]})}><option>Electricity</option><option>Water</option></select></Field>
       <Field label="Meter name"><input className={field} required maxLength={100} value={draft.meterName} onChange={e=>patch({meterName:e.target.value})}/></Field>
@@ -195,14 +198,14 @@ function Utilities() {
     </form>}
     {loading&&<p>Loading readings…</p>}
     {!loading&&<UtilityDashboard readings={readings}/>}
-    {!loading&&!readings.length&&<p className="text-sm text-stone-500">No readings yet. Add two readings for a meter to calculate usage.</p>}
+    {!loading&&!readings.length&&<p className="text-sm text-stone-500 dark:text-stone-400">No readings yet. Add two readings for a meter to calculate usage.</p>}
     {[...groups.entries()].map(([key,rows])=>{const [latest,previous]=rows;const units=latest.utilityType==="Electricity"?"kWh":"m³";const difference=previous?latest.reading-previous.reading:null;const days=previous?(Date.parse(latest.readingDate)-Date.parse(previous.readingDate))/86400000:0;return <article key={key} className={panel+" space-y-3"}>
       <h2 className="font-semibold">{latest.utilityType} · {latest.meterName}</h2>
-      <div className="grid grid-cols-2 gap-2"><div><p className="text-xs text-stone-500">Latest reading</p><p className="text-xl font-semibold">{latest.reading.toLocaleString()} {units}</p></div><div><p className="text-xs text-stone-500">Usage since previous</p><p className="text-xl font-semibold">{difference===null||difference<0||days<=0?"—":Number(difference.toFixed(3))+" "+units}</p>{difference!==null&&difference>=0&&days>0&&<p className="text-xs text-stone-500">{(difference/days).toFixed(2)} {units}/day over {days} days</p>}</div></div>
+      <div className="grid grid-cols-2 gap-2"><div><p className="text-xs text-stone-500 dark:text-stone-400">Latest reading</p><p className="text-xl font-semibold">{latest.reading.toLocaleString("en-MT")} {units}</p></div><div><p className="text-xs text-stone-500 dark:text-stone-400">Usage since previous</p><p className="text-xl font-semibold">{difference===null||difference<0||days<=0?"—":Number(difference.toFixed(3))+" "+units}</p>{difference!==null&&difference>=0&&days>0&&<p className="text-xs text-stone-500 dark:text-stone-400">{(difference/days).toFixed(2)} {units}/day over {days} days</p>}</div></div>
       {difference!==null&&(difference<0||days<=0)&&<p className="text-xs text-amber-700 dark:text-amber-300">Meter reset, replacement or same-day reading: review before interpreting usage.</p>}
-      {rows.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm dark:border-white/10"><div><p>{r.readingDate} · {r.reading.toLocaleString()} {units}</p>{r.notes&&<p className="text-xs text-stone-500">{r.notes}</p>}</div><div className="flex gap-1"><button className={secondary} disabled={busy} onClick={()=>{setEditing(r.id);setDraft({...r});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(r.id)}>Delete</button></div></div>)}
+      {rows.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm dark:border-white/10"><div><p>{formatDay(r.readingDate)} · {r.reading.toLocaleString("en-MT")} {units}</p>{r.notes&&<p className="text-xs text-stone-500 dark:text-stone-400">{r.notes}</p>}</div><div className="flex gap-1"><button className={secondary} disabled={busy} onClick={()=>{setEditing(r.id);setDraft({...r});}}>Edit</button><button className={secondary} disabled={busy} onClick={()=>void remove(r.id)}>Delete</button></div></div>)}
     </article>;})}
-    <p className="text-xs text-stone-500">Forecasts are for planning only. Record actual bills in Finances.</p>
+    <p className="text-xs text-stone-500 dark:text-stone-400">Forecasts are for planning only. Record actual bills in Finances.</p>
   </section>;
 }
 

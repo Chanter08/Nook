@@ -3,6 +3,7 @@ using Nook.Api.Data;
 using Nook.Api.DTOs;
 using Nook.Api.Models;
 using Nook.Api.DTOs.Recipes;
+using Nook.Api.Services;
 
 namespace Nook.Api.Endpoints;
 
@@ -16,6 +17,8 @@ public static class RecipeEndpoints
         group.MapGet("/options", GetOptions);
         group.MapPost("", CreateRecipe);
         group.MapGet("/{id:int}", GetRecipe);
+        group.MapPut("/{id:int}", UpdateRecipe);
+        group.MapDelete("/{id:int}", ArchiveRecipe);
         group.MapPut("/{id:int}/categories", UpdateCategories);
 
         return app;
@@ -148,22 +151,7 @@ public static class RecipeEndpoints
 
     private static async Task<IResult> CreateRecipe(CreateRecipeRequest request, NookDbContext db)
     {
-        var name = request.Name.Trim();
-
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return Results.BadRequest(new { message = "Recipe name is required." });
-        }
-
-        if (request.Ingredients.Count == 0)
-        {
-            return Results.BadRequest(new { message = "Add at least one ingredient." });
-        }
-
-        if (request.Steps.Count == 0)
-        {
-            return Results.BadRequest(new { message = "Add at least one method step." });
-        }
+        if (ValidationError(request) is { } error) return Results.BadRequest(new { message = error });
 
         var recipe = await BuildRecipeAsync(request, db);
         db.Recipes.Add(recipe);
@@ -171,8 +159,105 @@ public static class RecipeEndpoints
         return Results.Created($"/api/recipes/{recipe.RecipeId}", new CreateRecipeResponse { Id = recipe.RecipeId });
     }
 
+    public static string? ValidationError(CreateRecipeRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name)) return "Recipe name is required.";
+        if (request.Name.Trim().Length > 200) return "Keep the recipe name under 200 characters.";
+        if (request.Ingredients is null || !request.Ingredients.Any(i => !string.IsNullOrWhiteSpace(i?.Name)))
+            return "Add at least one ingredient.";
+        if (request.Steps is null || !request.Steps.Any(s => !string.IsNullOrWhiteSpace(s?.Instruction)))
+            return "Add at least one method step.";
+        if (request.Ingredients.Any(i => i is null || i.Name is null) || request.Steps.Any(s => s is null || s.Instruction is null) ||
+            request.MealTypes is null || request.MealTypes.Any(t => t is null) ||
+            request.Cuisines is null || request.Cuisines.Any(c => c is null)) return "The recipe is incomplete.";
+        // Cooking history and the shopping catalogue store names of up to 150 characters.
+        if (request.Ingredients.Any(i => i.Name.Trim().Length > 150 || i.Unit?.Trim().Length > 50))
+            return "Keep ingredient names under 150 characters and units under 50.";
+        if (request.Ingredients.Any(i => i.Quantity is < 0 or > 9999999)) return "Check the ingredient quantities.";
+        if (request.Servings is < 1 or > 100) return "Servings must be between 1 and 100.";
+        if (request.PrepTimeMinutes is < 0 or > 10080 || request.CookTimeMinutes is < 0 or > 10080)
+            return "Check the preparation and cooking times.";
+        if (request.Calories is < 0 or > 100000 || request.ProteinGrams is < 0 or > 100000 ||
+            request.CarbohydrateGrams is < 0 or > 100000 || request.FatGrams is < 0 or > 100000)
+            return "Check the nutrition values.";
+        return null;
+    }
+
+    private static async Task<IResult> UpdateRecipe(int id, CreateRecipeRequest request, NookDbContext db, CancellationToken ct)
+    {
+        if (ValidationError(request) is { } error) return Results.BadRequest(new { message = error });
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var updated = await ApplyRecipeAsync(id, request, db, ct);
+        if (!updated) return Results.NotFound(new { message = "Recipe not found." });
+        await transaction.CommitAsync(ct);
+        return Results.NoContent();
+    }
+
+    // Replaces ingredients and steps. Cooking history keeps its own names and amounts.
+    public static async Task<bool> ApplyRecipeAsync(int id, CreateRecipeRequest request, NookDbContext db, CancellationToken ct = default)
+    {
+        var recipe = await db.Recipes
+            .Include(r => r.RecipeIngredients).Include(r => r.RecipeSteps)
+            .Include(r => r.RecipeRecipeTypes).Include(r => r.RecipeCuisines)
+            .AsSplitQuery().SingleOrDefaultAsync(r => r.RecipeId == id && !r.IsArchived, ct);
+        if (recipe is null) return false;
+
+        var draft = await BuildRecipeAsync(request, db);
+        recipe.Name = draft.Name;
+        recipe.Description = draft.Description;
+        recipe.PrepTimeMinutes = draft.PrepTimeMinutes;
+        recipe.CookTimeMinutes = draft.CookTimeMinutes;
+        recipe.Servings = draft.Servings;
+        recipe.ImageUrl = draft.ImageUrl;
+        recipe.Calories = draft.Calories;
+        recipe.ProteinGrams = draft.ProteinGrams;
+        recipe.CarbohydrateGrams = draft.CarbohydrateGrams;
+        recipe.FatGrams = draft.FatGrams;
+
+        db.RecipeIngredients.RemoveRange(recipe.RecipeIngredients.ToList());
+        db.RecipeSteps.RemoveRange(recipe.RecipeSteps.ToList());
+        foreach (var item in draft.RecipeIngredients)
+            db.RecipeIngredients.Add(new RecipeIngredient { Recipe = recipe, Ingredient = item.Ingredient,
+                Quantity = item.Quantity, Unit = item.Unit, Notes = item.Notes, SortOrder = item.SortOrder });
+        foreach (var step in draft.RecipeSteps)
+            db.RecipeSteps.Add(new RecipeStep { Recipe = recipe, StepNumber = step.StepNumber, Instruction = step.Instruction });
+
+        // Keep links that did not change; replacing a row with the same key is a conflict.
+        var typeIds = draft.RecipeRecipeTypes.Select(t => t.RecipeType.RecipeTypeId).ToHashSet();
+        var cuisineIds = draft.RecipeCuisines.Select(c => c.Cuisine.CuisineId).ToHashSet();
+        foreach (var link in recipe.RecipeRecipeTypes.Where(t => !typeIds.Contains(t.RecipeTypeId)).ToList()) db.RecipeRecipeTypes.Remove(link);
+        foreach (var link in recipe.RecipeCuisines.Where(c => !cuisineIds.Contains(c.CuisineId)).ToList()) db.RecipeCuisines.Remove(link);
+        foreach (var typeId in typeIds.Except(recipe.RecipeRecipeTypes.Select(t => t.RecipeTypeId)).ToList())
+            db.RecipeRecipeTypes.Add(new RecipeRecipeType { RecipeId = id, RecipeTypeId = typeId });
+        foreach (var cuisineId in cuisineIds.Except(recipe.RecipeCuisines.Select(c => c.CuisineId)).ToList())
+            db.RecipeCuisines.Add(new RecipeCuisine { RecipeId = id, CuisineId = cuisineId });
+
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    // Archived rather than deleted, so past plans and cooking history still make sense.
+    private static async Task<IResult> ArchiveRecipe(int id, NookDbContext db, CancellationToken ct)
+    {
+        var recipe = await db.Recipes.SingleOrDefaultAsync(r => r.RecipeId == id && !r.IsArchived, ct);
+        if (recipe is null) return Results.NotFound(new { message = "Recipe not found." });
+
+        var today = RecurringExpenseService.Today;
+        var planned = await db.MealPlanEntries.AsNoTracking()
+            .Where(p => p.RecipeId == id && p.PlanDate >= today)
+            .OrderBy(p => p.PlanDate).Select(p => p.PlanDate).ToListAsync(ct);
+        if (planned.Count > 0)
+            return Results.Conflict(new { message = "This recipe is planned for " +
+                string.Join(", ", planned.Distinct().Take(3).Select(d => d.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture))) +
+                ". Remove it from the meal plan first." });
+
+        recipe.IsArchived = true;
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
     // Shared creation logic. Caller owns the transaction and SaveChanges.
-    internal static async Task<Recipe> BuildRecipeAsync(CreateRecipeRequest request, NookDbContext db, string? descriptionOverride = null)
+    public static async Task<Recipe> BuildRecipeAsync(CreateRecipeRequest request, NookDbContext db, string? descriptionOverride = null)
     {
         var name = request.Name.Trim();
         var recipe = new Recipe

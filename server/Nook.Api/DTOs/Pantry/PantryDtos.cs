@@ -5,6 +5,7 @@ public class PantryResponse
     public int ItemCount { get; set; }
     public int LowStockCount { get; set; }
     public int ExpiringSoonCount { get; set; }
+    public int ExpiredCount { get; set; }
     public List<PantryItemResponse> Items { get; set; } = [];
 }
 
@@ -26,6 +27,7 @@ public class PantryItemResponse
     public DateOnly? LastPurchasedDate { get; set; }
     public bool IsLowStock { get; set; }
     public bool IsExpiringSoon { get; set; }
+    public bool IsExpired { get; set; }
 }
 
 public class UpsertPantryItemRequest

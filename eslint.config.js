@@ -18,5 +18,10 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Screens load their data in an effect and set loading/error state as they start.
+      // This rule flags that pattern; the extra render it warns about is intended here.
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
 ])

@@ -68,7 +68,7 @@ export function getMealContext(meal: PlannedMeal) {
     return `Tomorrow · ${meal.mealType}`;
   }
 
-  return mealDate.toLocaleDateString(undefined, {
+  return mealDate.toLocaleDateString("en-GB", {
     weekday: "long",
   });
 }

@@ -1,5 +1,6 @@
+import { formatDayTime } from "@/lib/dates";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CalendarPlus, CookingPot, RotateCcw } from "lucide-react";
+import { ArrowLeft, CalendarPlus, CookingPot, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { filterRecipes, getRecipeFilterQuery } from "@/lib/recipeFilters";
 import AddIngredientsModal from "@/components/recipe/AddIngredientsModal";
@@ -15,7 +16,7 @@ import RecipeNutrition from "@/components/recipe/RecipeNutrition";
 import RecipeStats from "@/components/recipe/RecipeStats";
 import type { RecipeDetail, RecipeSummary } from "@/types/recipe";
 import PlanRecipeModal from "@/components/recipe/PlanRecipeModal";
-import { getRecipe, getRecipes } from "@/api/recipes";
+import { getRecipe, getRecipes, removeRecipe } from "@/api/recipes";
 import { addRecipeIngredientsToShopping } from "@/api/shopping";
 
 interface SwipeStart {
@@ -23,7 +24,7 @@ interface SwipeStart {
   y: number;
 }
 
-function RecipePage() {
+function RecipeView() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -38,6 +39,9 @@ function RecipePage() {
   const [selectedIngredientIds, setSelectedIngredientIds] = useState<number[]>(
     [],
   );
+  const [shoppingServings, setShoppingServings] = useState<number | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [addingToShopping, setAddingToShopping] = useState(false);
   const [addedToShopping, setAddedToShopping] = useState(false);
   const [shoppingError, setShoppingError] = useState<string | null>(null);
@@ -210,12 +214,27 @@ function RecipePage() {
     }
   }
 
+  async function remove() {
+    if (!recipe || removing) return;
+    if (!window.confirm(`Remove ${recipe.name} from your recipes? Its cooking history is kept.`)) return;
+    setRemoving(true);
+    setRemoveError(null);
+    try {
+      await removeRecipe(recipe.id);
+      navigate("/meals", { replace: true });
+    } catch (cause) {
+      setRemoveError(cause instanceof Error ? cause.message : "Couldn't remove this recipe.");
+      setRemoving(false);
+    }
+  }
+
   function openShoppingPicker() {
     if (!recipe) return;
 
     setSelectedIngredientIds(
       recipe.ingredients.map((ingredient) => ingredient.id),
     );
+    setShoppingServings(recipe.servings ? planServings ?? recipe.servings : null);
     setShoppingError(null);
     setShoppingPickerOpen(true);
   }
@@ -245,8 +264,8 @@ function RecipePage() {
       setAddingToShopping(true);
       setShoppingError(null);
 
-      await addRecipeIngredientsToShopping(recipe.id, selectedIngredientIds);
-      
+      await addRecipeIngredientsToShopping(recipe.id, selectedIngredientIds, shoppingServings ?? undefined);
+
       setShoppingPickerOpen(false);
       setAddedToShopping(true);
       window.setTimeout(() => setAddedToShopping(false), 2000);
@@ -384,7 +403,7 @@ function RecipePage() {
                 <div key={record.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-stone-50 p-3 dark:bg-white/5">
                   <div>
                     <p className="text-sm font-medium">
-                      {new Date(record.cookedAtUtc).toLocaleString()} · {record.servings} servings
+                      {formatDayTime(record.cookedAtUtc)} · {record.servings} servings
                     </p>
                     <p className="text-xs text-stone-500">
                       {record.undoneAtUtc ? "Undone" :
@@ -405,6 +424,18 @@ function RecipePage() {
               ))}
             </div>
           )}
+        </section>
+
+        <section className="mt-8 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => navigate(`/meals/${recipe.id}/edit`, { replace: true })}
+            className="flex min-h-11 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-800 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-100 dark:hover:bg-white/15">
+            <Pencil size={16} /> Edit recipe
+          </button>
+          <button type="button" disabled={removing} onClick={() => void remove()}
+            className="flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-40 dark:text-red-300 dark:hover:bg-red-400/10">
+            <Trash2 size={16} /> {removing ? "Removing..." : "Remove recipe"}
+          </button>
+          {removeError && <p role="alert" className="w-full text-sm text-red-700 dark:text-red-300">{removeError}</p>}
         </section>
 
         <RecipeNavigation
@@ -444,6 +475,9 @@ function RecipePage() {
         open={shoppingPickerOpen}
         ingredients={recipe.ingredients}
         selectedIds={selectedIngredientIds}
+        baseServings={recipe.servings}
+        servings={shoppingServings}
+        onServingsChange={setShoppingServings}
         loading={addingToShopping}
         error={shoppingError}
         onClose={() => setShoppingPickerOpen(false)}
@@ -455,4 +489,9 @@ function RecipePage() {
   );
 }
 
-export default RecipePage;
+// Remount for each recipe. Swiping to the next one must not keep the previous recipe's
+// planned meal, servings, open dialogs or "Cooked" state.
+export default function RecipePage() {
+  const { id } = useParams();
+  return <RecipeView key={id} />;
+}

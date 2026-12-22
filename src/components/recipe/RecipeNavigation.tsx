@@ -50,7 +50,7 @@ function RecipeNavigation({
         View all meals
       </Link>
 
-      <p className="mt-2 text-center text-xs text-stone-400 dark:text-stone-500">Swipe left or right to move between recipes</p>
+      <p className="mt-2 text-center text-xs text-stone-500 dark:text-stone-400">Swipe left or right to move between recipes</p>
     </section>
   );
 }

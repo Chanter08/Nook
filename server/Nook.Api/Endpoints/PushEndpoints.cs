@@ -10,7 +10,7 @@ public static class PushEndpoints {
  public sealed record NativeRegisterRequest(string Token,Prefs Preferences);
  public sealed record NativeTokenRequest(string Token);
  public sealed record RegisterRequest(string Endpoint,Keys Keys);
- public sealed record Prefs(bool MealsEnabled,bool ChoresEnabled,bool EventsEnabled,bool PantryEnabled,int ReminderHour);
+ public sealed record Prefs(bool MealsEnabled,bool ChoresEnabled,bool EventsEnabled,bool PantryEnabled,int ReminderHour,bool? HouseholdEnabled=null);
 
  public static IEndpointRouteBuilder MapPushEndpoints(this IEndpointRouteBuilder app) {
   var g=app.MapGroup("/api/push");
@@ -26,7 +26,7 @@ public static class PushEndpoints {
   g.MapPost("/subscriptions/{id:guid}/test",Test);
   return app;
  }
- private static object View(PushSubscription s) => new { s.Id,s.MealsEnabled,s.ChoresEnabled,s.EventsEnabled,s.PantryEnabled,s.ReminderHour };
+ private static object View(PushSubscription s) => new { s.Id,s.MealsEnabled,s.ChoresEnabled,s.EventsEnabled,s.PantryEnabled,s.HouseholdEnabled,s.ReminderHour };
  private static bool Authorized(HttpRequest req,PushSubscription s) {
   var value=req.Headers["X-Push-Token"].ToString();
   return value.Length==s.AccessToken.Length &&
@@ -65,7 +65,7 @@ public static class PushEndpoints {
   var endpoint=NativePushSender.Prefix+data.Token;
   if(await db.PushSubscriptions.AnyAsync(x=>x.Endpoint==endpoint,ct)) return Results.Conflict(new {message="Device is already registered. Disable and re-enable Android push to obtain a new token."});
   var p=data.Preferences;
-  var s=new PushSubscription {Id=Guid.NewGuid(),CreatedAtUtc=DateTime.UtcNow,Endpoint=endpoint,P256dh="",Auth="",AccessToken=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),MealsEnabled=p.MealsEnabled,ChoresEnabled=p.ChoresEnabled,EventsEnabled=p.EventsEnabled,PantryEnabled=p.PantryEnabled,ReminderHour=p.ReminderHour};
+  var s=new PushSubscription {Id=Guid.NewGuid(),CreatedAtUtc=DateTime.UtcNow,Endpoint=endpoint,P256dh="",Auth="",AccessToken=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),MealsEnabled=p.MealsEnabled,ChoresEnabled=p.ChoresEnabled,EventsEnabled=p.EventsEnabled,PantryEnabled=p.PantryEnabled,HouseholdEnabled=p.HouseholdEnabled??true,ReminderHour=p.ReminderHour};
   db.PushSubscriptions.Add(s);
   await db.SaveChangesAsync(ct);
   return Results.Ok(new {s.Id,token=s.AccessToken,preferences=View(s)});
@@ -87,6 +87,8 @@ public static class PushEndpoints {
   if(s is null || !Authorized(req,s)) return Results.NotFound();
   if(p.ReminderHour<0 || p.ReminderHour>23) return Results.BadRequest(new { message="Choose an hour from 0 to 23." });
   s.MealsEnabled=p.MealsEnabled;s.ChoresEnabled=p.ChoresEnabled;s.EventsEnabled=p.EventsEnabled;s.PantryEnabled=p.PantryEnabled;s.ReminderHour=p.ReminderHour;
+  // Installed phone apps do not send this yet; leave their choice untouched.
+  s.HouseholdEnabled=p.HouseholdEnabled??s.HouseholdEnabled;
   await db.SaveChangesAsync(ct);
   return Results.Ok(View(s));
  }

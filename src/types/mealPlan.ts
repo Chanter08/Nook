@@ -3,6 +3,7 @@ export interface PlannedMeal {
     date: string;
     mealType: string;
     plannedServings?: number | null;
+    isCooked?: boolean;
     recipe: {
       id: number;
       name: string;

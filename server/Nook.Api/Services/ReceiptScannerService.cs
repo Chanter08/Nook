@@ -31,6 +31,27 @@ public class ReceiptScannerService
         IFormFile receipt,
         CancellationToken cancellationToken = default)
     {
+        try
+        {
+            return await ScanCoreAsync(receipt, cancellationToken);
+        }
+        catch (Exception exception) when (exception is HttpRequestException ||
+            exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            throw new ReceiptScanProviderException(
+                "The receipt reader could not be reached. Try again in a moment.");
+        }
+        catch (JsonException)
+        {
+            throw new ReceiptScanProviderException(
+                "The receipt could not be interpreted.");
+        }
+    }
+
+    private async Task<ReceiptScanResponse> ScanCoreAsync(
+        IFormFile receipt,
+        CancellationToken cancellationToken)
+    {
         if (receipt.Length == 0)
         {
             throw new ReceiptScanValidationException("Choose a receipt photo first.");

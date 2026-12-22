@@ -21,6 +21,27 @@ public sealed class PlantAnalysisService
         string? species,
         CancellationToken cancellationToken)
     {
+        try
+        {
+            return await AnalyzeCoreAsync(image, plantName, species, cancellationToken);
+        }
+        catch (Exception exception) when (exception is HttpRequestException ||
+            exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            throw new PlantAnalysisException("Plant analysis could not be reached. Try again in a moment.");
+        }
+        catch (JsonException)
+        {
+            throw new PlantAnalysisException("The plant photo could not be interpreted.");
+        }
+    }
+
+    private async Task<PlantAnalysisResult> AnalyzeCoreAsync(
+        IFormFile image,
+        string? plantName,
+        string? species,
+        CancellationToken cancellationToken)
+    {
         if (image.Length == 0 || image.Length > 10 * 1024 * 1024)
             throw new PlantAnalysisException("Choose a plant photo up to 10 MB.");
 

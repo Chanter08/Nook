@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { formatDay, formatDayTime } from "@/lib/dates";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Camera, CloudRain, Droplets, Leaf, Plus } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -29,16 +30,16 @@ export default function PlantDetailPage() {
   const [profileForm, setProfileForm] = useState<PlantPayload | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     try { setData(await getPlant(plantId)); setError(null); }
     catch (e) { setError(e instanceof Error ? e.message : "Couldn't load plant."); }
-  }
-  async function refreshAdvice() {
+  }, [plantId]);
+  const refreshAdvice = useCallback(async () => {
     try { setAdvice(await getPlantAdvice(plantId)); }
     catch { setAdvice(null); }
-  }
+  }, [plantId]);
 
-  useEffect(() => { if (Number.isFinite(plantId)) { void refresh(); void refreshAdvice(); } }, [plantId]);
+  useEffect(() => { if (Number.isFinite(plantId)) { void refresh(); void refreshAdvice(); } }, [plantId, refresh, refreshAdvice]);
 
   async function saveObservation(event: React.FormEvent) {
     event.preventDefault(); setSaving(true);
@@ -55,7 +56,7 @@ export default function PlantDetailPage() {
     try {
       const result = await analyzePlantPhoto(image, plant.name, plant.species);
       setAnalysis(result);
-      setIssueSummary(result.possibleIssues.join("; ") || result.summary);
+      setIssueSummary((result.possibleIssues.join("; ") || result.summary).slice(0, 500));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't analyze plant photo.");
     } finally {
@@ -135,7 +136,7 @@ export default function PlantDetailPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate("/plants")} className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 dark:bg-white/[0.06]"><ArrowLeft size={20}/></button><ThemeToggle/>
+        <button type="button" aria-label="Back to plants" onClick={() => navigate("/plants")} className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 dark:bg-white/[0.06]"><ArrowLeft size={20}/></button><ThemeToggle/>
       </div>
 
       <header className="mt-7 overflow-hidden rounded-[2rem] bg-emerald-950 text-white">
@@ -163,7 +164,7 @@ export default function PlantDetailPage() {
             className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[2rem] bg-white p-6 shadow-2xl dark:bg-stone-900"
           >
             <h2 id="edit-plant-profile-title" className="text-xl font-semibold">Edit plant profile</h2>
-            <p className="mt-1 text-sm text-stone-500">Better growing conditions mean more useful recommendations.</p>
+            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Better growing conditions mean more useful recommendations.</p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <input required aria-label="Plant name" value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} placeholder="Name" className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5" />
               <input aria-label="Species" value={profileForm.species ?? ""} onChange={(e) => setProfileForm({ ...profileForm, species: e.target.value || null })} placeholder="Species" className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5" />
@@ -216,8 +217,8 @@ export default function PlantDetailPage() {
         <form onSubmit={saveObservation} className="rounded-3xl border border-stone-200 p-5 dark:border-white/[0.08]">
           <div className="flex items-center gap-2"><Camera size={19} className="text-emerald-700"/><h2 className="font-semibold">Progress check</h2></div>
           <p className="mt-1 text-xs text-stone-500">Add a photo and notes so you can compare how the plant changes over time.</p>
-          <textarea value={notes} onChange={e=>setNotes(e.target.value)} placeholder="What changed? New growth, yellow leaves, pests..." className="mt-4 min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-sm dark:border-white/10 dark:bg-white/5"/>
-          <input value={issueSummary} onChange={e=>setIssueSummary(e.target.value)} placeholder="Possible issue (optional)" className="mt-2 h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 text-sm dark:border-white/10 dark:bg-white/5"/>
+          <textarea maxLength={1500} value={notes} onChange={e=>setNotes(e.target.value)} aria-label="What changed" placeholder="What changed? New growth, yellow leaves, pests..." className="mt-4 min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-sm dark:border-white/10 dark:bg-white/5"/>
+          <input maxLength={500} value={issueSummary} onChange={e=>setIssueSummary(e.target.value)} aria-label="Possible issue" placeholder="Possible issue (optional)" className="mt-2 h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 text-sm dark:border-white/10 dark:bg-white/5"/>
           <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-2xl bg-stone-100 px-4 py-3 text-sm dark:bg-white/[0.06]"><Plus size={16}/>{image ? image.name : "Choose photo"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setImage(e.target.files?.[0] ?? null); setAnalysis(null);}} className="hidden"/></label>
           {image && <button type="button" onClick={() => void analyzePhoto()} disabled={analyzing} className="mt-2 w-full rounded-full border border-emerald-800 py-2.5 text-sm font-medium text-emerald-800 disabled:opacity-40 dark:border-emerald-500 dark:text-emerald-400">{analyzing ? "Checking photo..." : "Check plant health"}</button>}
           {analysis && (
@@ -296,20 +297,20 @@ export default function PlantDetailPage() {
           <div className="mt-4 grid grid-cols-2 gap-2">
             {careTypes.map(type => <button type="button" key={type} onClick={()=>setCareType(type)} className={`rounded-2xl px-3 py-2 text-sm ${careType===type ? "bg-emerald-900 text-white dark:bg-emerald-700" : "bg-stone-100 dark:bg-white/[0.06]"}`}>{type}</button>)}
           </div>
-          <textarea value={careNotes} onChange={e=>setCareNotes(e.target.value)} placeholder="Optional notes" className="mt-3 min-h-20 w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-sm dark:border-white/10 dark:bg-white/5"/>
+          <textarea maxLength={800} value={careNotes} onChange={e=>setCareNotes(e.target.value)} aria-label="Care notes" placeholder="Optional notes" className="mt-3 min-h-20 w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-sm dark:border-white/10 dark:bg-white/5"/>
           <button disabled={saving} className="mt-3 w-full rounded-full bg-emerald-900 py-2.5 text-sm font-medium text-white dark:bg-emerald-700">Log {careType.toLowerCase()}</button>
         </form>
       </section>
 
       <section className="mt-8">
         <div className="mb-3 flex items-center gap-2"><Leaf size={18} className="text-emerald-700"/><h2 className="text-lg font-semibold">Progress history</h2></div>
-        {data.observations.length === 0 ? <p className="rounded-3xl bg-stone-100 p-6 text-sm text-stone-500 dark:bg-white/[0.045]">No progress photos yet.</p> :
-          <div className="grid gap-4 sm:grid-cols-2">{data.observations.map(o => <article key={o.id} className="overflow-hidden rounded-3xl border border-stone-200 dark:border-white/[0.08]">{o.imageUrl && <img src={assetUrl(o.imageUrl) ?? ""} alt="" className="h-52 w-full object-cover"/>}<div className="p-4"><p className="text-xs text-stone-400">{new Date(o.observedAtUtc).toLocaleString()}</p>{o.notes && <p className="mt-2 text-sm">{o.notes}</p>}{o.issueSummary && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-300">Watch: {o.issueSummary}</p>}</div></article>)}</div>}
+        {data.observations.length === 0 ? <p className="rounded-3xl bg-stone-100 p-6 text-sm text-stone-500 dark:text-stone-400 dark:bg-white/[0.045]">No progress photos yet.</p> :
+          <div className="grid gap-4 sm:grid-cols-2">{data.observations.map(o => <article key={o.id} className="overflow-hidden rounded-3xl border border-stone-200 dark:border-white/[0.08]">{o.imageUrl && <img src={assetUrl(o.imageUrl) ?? ""} alt="" className="h-52 w-full object-cover"/>}<div className="p-4"><p className="text-xs text-stone-500 dark:text-stone-400">{formatDayTime(o.observedAtUtc)}</p>{o.notes && <p className="mt-2 text-sm">{o.notes}</p>}{o.issueSummary && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-300">Watch: {o.issueSummary}</p>}</div></article>)}</div>}
       </section>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Care history</h2>
-        <div className="mt-3 space-y-2">{data.careEvents.length === 0 ? <p className="text-sm text-stone-500">No care logged yet.</p> : data.careEvents.map(c => <div key={c.id} className="flex items-start justify-between gap-4 rounded-2xl bg-stone-100 px-4 py-3 dark:bg-white/[0.045]"><div><p className="text-sm font-medium">{c.eventType}</p>{c.notes && <p className="text-xs text-stone-500">{c.notes}</p>}</div><time className="shrink-0 text-xs text-stone-400">{new Date(c.occurredAtUtc).toLocaleDateString()}</time></div>)}</div>
+        <div className="mt-3 space-y-2">{data.careEvents.length === 0 ? <p className="text-sm text-stone-500 dark:text-stone-400">No care logged yet.</p> : data.careEvents.map(c => <div key={c.id} className="flex items-start justify-between gap-4 rounded-2xl bg-stone-100 px-4 py-3 dark:bg-white/[0.045]"><div><p className="text-sm font-medium">{c.eventType}</p>{c.notes && <p className="text-xs text-stone-500 dark:text-stone-400">{c.notes}</p>}</div><time className="shrink-0 text-xs text-stone-500 dark:text-stone-400">{formatDay(c.occurredAtUtc)}</time></div>)}</div>
       </section>
     </main>
   );

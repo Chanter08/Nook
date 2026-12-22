@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import type { PlannedMeal } from "@/types/mealPlan";
+import { assetUrl } from "@/api/client";
 import {
   BriefcaseBusiness,
   CalendarDays,
+  Check,
   Plus,
   Trash2,
   GripVertical,
@@ -13,7 +15,7 @@ import AutoWeeklyPlanner from "@/components/home/AutoWeeklyPlanner";
 import AddMealPlanModal from "@/components/home/AddMealPlanModal";
 import type { WeeklyMealPlanProps } from "@/types/weeklyMealPlan";
 import {
-  getCalendarEventDateKey,
+  eventCoversDate,
   getMealPlanningEventKind,
 } from "@/lib/calendarEvents";
 
@@ -48,6 +50,8 @@ function WeeklyMealPlan({
   meals,
   events,
   loading,
+  error,
+  actionError,
   onRefresh,
   onRemove,
   removingIds,
@@ -75,7 +79,7 @@ function WeeklyMealPlan({
         <h2 className="text-xl font-semibold text-stone-900 dark:text-stone-100">
           {getDateKey(startDate) === todayKey ? "Next 7 days" : "Meal plan"}
         </h2>
-        <p className="mt-1 text-sm text-stone-400 dark:text-stone-500">
+        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
           {days[0].toLocaleDateString("en-GB", {day:"numeric",month:"short"})} – {days[6].toLocaleDateString("en-GB", {day:"numeric",month:"short",year:"numeric"})}
         </p>
       </div>
@@ -89,6 +93,15 @@ function WeeklyMealPlan({
 
       {moveError && (
         <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{moveError}</p>
+      )}
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{actionError}</p>
+      )}
+      {!loading && error && (
+        <p role="alert" className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+          Couldn't load this meal plan, so days may look empty.{" "}
+          <button type="button" className="font-semibold underline" onClick={() => void onRefresh()}>Try again</button>
+        </p>
       )}
       {loading ? (
         <div className="rounded-3xl bg-stone-100 p-6 text-sm text-stone-500 dark:bg-white/[0.045] dark:text-stone-400 dark:ring-1 dark:ring-white/[0.06]">
@@ -106,7 +119,7 @@ function WeeklyMealPlan({
                 meals.filter((meal) => meal.date === dateKey),
               );
               const dayEvents = events.filter(
-                (event) => getCalendarEventDateKey(event) === dateKey,
+                (event) => eventCoversDate(event, dateKey),
               );
               const planningEvent =
                 dayEvents.find(
@@ -140,7 +153,7 @@ function WeeklyMealPlan({
                     setDraggedMealId(null);
                     if (id !== null && Number.isInteger(id)) void onMove(id, dateKey);
                   }}
-                  className={`flex h-[560px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl border transition-all sm:w-[240px] sm:max-w-none lg:w-[260px] 2xl:w-auto 2xl:min-w-0
+                  className={`flex min-h-[420px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl border transition-all sm:w-[240px] sm:max-w-none lg:w-[260px] 2xl:w-auto 2xl:min-w-0
                     ${dropDate === dateKey && draggedMealId !== null ? "ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-stone-950" : ""}
                     ${
                       isToday
@@ -168,7 +181,7 @@ function WeeklyMealPlan({
                         <p
                           className={`text-sm font-semibold ${isToday ? "text-white" : "text-stone-800 dark:text-stone-200"}`}
                         >
-                          {date.toLocaleDateString(undefined, {
+                          {date.toLocaleDateString("en-GB", {
                             weekday: "short",
                           })}
                         </p>
@@ -176,7 +189,7 @@ function WeeklyMealPlan({
                         <p
                           className={`mt-0.5 text-sm ${isToday ? "text-emerald-100" : "text-stone-500 dark:text-stone-400"}`}
                         >
-                          {date.toLocaleDateString(undefined, {
+                          {date.toLocaleDateString("en-GB", {
                             day: "numeric",
                             month: "short",
                           })}
@@ -226,7 +239,7 @@ function WeeklyMealPlan({
                         )}
                       <button
                         type="button"
-                        aria-label={`Add meal to ${date.toLocaleDateString()}`}
+                        aria-label={`Add meal to ${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}`}
                         onClick={() => setAddingDate(date)}
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${isToday ? "bg-white/15 text-white hover:bg-white/25" : "bg-stone-100 text-stone-500 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-white/[0.06] dark:text-stone-400 dark:hover:bg-emerald-400/10 dark:hover:text-emerald-400"}`}
                       >
@@ -251,7 +264,7 @@ function WeeklyMealPlan({
                           className={`group relative rounded-2xl cursor-grab active:cursor-grabbing ${movingIds.includes(meal.id) ? "opacity-50" : ""} bg-stone-50 transition hover:bg-stone-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]`}
                         >
                           <Link
-                            to={`/meals/${meal.recipe.id}${meal.plannedServings?`?mealPlanEntryId=${meal.id}&servings=${meal.plannedServings}`:""}`}
+                            to={`/meals/${meal.recipe.id}?mealPlanEntryId=${meal.id}${meal.plannedServings?`&servings=${meal.plannedServings}`:""}`}
                             className="block p-3 pr-10"
                           >
                             <p className="mb-2 flex items-center gap-1 text-xs font-medium text-stone-500 dark:text-stone-400">
@@ -264,12 +277,12 @@ function WeeklyMealPlan({
                             <div className="flex items-center gap-3 sm:block">
                               {meal.recipe.imageUrl ? (
                                 <img
-                                  src={meal.recipe.imageUrl}
+                                  src={assetUrl(meal.recipe.imageUrl) ?? undefined}
                                   alt={meal.recipe.name}
                                   className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-full"
                                 />
                               ) : (
-                                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-stone-200 text-stone-400 dark:bg-white/[0.06] dark:text-stone-500 sm:h-20 sm:w-full">
+                                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-stone-200 text-stone-500 dark:bg-white/[0.06] dark:text-stone-400 sm:h-20 sm:w-full">
                                   <UtensilsCrossed size={18} />
                                 </div>
                               )}
@@ -296,17 +309,23 @@ function WeeklyMealPlan({
                                 <option value="">Move to…</option>
                                 {days.filter((day) => getDateKey(day) !== meal.date).map((day) => (
                                   <option key={getDateKey(day)} value={getDateKey(day)}>
-                                    {day.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
+                                    {day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
                                   </option>
                                 ))}
                               </select>
                             </label>
                           </div>
+                          {meal.isCooked ? (
+                            <p className="mx-3 mb-3 inline-flex items-center gap-1 rounded-full px-1 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                              <Check size={14} aria-hidden="true" /> Cooked
+                            </p>
+                          ) : (
                           <Link
                             to={`/meals/${meal.recipe.id}?cook=1&mealPlanEntryId=${meal.id}${meal.plannedServings?`&servings=${meal.plannedServings}`:""}`}
                             className="mx-3 mb-3 inline-flex items-center rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-400/10 dark:text-emerald-300">
                             Mark cooked
                           </Link>
+                          )}
 
                           <button
                             type="button"
@@ -321,7 +340,7 @@ function WeeklyMealPlan({
                                 void onRemove(meal.id);
                               }
                             }}
-                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-stone-400 shadow-sm transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:bg-[#292e2a]/90 dark:hover:bg-red-400/10 dark:hover:text-red-400"
+                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-stone-500 dark:text-stone-400 shadow-sm transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:bg-[#292e2a]/90 dark:hover:bg-red-400/10 dark:hover:text-red-400"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -332,9 +351,9 @@ function WeeklyMealPlan({
                         <div>
                           <UtensilsCrossed
                             size={20}
-                            className="mx-auto text-stone-300 dark:text-stone-600"
+                            className="mx-auto text-stone-500 dark:text-stone-400"
                           />
-                          <p className="mt-2 text-sm text-stone-400 dark:text-stone-500">
+                          <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
                             {planningKind === "duty"
                               ? "Duty day — prep food"
                               : planningKind === "leave"
@@ -355,7 +374,7 @@ function WeeklyMealPlan({
       )}
 
       {!loading && (
-        <p className="mt-1 text-center text-xs text-stone-400 dark:text-stone-500 sm:hidden">
+        <p className="mt-1 text-center text-xs text-stone-500 dark:text-stone-400 sm:hidden">
           Swipe to see the next days
         </p>
       )}

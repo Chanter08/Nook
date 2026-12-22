@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Nook.Api.Data;
 using Nook.Api.DTOs.Chores;
 using Nook.Api.Models;
+using Nook.Api.Services;
 
 namespace Nook.Api.Endpoints;
 
@@ -55,6 +56,7 @@ public static class ChoreEndpoints
             AssignedTo = NormalizeOptional(request.AssignedTo),
             DueDate = request.DueDate,
             Recurrence = validation.Recurrence!,
+            RecurrenceDay = AnchorDay(validation.Recurrence!, request.DueDate),
             IsCompleted = false,
             CreatedDate = DateTime.UtcNow
         };
@@ -74,8 +76,13 @@ public static class ChoreEndpoints
 
         chore.Title = validation.Title!;
         chore.AssignedTo = NormalizeOptional(request.AssignedTo);
+        // Keep the original day when an edit leaves the schedule alone.
+        if (chore.DueDate != request.DueDate || chore.Recurrence != validation.Recurrence || chore.RecurrenceDay is null)
+            chore.RecurrenceDay = AnchorDay(validation.Recurrence!, request.DueDate);
         chore.DueDate = request.DueDate;
         chore.Recurrence = validation.Recurrence!;
+        // A repeating chore is always active; a finished one-off would otherwise be stuck.
+        if (chore.Recurrence != "None") chore.IsCompleted = false;
         await db.SaveChangesAsync();
         return Results.Ok(ToResponse(chore));
     }
@@ -94,7 +101,9 @@ public static class ChoreEndpoints
         else
         {
             chore.IsCompleted = false;
-            chore.DueDate = GetNextDueDate(chore.DueDate, chore.Recurrence);
+            var today = RecurringExpenseService.Today;
+            chore.RecurrenceDay ??= AnchorDay(chore.Recurrence, chore.DueDate ?? today);
+            chore.DueDate = GetNextDueDate(chore.DueDate, chore.Recurrence, today, chore.RecurrenceDay);
         }
 
         await db.SaveChangesAsync();
@@ -142,25 +151,30 @@ public static class ChoreEndpoints
         return (normalizedTitle, normalizedRecurrence, null);
     }
 
-    private static DateOnly GetNextDueDate(DateOnly? currentDueDate, string recurrence)
+    private static int? AnchorDay(string recurrence, DateOnly? dueDate) =>
+        recurrence == "Monthly" ? dueDate?.Day : null;
+
+    // Monthly chores return to their original day: the 31st becomes the 28th in February
+    // but the 31st again in March.
+    public static DateOnly GetNextDueDate(DateOnly? currentDueDate, string recurrence, DateOnly today, int? anchorDay = null)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var next = currentDueDate ?? today;
+        var start = currentDueDate ?? today;
 
-        do
+        for (var step = 1; ; step++)
         {
-            next = recurrence switch
+            var next = recurrence switch
             {
-                "Daily" => next.AddDays(1),
-                "Weekly" => next.AddDays(7),
-                "Monthly" => next.AddMonths(1),
-                _ => next
+                "Daily" => start.AddDays(step),
+                "Weekly" => start.AddDays(7 * step),
+                "Monthly" => MonthlyDate(start.AddMonths(step), anchorDay ?? start.Day),
+                _ => throw new ArgumentOutOfRangeException(nameof(recurrence))
             };
+            if (next > today) return next;
         }
-        while (next <= today);
-
-        return next;
     }
+
+    private static DateOnly MonthlyDate(DateOnly month, int day) =>
+        new(month.Year, month.Month, Math.Min(day, DateTime.DaysInMonth(month.Year, month.Month)));
 
     private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

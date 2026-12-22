@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { currentSubscription, disablePush, enablePush, getPushPreferences, testPush, updatePushPreferences } from "@/api/push";
 import type { PushPreferences } from "@/api/push";
-const categories=[["mealsEnabled","Meal planner"],["choresEnabled","Chore reminders"],["eventsEnabled","Special events"],["pantryEnabled","Pantry expiry"]] as const;
+const categories=[["mealsEnabled","Meal planner"],["choresEnabled","Chore reminders"],["householdEnabled","Bills & maintenance"],["eventsEnabled","Special events"],["pantryEnabled","Pantry expiry"]] as const;
 export default function NotificationSettings(){
  const [prefs,setPrefs]=useState<PushPreferences|null>(null);
  const [busy,setBusy]=useState(false);
@@ -32,6 +32,6 @@ export default function NotificationSettings(){
      <button type="button" disabled={busy} onClick={()=>void run(async()=>{await disablePush();setPrefs(null);setStatus("Notifications disabled.");})} className="rounded-full border px-4 py-2 text-sm dark:border-white/20">Disable on this device</button>
     </div>
    </div>}
-  {status&&<p role="status" className="mt-3 text-sm text-stone-500">{status}</p>}
+  {status&&<p role="status" className="mt-3 text-sm text-stone-500 dark:text-stone-400">{status}</p>}
  </section>;
 }

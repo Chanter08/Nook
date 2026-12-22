@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { meterPercent } from "@/lib/meterPercent";
 
 type Props={label:string;value?:number;max?:number;className?:string;valueText?:string};
@@ -11,7 +10,4 @@ export function GradientProgress({label,value,max=100,className="",valueText}:Pr
   return <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={validMax} aria-valuenow={bounded} aria-valuetext={known?valueText:undefined} className={"nook-progress "+(known?"":"nook-progress-loading ")+className}>
     <div aria-hidden="true" className="nook-progress-fill" style={known?{width:percent+"%"}:undefined}/>
   </div>;
-}
-export function gradientRangeStyle(value:number,min=0,max=100):CSSProperties {
-  return {"--nook-meter-fill":meterPercent(value,min,max)+"%"} as CSSProperties;
 }

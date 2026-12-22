@@ -47,27 +47,24 @@ function PlanRecipeModal({ recipeId, recipeName, onClose, onPlanned }: PlanRecip
   const mealTypeFull = (type: string) =>
     usedMealTypes.filter((used) => used === type).length >= (type === "Dinner" ? 2 : 1);
 
-    useEffect(() => {
-      async function loadPlan() {
-        try {
-          const data = await getMealPlan(getDateKey(today));
-          setPlannedMeals(data);
-        } catch (error) {
-          console.error("Meal plan error:", error);
-          setError("Couldn't load the meal plan.");
-        } finally {
-          setLoadingPlan(false);
-        }
-      }
-    
-      void loadPlan();
-    }, []);
+  const todayKey = getDateKey(today);
 
   useEffect(() => {
-    if (mealTypeFull(selectedMealType)) {
-      setSelectedMealType("");
-    }
-  }, [selectedDateKey]);
+    getMealPlan(todayKey)
+      .then(setPlannedMeals)
+      .catch((error: unknown) => {
+        console.error("Meal plan error:", error);
+        setError("Couldn't load the meal plan.");
+      })
+      .finally(() => setLoadingPlan(false));
+  }, [todayKey]);
+
+  // A meal that is full on the newly chosen day cannot stay selected.
+  function chooseDate(date: Date) {
+    setSelectedDate(date);
+    const used = plannedMeals.filter((meal) => meal.date === getDateKey(date) && meal.mealType === selectedMealType).length;
+    if (used >= (selectedMealType === "Dinner" ? 2 : 1)) setSelectedMealType("");
+  }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -136,15 +133,15 @@ function PlanRecipeModal({ recipeId, recipeName, onClose, onPlanned }: PlanRecip
                       const isToday = dateKey === getDateKey(today);
 
                       return (
-                        <button key={dateKey} type="button" onClick={() => setSelectedDate(date)} className={`w-[74px] rounded-2xl border px-3 py-3 text-center transition ${selected ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-700" : "border-stone-200 bg-stone-50 text-stone-700 hover:border-emerald-300 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-stone-300"}`}>
+                        <button key={dateKey} type="button" onClick={() => chooseDate(date)} className={`w-[74px] rounded-2xl border px-3 py-3 text-center transition ${selected ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-700" : "border-stone-200 bg-stone-50 text-stone-700 hover:border-emerald-300 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-stone-300"}`}>
                           <p className="text-xs font-medium">
-                            {isToday ? "Today" : date.toLocaleDateString(undefined, { weekday: "short" })}
+                            {isToday ? "Today" : date.toLocaleDateString("en-GB", { weekday: "short" })}
                           </p>
 
                           <p className="mt-1 text-lg font-semibold">{date.getDate()}</p>
 
-                          <p className={`text-[11px] ${selected ? "text-emerald-100" : "text-stone-400 dark:text-stone-500"}`}>
-                            {date.toLocaleDateString(undefined, { month: "short" })}
+                          <p className={`text-[11px] ${selected ? "text-emerald-100" : "text-stone-500 dark:text-stone-400"}`}>
+                            {date.toLocaleDateString("en-GB", { month: "short" })}
                           </p>
                         </button>
                       );
@@ -163,7 +160,7 @@ function PlanRecipeModal({ recipeId, recipeName, onClose, onPlanned }: PlanRecip
                     const selected = selectedMealType === mealType;
 
                     return (
-                      <button key={mealType} type="button" disabled={occupied} onClick={() => setSelectedMealType(mealType)} className={`flex h-12 items-center justify-between rounded-2xl border px-4 text-sm font-medium transition ${selected ? "border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-400/[0.08] dark:text-emerald-300" : occupied ? "cursor-not-allowed border-stone-100 bg-stone-50 text-stone-300 dark:border-white/[0.04] dark:bg-white/[0.02] dark:text-stone-600" : "border-stone-200 text-stone-700 hover:border-emerald-300 dark:border-white/[0.07] dark:text-stone-300"}`}>
+                      <button key={mealType} type="button" disabled={occupied} onClick={() => setSelectedMealType(mealType)} className={`flex h-12 items-center justify-between rounded-2xl border px-4 text-sm font-medium transition ${selected ? "border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-400/[0.08] dark:text-emerald-300" : occupied ? "cursor-not-allowed border-stone-100 bg-stone-50 text-stone-500 dark:border-white/[0.04] dark:bg-white/[0.02] dark:text-stone-400" : "border-stone-200 text-stone-700 hover:border-emerald-300 dark:border-white/[0.07] dark:text-stone-300"}`}>
                         {mealType}
 
                         {occupied ? (

@@ -43,6 +43,7 @@ public class PantryService
             ItemCount = items.Count,
             LowStockCount = items.Count(x => x.IsLowStock),
             ExpiringSoonCount = items.Count(x => x.IsExpiringSoon),
+            ExpiredCount = items.Count(x => x.IsExpired),
             Items = items
         };
     }
@@ -172,7 +173,8 @@ public class PantryService
                 Unit = item.Unit,
                 Category = item.Category,
                 StorageLocation = item.StorageLocation,
-                Notes = item.Notes,
+                // Raw receipt text is only a hint; never lose an import over its length.
+                Notes = item.Notes?.Length > 250 ? item.Notes[..250] : item.Notes,
                 ExpiryDate = null,
                 LowStockThreshold = null
             };
@@ -441,7 +443,7 @@ public class PantryService
 
     private static PantryItemResponse ToResponse(PantryItem entity)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = RecurringExpenseService.Today;
         var soon = today.AddDays(7);
 
         return new PantryItemResponse
@@ -467,7 +469,9 @@ public class PantryService
             IsExpiringSoon =
                 entity.ExpiryDate.HasValue &&
                 entity.ExpiryDate.Value >= today &&
-                entity.ExpiryDate.Value <= soon
+                entity.ExpiryDate.Value <= soon,
+            // An empty row has nothing left to throw away.
+            IsExpired = entity.ExpiryDate < today && (entity.Quantity is null || entity.Quantity > 0)
         };
     }
 
@@ -478,10 +482,30 @@ public class PantryService
             throw new PantryValidationException("Item name is required.");
         }
 
+        if (request.Name.Trim().Length > 150 ||
+            NormalizeUnit(request.Unit)?.Length > 50 ||
+            Clean(request.Category)?.Length > 100 ||
+            Clean(request.Notes)?.Length > 250)
+        {
+            throw new PantryValidationException(
+                "Item name, unit, category or notes are too long.");
+        }
+
         if (request.Quantity.HasValue && request.Quantity.Value < 0)
         {
             throw new PantryValidationException(
                 "Quantity cannot be negative.");
+        }
+
+        // Check the raw values first so converting kg or l cannot overflow.
+        const decimal maxAmount = 99999999.99m;
+        if (request.Quantity > maxAmount || request.PackageSize > maxAmount ||
+            request.LowStockThreshold > maxAmount ||
+            NormalizeQuantity(request.Quantity, request.Unit) > maxAmount ||
+            NormalizeQuantity(request.LowStockThreshold, request.Unit) > maxAmount)
+        {
+            throw new PantryValidationException(
+                "Quantity, package size or low-stock threshold is too large.");
         }
 
         var packageType = Clean(request.PackageType)?.ToLowerInvariant();

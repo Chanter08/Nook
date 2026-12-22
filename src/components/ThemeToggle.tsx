@@ -1,30 +1,13 @@
 import { useEffect, useState } from "react"
 import { Moon, Sun } from "lucide-react"
-
-type Theme = "light" | "dark"
-
-function getInitialTheme(): Theme {
-  const savedTheme = localStorage.getItem("nook-theme")
-
-  if (savedTheme === "light" || savedTheme === "dark") {
-    return savedTheme
-  }
-
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light"
-}
+import { applyTheme, getInitialTheme, saveTheme, type Theme } from "@/lib/theme"
 
 function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
 
   useEffect(() => {
-    document.documentElement.classList.toggle(
-      "dark",
-      theme === "dark"
-    )
-
-    localStorage.setItem("nook-theme", theme)
+    applyTheme(theme)
+    saveTheme(theme)
   }, [theme])
 
   function toggleTheme() {

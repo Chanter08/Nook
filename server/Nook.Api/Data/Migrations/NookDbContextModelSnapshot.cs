@@ -115,6 +115,7 @@ namespace Nook.Api.Data.Migrations
                     b.Property<bool>("ChoresEnabled").HasColumnType("bit");
                     b.Property<bool>("EventsEnabled").HasColumnType("bit");
                     b.Property<bool>("PantryEnabled").HasColumnType("bit");
+                    b.Property<bool>("HouseholdEnabled").HasColumnType("bit");
                     b.Property<int>("ReminderHour").HasColumnType("int");
                     b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
                     b.HasKey("Id");
@@ -143,6 +144,7 @@ namespace Nook.Api.Data.Migrations
                     b.Property<DateOnly?>("DueDate").HasColumnType("date");
                     b.Property<bool>("IsCompleted").HasColumnType("bit");
                     b.Property<DateTime?>("LastCompletedDate").HasColumnType("datetime2");
+                    b.Property<int?>("RecurrenceDay").HasColumnType("int");
                     b.Property<string>("Recurrence").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
                     b.Property<string>("Title").IsRequired().HasMaxLength(150).HasColumnType("nvarchar(150)");
                     b.HasKey("ChoreId");

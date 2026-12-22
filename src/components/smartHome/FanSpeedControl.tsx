@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { gradientRangeStyle } from "@/components/ui/GradientProgress";
+import { gradientRangeStyle } from "@/lib/gradientRange";
 import { Fan, VolumeX, RefreshCw } from "lucide-react";
 import { fanControls, fanModeLabel, nearestFanStop } from "@/lib/fanControls";
 
@@ -13,7 +13,8 @@ export default function FanSpeedControl({modes,mode,disabled,onChange}:{modes:st
   const pointer=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const lastManual=useRef<number|null>(null);
-  useEffect(()=>{if(selected)lastManual.current=selected.percent;},[selected?.percent]);
+  const selectedPercent=selected?.percent;
+  useEffect(()=>{if(selectedPercent!==undefined)lastManual.current=selectedPercent;},[selectedPercent]);
   const min=stops[0]?.percent??0,max=stops[stops.length-1]?.percent??100;
   const display=draft??selected?.percent??Math.max(min,Math.min(max,lastManual.current??(min+max)/2));
   const preview=draft!==null?nearestFanStop(stops,draft):selected;

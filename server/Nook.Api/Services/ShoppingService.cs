@@ -178,9 +178,30 @@ public class ShoppingService
         }
 
         var unit = NormalizeShoppingUnit(request.Unit);
-        var quantity = NormalizeShoppingQuantity(request.Quantity, request.Unit);
+        if (name.Length > 150 || unit?.Length > 50 ||
+            request.Category?.Trim().Length > 100 || request.Notes?.Trim().Length > 250)
+        {
+            return AddManualShoppingItemResult.Invalid(
+                "Item name, unit, category or notes are too long.");
+        }
+
+        decimal? quantity, packageSize;
+        try
+        {
+            quantity = NormalizeShoppingQuantity(request.Quantity, request.Unit);
+            packageSize = NormalizeShoppingQuantity(request.PackageSize, request.Unit);
+        }
+        catch (OverflowException)
+        {
+            return AddManualShoppingItemResult.Invalid("Quantity or package size is too large.");
+        }
+
+        if (quantity > 99999999.99m)
+        {
+            return AddManualShoppingItemResult.Invalid("Quantity is too large.");
+        }
+
         var packageType = string.IsNullOrWhiteSpace(request.PackageType) ? null : request.PackageType.Trim().ToLowerInvariant();
-        var packageSize = NormalizeShoppingQuantity(request.PackageSize, request.Unit);
 
         if (packageType is not null || packageSize.HasValue)
         {
@@ -233,7 +254,12 @@ public class ShoppingService
         }
 
         name = catalogItem.Name;
-        unit ??= catalogItem.DefaultUnit;
+        // "2 chicken" must not become "2 g" because chicken was last bought by weight.
+        if (quantity is null || catalogItem.DefaultUnit is not ("g" or "ml" or "tbsp" or "tsp"))
+        {
+            unit ??= catalogItem.DefaultUnit;
+        }
+
         category ??= catalogItem.Category;
         notes ??= catalogItem.DefaultNotes;
 
@@ -324,6 +350,12 @@ public class ShoppingService
                 "Select at least one ingredient.");
         }
 
+        if (request.Servings is < 1 or > 100)
+        {
+            return AddRecipeToShoppingResult.InvalidSelection(
+                "Servings must be between 1 and 100.");
+        }
+
         var selectedIds = request.RecipeIngredientIds
             .Distinct()
             .ToHashSet();
@@ -360,6 +392,9 @@ public class ShoppingService
                 !x.IsCompleted)
             .ToListAsync();
 
+        var baseServings = recipe.Servings is > 0 ? recipe.Servings.Value : 1;
+        var ratio = (decimal)(request.Servings ?? baseServings) / baseServings;
+
         var added = 0;
         var merged = 0;
 
@@ -379,6 +414,10 @@ public class ShoppingService
                 NormalizeShoppingQuantity(
                     recipeIngredient.Quantity,
                     recipeIngredient.Unit);
+            if (normalizedQuantity.HasValue)
+            {
+                normalizedQuantity = decimal.Round(normalizedQuantity.Value * ratio, 2);
+            }
 
             var catalogItem = await GetOrCreateCatalogItemAsync(
                 ingredient.Name,

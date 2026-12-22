@@ -1,0 +1,85 @@
+# 03 — Feature guide and code ownership
+
+[Home](../../README.md) · [API and data](04-api-and-data.md)
+
+Paths below are relative to the repository. Backend short names are under server/Nook.Api; UI paths are under src. This is a navigational index, not a claim that every line of every feature was independently executed.
+
+## Home and plans
+
+Home is the household dashboard: upcoming meals, weekly overview, quick actions, events, household alerts and server state. Plans is a planning screen; the calendar also incorporates local waste schedule logic and duty markers used in meal planning. Begin with pages/Home.tsx, pages/Plans.tsx, components/home, lib/homeDashboard.ts, lib/wasteSchedule.ts and hooks/useMealPlan.ts. Backend: MealPlanEndpoints, CalendarEndpoints, CalendarService.
+
+## Recipes
+
+Meals lists saved recipes and provides suggestions; Recipe displays details, steps, categories, portions and nutrition; AddRecipe and EditRecipe share components/recipe/RecipeForm.tsx. UI: pages/Meals.tsx, Recipe.tsx, AddRecipe.tsx, components/meals, components/recipe, api/recipes.ts, types/recipe.ts. Backend: RecipeEndpoints, RecipeCategories, Models/Recipe.cs and related models.
+
+A recipe is a parent row, with ingredient quantities and ordered steps; cuisines and recipe types are many-to-many. Add recipes in the app or from a [recipe file](../../recipes/README.md), not with a migration; older recipe migrations stay because they were already applied. Removing a recipe archives it, so cooking history survives; the server refuses while the recipe is planned for today or later. Adding ingredients to Shopping scales them to the chosen servings.
+
+See [recipe categories](../recipe-categories.md) and the image/source-credit documents in docs/.
+
+## Pantry, shopping and cooking: one connected system
+
+```mermaid
+flowchart LR
+  Recipe --> Shopping["Shopping list"]
+  Receipt["Reviewed receipt"] --> Pantry
+  Receipt --> Finance["Optional paid expense"]
+  Receipt --> Shopping
+  Pantry --> Suggest["Meal suggestions"]
+  Suggest --> Plan["Weekly plan"]
+  Plan --> Cook["Confirmed cooking"]
+  Recipe --> Cook
+  Cook --> Pantry
+  Cook --> History["Cooking history / undo"]
+```
+
+### Shopping (/shopping)
+
+Shopping list, catalogue suggestions, package counts and sizes, recipe ingredient additions, completion and clearing completed items. UI: pages/Shopping.tsx, hooks/useShoppingList.ts, components/shopping, lib/shoppingAmount.ts, lib/offlineShopping.ts. Backend: ShoppingEndpoints and ShoppingService.
+
+Offline: after a connected load, the last synced list is available locally. Completing/undoing an item stores the desired state and replays it on reconnect/focus/manual sync/foreground retry. Adding items and clearing completed items require a connection. Desired-state PATCH is safer than toggling. The last successfully synced state wins if multiple devices edit the same item. Clearing browser data can remove queued changes; background sync while closed is not promised.
+
+### Pantry (/pantry)
+
+Stock by storage location, quantity, unit, package size, low-stock and expiry information. UI: pages/Pantry.tsx, components/pantry, api/pantry.ts. Backend: PantryEndpoints, PantryService, RecipeIngredientMatching. A package and its contents are not interchangeable units. Example: four 400 g cans means 1,600 g total when the relevant unit conversion is supported. Preserve package size/count and verify actual consumption behavior in tests; never assume volume-to-mass conversion.
+
+### Receipt workflow
+
+ReceiptScanModal sends a photo for server-side analysis (ReceiptScannerService). Scan is a preview, not a write. The user reviews products and the separately extracted payable total/currency/date/category. Import can add stock, mark matching shopping items complete and optionally record a paid expense, within a transaction. SHA-256 tracks exact image bytes to prevent reapplying the same stock/expense operation; a different photo may bypass duplicate detection. Stock and expense imports can be independently completed. If the expense write succeeded but the ledger readback failed, do not blindly retry; check All months and the returned expense ID.
+
+### Cooking
+
+Recipe and meal-plan views can preview and confirm cooking. RecipeCookingService rechecks quantities in a transaction, records ingredient usage and deducts confirmed stock only. Planning or previewing does not consume stock. Measured units must be compatible; do not guess densities. Undo restores recorded quantities, but cannot restore a deleted source pantry item and cannot be performed twice. Planned meals are linked to history rather than removed from the calendar.
+
+See [pantry inventory](../pantry-inventory.md), [cooking and pantry](../cooking-pantry.md), [receipt expenses](../receipt-expenses.md), [offline shopping](../household-and-offline-shopping.md).
+
+## Meal suggestions, Discover and automatic weekly planning
+
+UI: components/meals/MealSuggestions.tsx, pages/Discover.tsx, components/home/AutoWeeklyPlanner.tsx, api/mealPlan.ts, types/weeklyMealPlan.ts. Backend: MealSuggestionService, WeeklyMealPlanner, RecipeDiscoveryCatalog in RecipeDiscoveryProviders.cs, EverydayRecipeProvider, WebRecipeCatalog.
+
+Discover and suggestions share the suggestion flow. The provider catalogue is finite, not arbitrary internet search. Providers include everyday, open-corpus, forkue, publishers and unitools; importability and recipe detail depend on source licence/completeness. The legacy /api/discover route still exists and is not the same thing as the current shared search.
+
+Weekly planning drafts seven days without consuming real inventory, considers already planned meals and simulates stock reservations, filters by meal type/cuisine/time/nutrition/missing ingredients and other options. It uses a heuristic rather than a global optimizer. Existing entries are preserved; database slots permit two distinct dinners. Kept draft choices reserve stock before regeneration; rejected names are excluded from replacement suggestions. If no eligible recipe exists, an empty slot is legitimate. Current planner contracts contain online candidate counts and external IDs; older notes describing saved-only behavior are historical. The save endpoint accepts selections and is the persistence boundary; follow code for external import rules. Review the draft, then save, and separately confirm actual cooking.
+
+Debug poor suggestions by inspecting source availability, saved recipe categories, pantry units/names, active filters, exclusions, serving quantities and candidate counts. Do not fix variety by fabricating ingredients or nutrition. See [suggestions](../meal-suggestions.md), [weekly planner](../automatic-weekly-meal-planner.md), [everyday planner](../everyday-weekly-planner.md), [pantry-first discovery](../pantry-first-weekly-discovery.md), [multi-source discovery](../multi-source-recipe-discovery.md).
+
+## Chores and calendar
+
+Chores support create/update/complete/restore/delete and recurrence. UI: components/chores, hooks/useChores.ts, pages/Us.tsx; backend ChoreEndpoints and Chore model. CalendarService consumes configured iCal data; CalendarEndpoints exposes upcoming events. Verify dates in Malta local time rather than confusing UTC dates with household dates.
+
+## Plants (/plants, /plants/:id)
+
+Track plants, growing conditions, care events (including bulk actions), observations/photos, weather and advice. UI: pages/Plants.tsx, PlantDetail.tsx, components/PlantGrowingConditions.tsx, api/plants.ts. Backend: PlantEndpoints, MaltaWeatherService, PlantCareAdviceService, PlantAnalysisService. Some plant persistence is direct parameterized SQL, so inspect endpoint SQL and plant migrations rather than looking only for DbSets. Uploaded observations live under wwwroot/images/plants; AI photo analysis is separate from uploading an observation. Weather comes from forecast and historical Open-Meteo data; advice is advisory, not automatic watering. Check actual soil and plant condition.
+
+## Household maintenance, finances and utilities
+
+All three use pages/Household.tsx with a section prop and api/household.ts; backend HouseholdEndpoints, Models/HouseholdManagement.cs. Maintenance tracks tasks, recurrence and completion history. Finances records expenses and recurring expense definitions; RecurringExpenseService and its worker materialize occurrences, with a unique occurrence index for deduplication. Receipt expenses appear here too.
+
+Utilities store cumulative electricity/water meter readings. UtilityDashboard.tsx and lib/utilityForecast.ts derive monthly usage and forecasts from readings. Latest valid interval drives the forecast unless assumptions override it. Unknown periods are not zero usage; negative deltas are skipped. Tariff assumptions are browser-local, not a shared billing engine. The estimate omits several actual bill adjustments. See [utility forecasts](../utility-forecasts.md).
+
+## Smart home (/smart-home)
+
+UI: pages/SmartHome.tsx, hooks/useSmartHome.ts, components/smartHome, api/smartHome.ts. Backend: SmartHomeEndpoints, HomeAssistantClient and HomeAssistantClimateReload/Television/SyncBox, HdmiInputPreferences. Nook reads HA device state and sends validated commands; it does not control Midea, LG, Xiaomi or Govee directly. Entities must match configuration and capabilities. Climate fan, mode, temperature, swing/louvres, TV remote/volume/source and sync-box HDMI preferences have separate controls. For a slider that snaps backwards, inspect optimistic UI state, pending command state and polling reconciliation before changing the HA service call. Check HA's real state if a command appears accepted. See [smart-home setup and capabilities](../smart-home.md).
+
+## Notifications and installed apps
+
+UI: NotificationSettings.tsx, api/push.ts, public/push-sw.js. Backend: PushEndpoints, PushReminderWorker, WebPushSender, NativePushSender. Browser push uses VAPID; Android native push uses Firebase. Preferences include meals, chores, events, pantry and reminder hour; worker uses Europe/Malta. Delivery history prevents duplicate event sends. Capacitor on main includes an iOS wrapper; do not confuse native-only branch fixes with current web behavior. See [web push setup](../web-push-setup.md).

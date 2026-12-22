@@ -16,7 +16,7 @@ function RecipeHero({ name, imageUrl, onBack }: RecipeHeroProps) {
       {imageSrc ? (
         <img src={imageSrc} alt={name} className="h-72 w-full object-cover sm:h-96 sm:rounded-b-[2.5rem]" />
       ) : (
-        <div className="flex h-72 w-full items-center justify-center bg-stone-100 text-stone-400 dark:bg-white/[0.05] dark:text-stone-500 sm:h-96 sm:rounded-b-[2.5rem]">
+        <div className="flex h-72 w-full items-center justify-center bg-stone-100 text-stone-500 dark:bg-white/[0.05] dark:text-stone-400 sm:h-96 sm:rounded-b-[2.5rem]">
           <UtensilsCrossed size={42} />
         </div>
       )}

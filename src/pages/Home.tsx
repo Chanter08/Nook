@@ -34,6 +34,7 @@ function HomePage() {
     meals,
     loading: mealPlanLoading,
     error: mealPlanError,
+    actionError: mealPlanActionError,
     removingIds,
     movingIds,
     moveError,
@@ -116,6 +117,8 @@ function HomePage() {
         meals={meals}
         events={events}
         loading={mealPlanLoading}
+        error={mealPlanError}
+        actionError={mealPlanActionError}
         onRefresh={refreshMealPlan}
         onRemove={removeMeal}
         removingIds={removingIds}

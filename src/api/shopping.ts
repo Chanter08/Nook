@@ -1,4 +1,4 @@
-import { ApiError, apiRequest, apiUrl } from "@/api/client";
+import { ApiError, apiRequest, apiUrl, sessionHeader } from "@/api/client";
 import type { AddShoppingItemPayload, ShoppingCatalogSuggestion, ShoppingListResponse, ShoppingListItem, UpdateShoppingItemPayload } from "@/types/shopping";
 
 export function getShoppingList(signal?: AbortSignal) {
@@ -15,6 +15,7 @@ export function getShoppingListFallback(signal: AbortSignal): Promise<ShoppingLi
     if (signal.aborted) { reject(new Error("Shopping request cancelled.")); return; }
     xhr.open("GET", apiUrl("/api/shopping?refresh=" + Date.now()));
     xhr.setRequestHeader("Accept", "application/json");
+    for (const [name, value] of Object.entries(sessionHeader())) xhr.setRequestHeader(name, value);
     xhr.setRequestHeader("Cache-Control", "no-cache");
     xhr.onload = () => {
       if (xhr.status < 200 || xhr.status >= 300) {
@@ -51,10 +52,10 @@ export function addShoppingItem(payload: AddShoppingItemPayload, signal?:AbortSi
   });
 }
 
-export function addRecipeIngredientsToShopping(recipeId: number, recipeIngredientIds: number[]) {
+export function addRecipeIngredientsToShopping(recipeId: number, recipeIngredientIds: number[], servings?: number) {
   return apiRequest(`/api/shopping/from-recipe/${recipeId}`, {
     method: "POST",
-    body: JSON.stringify({ recipeIngredientIds })
+    body: JSON.stringify({ recipeIngredientIds, servings })
   });
 }
 
