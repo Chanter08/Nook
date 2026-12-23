@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.work.*
@@ -35,6 +36,8 @@ internal fun pushDestination(route:String?,key:String):String=when(route){
     "/us"->if(key.startsWith("chore:"))"Chores" else "Reminders"
     else->"Reminders"
 }
+/** Picks only Nook's sign-in cookie out of what the shared WebView holds for the server. */
+internal fun sessionCookie(cookies:String?):String?=cookies?.split(";")?.map{it.trim()}?.firstOrNull{it.startsWith("nook-session=")&&it.length>13}
 object NativePush {
     private const val refreshWork="nook-fcm-refresh"
     private fun prefs(ctx:Context)=ctx.getSharedPreferences("nook-native",Context.MODE_PRIVATE)
@@ -47,6 +50,13 @@ object NativePush {
         if(p.getString("pushOrigin",null)!=p.getString("server",null))return null
         return id to secret
     }
+    // People sign in on the web screens; reminders belong to that same signed-in device.
+    private fun session(api:NookApi)=runCatching{sessionCookie(CookieManager.getInstance().getCookie(api.origin.toString()))}.getOrNull()
+    private suspend fun link(api:NookApi,creds:Pair<String,String>){
+        val cookie=session(api)?:return
+        api.request("/api/push/subscriptions/"+creds.first,pushToken=creds.second,sessionCookie=cookie)
+    }
+    private fun forget(ctx:Context)=prefs(ctx).edit().remove("pushId").remove("pushSecret").remove("pushOrigin").commit()
     suspend fun enable(ctx:Context,settings:JSONObject){
         check(available(ctx)){"Firebase is not configured in this build."}
         val p=prefs(ctx)
@@ -59,14 +69,15 @@ object NativePush {
             try{
                 api.request("/api/push/native/android/"+existing.first+"/token","PUT",obj("token" to token),pushToken=existing.second)
                 api.request("/api/push/subscriptions/"+existing.first,"PUT",settings,pushToken=existing.second)
+                link(api,existing)
             }catch(e:ApiFailure){
                 if(e.status!=404)throw e
-                p.edit().remove("pushId").remove("pushSecret").remove("pushOrigin").apply()
+                forget(ctx)
                 existing=null
             }
         }
         if(existing==null){
-            val result=api.send("/api/push/native/android",obj("token" to token,"preferences" to settings))
+            val result=JSONObject(api.request("/api/push/native/android","POST",obj("token" to token,"preferences" to settings),sessionCookie=session(api)))
             check(p.getString("server",null)==origin){"Server changed during registration."}
             p.edit().putString("pushId",result.getString("id")).putString("pushSecret",result.getString("token")).putString("pushOrigin",origin).commit()
         }
@@ -83,7 +94,7 @@ object NativePush {
             try{client(ctx).request("/api/push/subscriptions/"+creds.first,"DELETE",pushToken=creds.second)}
             catch(e:ApiFailure){if(e.status!=404)throw e}
         }
-        prefs(ctx).edit().remove("pushId").remove("pushSecret").remove("pushOrigin").commit()
+        forget(ctx)
         WorkManager.getInstance(ctx).cancelUniqueWork(refreshWork)
         val manager=ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.activeNotifications.filter{it.notification.channelId=="nook-server-push"}.forEach{manager.cancel(it.id)}
@@ -114,7 +125,16 @@ object NativePush {
         if(!available(ctx))return
         val token=FirebaseMessaging.getInstance().token.awaitNook()
         if(credentials(ctx)!=creds)return
-        client(ctx).request("/api/push/native/android/"+creds.first+"/token","PUT",obj("token" to token),pushToken=creds.second)
+        val api=client(ctx)
+        try{
+            api.request("/api/push/native/android/"+creds.first+"/token","PUT",obj("token" to token),pushToken=creds.second)
+            // Also connects phones that were registered before the household had members.
+            link(api,creds)
+        }catch(e:ApiFailure){
+            // This device was signed out or its member removed: show reminders as off.
+            if(e.status==404&&credentials(ctx)==creds)forget(ctx)
+            throw e
+        }
     }
     fun receive(ctx:Context,data:Map<String,String>){
         val creds=credentials(ctx)?:return

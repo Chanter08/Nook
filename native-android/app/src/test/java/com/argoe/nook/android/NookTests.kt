@@ -22,6 +22,12 @@ class NookTests {
         assertEquals("/pantry",sharedDestination("Pantry"))
         assertEquals("/",sharedDestination("https://example.test/"))
     }
+    @Test fun onlyTheNookSessionIsSentWhenRegistering(){
+        assertEquals("nook-session=ABC123",sessionCookie("theme=dark; nook-session=ABC123; other=1"))
+        assertNull(sessionCookie("theme=dark; not-nook-session=ABC"))
+        assertNull(sessionCookie("nook-session="))
+        assertNull(sessionCookie(null))
+    }
     @Test fun pushRoutesAreAllowlisted(){
         assertEquals("Weekly plan",pushDestination("/plans","meal:hash"))
         assertEquals("Calendar",pushDestination("/plans","event:hash"))
