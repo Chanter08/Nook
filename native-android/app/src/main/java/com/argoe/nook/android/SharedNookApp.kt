@@ -116,7 +116,11 @@ private fun makeWebView(activity:MainActivity,origin:String,onSettings:()->Unit,
             }
             override fun onPageFinished(view:WebView,url:String?){
                 onLoading(false)
-                if(isNookOrigin(origin,url))view.evaluateJavascript(settingsEntryScript,null)
+                if(isNookOrigin(origin,url)){
+                    view.evaluateJavascript(settingsEntryScript,null)
+                    // Runs at launch and after signing in, which reloads the page.
+                    NativePush.scheduleRefresh(activity.applicationContext)
+                }
             }
             override fun doUpdateVisitedHistory(view:WebView,url:String?,isReload:Boolean){
                 if(isNookOrigin(origin,url))view.evaluateJavascript(settingsEntryScript,null)
