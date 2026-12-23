@@ -2,7 +2,7 @@ import { apiRequest, isPackagedApp, saveSession } from "@/api/client";
 
 /** open: no sign-in. password: one shared password. members: everyone has their own login. */
 export type AuthMode = "open" | "password" | "members";
-export type AuthStatus = { mode: AuthMode; required: boolean; signedIn: boolean };
+export type AuthStatus = { mode: AuthMode; required: boolean; signedIn: boolean; name?: string };
 
 export const getAuthStatus = () => apiRequest<AuthStatus>("/api/auth/status", { cache: "no-store" });
 

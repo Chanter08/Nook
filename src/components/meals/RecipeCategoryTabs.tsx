@@ -1,13 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { RecipeCategoryOption } from "@/lib/recipeFilters";
 
 interface RecipeCategoryTabsProps {
   options: RecipeCategoryOption[];
   selected: string;
   onChange: (value: string) => void;
+  children?: ReactNode;
 }
 
-export default function RecipeCategoryTabs({ options, selected, onChange }: RecipeCategoryTabsProps) {
+export default function RecipeCategoryTabs({ options, selected, onChange, children }: RecipeCategoryTabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
 
@@ -24,13 +25,14 @@ export default function RecipeCategoryTabs({ options, selected, onChange }: Reci
 
   return (
     <div ref={listRef} role="group" aria-label="Recipe categories"
-      className="mb-4 flex items-center gap-2 overflow-x-auto px-1 pb-2 sm:flex-wrap sm:overflow-visible">
+      className="-mx-4 my-3 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      {children}
       {options.map(({ value, count }) => {
         const active = value === selected;
-        const label = value === "All" ? "All recipes" : value;
+        const label = value === "All" ? "All" : value;
         return (
           <button key={value} ref={active ? activeRef : undefined} type="button"
-            aria-pressed={active} aria-label={`${label}, ${count} ${count === 1 ? "recipe" : "recipes"}`}
+            aria-pressed={active} aria-label={`${value === "All" ? "All recipes" : label}, ${count} ${count === 1 ? "recipe" : "recipes"}`}
             onClick={() => onChange(value)}
             className={`inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${active
               ? "border-emerald-900 bg-emerald-900 text-white dark:border-emerald-600 dark:bg-emerald-700"

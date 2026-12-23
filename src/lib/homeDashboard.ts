@@ -30,23 +30,27 @@ function getMealDateTime(meal: PlannedMeal) {
   return new Date(year, month - 1, day, hour);
 }
 
-export function getNextMeal(meals: PlannedMeal[]) {
-  const now = new Date();
-
+/** A meal stays next for a few hours after its usual time, until it is marked as cooked. */
+export function getNextMeal(meals: PlannedMeal[], now = new Date()) {
+  const cutoff = now.getTime() - 3 * 60 * 60 * 1000;
   return (
     [...meals]
-      .filter((meal) => getMealDateTime(meal) >= now)
+      .filter((meal) => !meal.isCooked && getMealDateTime(meal).getTime() >= cutoff)
       .sort(
         (a, b) => getMealDateTime(a).getTime() - getMealDateTime(b).getTime(),
       )[0] ?? null
   );
 }
 
-export function getNextMeals(meals: PlannedMeal[]) {
-  const next = getNextMeal(meals);
+export function plannedMealUrl(meal: PlannedMeal) {
+  return `/meals/${meal.recipe.id}?mealPlanEntryId=${meal.id}${meal.plannedServings ? `&servings=${meal.plannedServings}` : ""}`;
+}
+
+export function getNextMeals(meals: PlannedMeal[], now = new Date()) {
+  const next = getNextMeal(meals, now);
   if (!next) return [];
   // All recipes for the same upcoming meal, including both dinners.
-  return meals.filter((meal) => meal.date === next.date && meal.mealType === next.mealType);
+  return meals.filter((meal) => !meal.isCooked && meal.date === next.date && meal.mealType === next.mealType);
 }
 
 export function getMealContext(meal: PlannedMeal) {
@@ -73,35 +77,6 @@ export function getMealContext(meal: PlannedMeal) {
   });
 }
 
-export function getMealQuestion(mealType: string) {
-  switch (mealType) {
-    case "Breakfast":
-      return "What's for breakfast?";
-    case "Lunch":
-      return "What's for lunch?";
-    case "Dinner":
-      return "What's for dinner?";
-    default:
-      return "What's next?";
-  }
-}
-
-export function getEventDay(event: CalendarEvent) {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    timeZone: event.allDay ? "UTC" : undefined,
-  }).format(new Date(event.start));
-}
-
-export function getEventMonth(event: CalendarEvent) {
-  return new Intl.DateTimeFormat("en-GB", {
-    month: "short",
-    timeZone: event.allDay ? "UTC" : undefined,
-  })
-    .format(new Date(event.start))
-    .toUpperCase();
-}
-
 export function getEventTime(event: CalendarEvent) {
   if (event.allDay) return "All day";
 
@@ -109,4 +84,15 @@ export function getEventTime(event: CalendarEvent) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(event.start));
+}
+
+/** "Planned tonight" or "Planned Fri" for each recipe that is still to be cooked. */
+export function describePlannedDays(meals: PlannedMeal[], today: string) {
+  const result = new Map<number, string>();
+  for (const meal of [...meals].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (meal.isCooked || meal.date < today || result.has(meal.recipe.id)) continue;
+    const day = new Date(meal.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" });
+    result.set(meal.recipe.id, meal.date !== today ? "Planned " + day : meal.mealType === "Dinner" ? "Planned tonight" : "Planned today");
+  }
+  return result;
 }

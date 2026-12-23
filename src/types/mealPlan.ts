@@ -8,5 +8,6 @@ export interface PlannedMeal {
       id: number;
       name: string;
       imageUrl: string | null;
+      totalTimeMinutes?: number;
     };
   }

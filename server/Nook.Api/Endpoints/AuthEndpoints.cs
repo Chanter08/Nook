@@ -42,7 +42,7 @@ public static class AuthEndpoints
     {
         context.Response.Headers.CacheControl = "no-store";
         if (await members.ExistsAsync(ct))
-            return Results.Ok(new { mode = "members", required = true, signedIn = context.Member() is not null });
+            return Results.Ok(new { mode = "members", required = true, signedIn = context.Member() is not null, name = context.Member()?.DisplayName });
         return Results.Ok(new
         {
             mode = login.Required ? "password" : "open", required = login.Required,
