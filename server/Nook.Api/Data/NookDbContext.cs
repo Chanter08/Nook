@@ -36,8 +36,61 @@ public class NookDbContext : DbContext
     public DbSet<HouseholdExpense> HouseholdExpenses => Set<HouseholdExpense>();
     public DbSet<UtilityReading> UtilityReadings => Set<UtilityReading>();
 
+    public DbSet<Household> Households => Set<Household>();
+    public DbSet<AppUser> AppUsers => Set<AppUser>();
+    public DbSet<HouseholdMember> HouseholdMembers => Set<HouseholdMember>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<HouseholdInvite> HouseholdInvites => Set<HouseholdInvite>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Household>(entity =>
+        {
+            entity.ToTable("Household");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Name).HasMaxLength(60).IsRequired();
+        });
+        modelBuilder.Entity<AppUser>(entity =>
+        {
+            entity.ToTable("AppUser");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Username).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.DisplayName).HasMaxLength(60).IsRequired();
+            entity.Property(x => x.PasswordHash).HasMaxLength(200).IsRequired();
+            entity.HasIndex(x => x.Username).IsUnique();
+        });
+        modelBuilder.Entity<HouseholdMember>(entity =>
+        {
+            entity.ToTable("HouseholdMember");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Role).HasMaxLength(10).IsRequired();
+            entity.HasIndex(x => new { x.HouseholdId, x.UserId }).IsUnique();
+            entity.HasIndex(x => x.UserId);
+            entity.HasOne<Household>().WithMany().HasForeignKey(x => x.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<UserSession>(entity =>
+        {
+            entity.ToTable("UserSession");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Device).HasMaxLength(80).IsRequired();
+            entity.HasIndex(x => x.TokenHash).IsUnique();
+            entity.HasIndex(x => x.UserId);
+            entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<HouseholdInvite>(entity =>
+        {
+            entity.ToTable("HouseholdInvite");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.CodeHash).HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.CodeHash).IsUnique();
+            entity.HasIndex(x => x.HouseholdId);
+            entity.HasIndex(x => x.ResetUserId);
+            entity.HasOne<Household>().WithMany().HasForeignKey(x => x.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ResetUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<MaintenanceTask>(entity =>
         {
             entity.ToTable("MaintenanceTask");
@@ -102,6 +155,9 @@ public class NookDbContext : DbContext
             entity.Property(x => x.P256dh).IsRequired().HasMaxLength(512);
             entity.Property(x => x.Auth).IsRequired().HasMaxLength(256);
             entity.HasIndex(x => x.Endpoint).IsUnique();
+            entity.HasIndex(x => x.SessionId);
+            // Signing a device out, or removing its owner, also ends its reminders.
+            entity.HasOne<UserSession>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<PushDelivery>(entity => {
             entity.ToTable("PushDelivery");

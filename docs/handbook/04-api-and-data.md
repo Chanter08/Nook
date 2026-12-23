@@ -9,7 +9,8 @@ The routes below are declared in the corresponding *Endpoints.cs file in server/
 | Prefix | Methods and relative paths |
 |---|---|
 | /health | GET |
-| /api/auth | GET /status; POST /login, /logout |
+| /api/auth | GET /status; POST /login, /logout, /setup, /code, /join, /password |
+| /api/members | GET /; PUT /me; DELETE /:id, /devices/:id. Owners: POST /invites, /:id/reset; PUT /household, /:id/role; DELETE /invites/:id |
 | /api/calendar | GET /upcoming |
 | /api/chores | GET /; POST /; PUT /:id; PATCH /:id/complete, /:id/restore; DELETE /:id |
 | /api/recipes | GET /, /options, /:id; POST /; PUT /:id, /:id/categories; DELETE /:id (archives) |
@@ -33,7 +34,7 @@ Invoke-RestMethod "$api/api/meal-plan/week?start=2026-12-14"
 Invoke-RestMethod "$api/api/pantry"
 ```
 
-Use browser Network tab to inspect exact request JSON and headers. Typical HTTP outcomes: 200 success, 204 success without a response body, 400 invalid input, 401 with `signInRequired` when a household password is set and the request has no session, 404 missing resource or unknown /api route, 409 conflict (e.g. pantry overspend, conflicting meal slot), 503 unavailable dependency or database. Specific endpoints may return other codes. A JSON error message is preferred; frontend ApiError carries the status. Do not return success on a failed write.
+Use browser Network tab to inspect exact request JSON and headers. Typical HTTP outcomes: 200 success, 204 success without a response body, 400 invalid input, 401 with `signInRequired` when sign-in is required and the request has no session, 404 missing resource or unknown /api route, 409 conflict (e.g. pantry overspend, conflicting meal slot), 503 unavailable dependency or database. Specific endpoints may return other codes. A JSON error message is preferred; frontend ApiError carries the status. Do not return success on a failed write.
 
 ## Database map
 
@@ -53,6 +54,11 @@ erDiagram
   MaintenanceTask ||--o{ MaintenanceLog : records
   RecurringExpense |o--o{ HouseholdExpense : generates
   PushSubscription ||--o{ PushDelivery : records
+  Household ||--o{ HouseholdMember : has
+  AppUser ||--o| HouseholdMember : joins
+  AppUser ||--o{ UserSession : "signs in"
+  UserSession |o--o{ PushSubscription : "reminds"
+  Household ||--o{ HouseholdInvite : offers
 ```
 
 This is a conceptual subset of the relationships, not a complete physical ERD. For the authoritative schema, inspect Data/NookDbContext.cs, Data/Migrations and the SQL migration history. Some tables are created via SQL migrations rather than modeled by EF.
@@ -68,6 +74,7 @@ This is a conceptual subset of the relationships, not a complete physical ERD. F
 | Maintenance | MaintenanceTask, MaintenanceLog | Completion history linked to task |
 | Utilities | UtilityReading | Decimal reading precision; calculation is client-side |
 | Notifications | PushSubscription, PushDelivery | Unique endpoint and subscription/event key |
+| Members | Household, AppUser, HouseholdMember, UserSession, HouseholdInvite | Unique username; only hashes of passwords, session tokens and codes are stored |
 | Chores | Chore | Completion/due date index; RecurrenceDay keeps a monthly chore on its original day after short months |
 | Plants | Plant tables in garden migrations | Endpoint SQL and migrations are authoritative |
 

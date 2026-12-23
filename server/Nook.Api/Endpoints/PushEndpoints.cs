@@ -41,7 +41,9 @@ public static class PushEndpoints {
    host.EndsWith(".notify.windows.com",StringComparison.OrdinalIgnoreCase) ||
    host.EndsWith(".wns.windows.com",StringComparison.OrdinalIgnoreCase);
  }
- private static async Task<IResult> Register(RegisterRequest data,NookDbContext db,IConfiguration config,CancellationToken ct) {
+ // Ties the device to whoever is signed in on it, so signing it out also stops its reminders.
+ private static void Claim(PushSubscription s,HttpContext http) { if(http.Member() is {} member) s.SessionId=member.SessionId; }
+ private static async Task<IResult> Register(RegisterRequest data,HttpContext http,NookDbContext db,IConfiguration config,CancellationToken ct) {
   if(new[]{"WebPush:PublicKey","WebPush:PrivateKey","WebPush:Subject"}.Any(k=>string.IsNullOrWhiteSpace(config[k])))
    return Results.Problem("Web Push is not configured.",statusCode:503);
   if(data.Keys is null || !Uri.TryCreate(data.Endpoint,UriKind.Absolute,out var uri) ||
@@ -55,17 +57,19 @@ public static class PushEndpoints {
   }
   s.Endpoint=data.Endpoint; s.P256dh=data.Keys.P256dh; s.Auth=data.Keys.Auth;
   s.AccessToken=Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+  Claim(s,http);
   await db.SaveChangesAsync(ct);
   return Results.Ok(new { s.Id,token=s.AccessToken,preferences=View(s) });
  }
  private static bool ValidNativeToken(string? token) => token is { Length: >= 20 and <= 800 } && token.All(c=>char.IsAsciiLetterOrDigit(c)||c is ':' or '-' or '_');
- private static async Task<IResult> RegisterNative(NativeRegisterRequest data,NookDbContext db,IConfiguration config,CancellationToken ct) {
+ private static async Task<IResult> RegisterNative(NativeRegisterRequest data,HttpContext http,NookDbContext db,IConfiguration config,CancellationToken ct) {
   if(!NativePushSender.Configured(config)) return Results.Problem("Android push is not configured.",statusCode:503);
   if(!ValidNativeToken(data.Token)||data.Preferences is null||data.Preferences.ReminderHour is <0 or >23) return Results.BadRequest(new {message="Invalid device token or preferences."});
   var endpoint=NativePushSender.Prefix+data.Token;
   if(await db.PushSubscriptions.AnyAsync(x=>x.Endpoint==endpoint,ct)) return Results.Conflict(new {message="Device is already registered. Disable and re-enable Android push to obtain a new token."});
   var p=data.Preferences;
   var s=new PushSubscription {Id=Guid.NewGuid(),CreatedAtUtc=DateTime.UtcNow,Endpoint=endpoint,P256dh="",Auth="",AccessToken=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),MealsEnabled=p.MealsEnabled,ChoresEnabled=p.ChoresEnabled,EventsEnabled=p.EventsEnabled,PantryEnabled=p.PantryEnabled,HouseholdEnabled=p.HouseholdEnabled??true,ReminderHour=p.ReminderHour};
+  Claim(s,http);
   db.PushSubscriptions.Add(s);
   await db.SaveChangesAsync(ct);
   return Results.Ok(new {s.Id,token=s.AccessToken,preferences=View(s)});
@@ -80,7 +84,11 @@ public static class PushEndpoints {
  }
  private static async Task<IResult> Read(Guid id,HttpRequest req,NookDbContext db,CancellationToken ct) {
   var s=await db.PushSubscriptions.FindAsync([id],ct);
-  return s is null || !Authorized(req,s)?Results.NotFound():Results.Ok(View(s));
+  if(s is null || !Authorized(req,s)) return Results.NotFound();
+  // Devices registered before the household existed are linked the first time they look.
+  var before=s.SessionId;Claim(s,req.HttpContext);
+  if(s.SessionId!=before) await db.SaveChangesAsync(ct);
+  return Results.Ok(View(s));
  }
  private static async Task<IResult> Save(Guid id,Prefs p,HttpRequest req,NookDbContext db,CancellationToken ct) {
   var s=await db.PushSubscriptions.FindAsync([id],ct);

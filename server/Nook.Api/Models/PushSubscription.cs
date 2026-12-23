@@ -1,6 +1,7 @@
 namespace Nook.Api.Models;
 public class PushSubscription {
  public Guid Id { get; set; }
+ public Guid? SessionId { get; set; }
  public string AccessToken { get; set; } = "";
  public string Endpoint { get; set; } = "";
  public string P256dh { get; set; } = "";
