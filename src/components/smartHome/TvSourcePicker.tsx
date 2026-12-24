@@ -22,7 +22,7 @@ function SourceIcon({kind}:{kind:TvSourceIcon}){
   }
   return <span aria-hidden="true" className={"flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl "+tone}>{mark}</span>;
 }
-export default function TvSourcePicker({sources,current,disabled,busy,error,onSelect}:{sources:string[];current:string|null;disabled:boolean;busy:boolean;error:string;onSelect:(source:string)=>Promise<boolean>}){
+export default function TvSourcePicker({sources,current,disabled,busy,error,onSelect,compact=false}:{compact?:boolean;sources:string[];current:string|null;disabled:boolean;busy:boolean;error:string;onSelect:(source:string)=>Promise<boolean>}){
   const dialog=useRef<HTMLDialogElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
   const titleId=useId();
@@ -57,11 +57,11 @@ export default function TvSourcePicker({sources,current,disabled,busy,error,onSe
     </button>;
   }
   return <>
-    {sources.length>0&&<button ref={trigger} type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Choose TV input or app" disabled={disabled||busy} onClick={show} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-stone-200 bg-white px-3 py-2 text-left transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:border-white/10 dark:bg-stone-800 dark:hover:bg-emerald-950">
+    {sources.length>0&&(compact?<button ref={trigger} type="button" aria-haspopup="dialog" aria-expanded={open} disabled={disabled||busy} onClick={show} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-emerald-800 disabled:opacity-40 dark:text-emerald-300"><Cable size={17} aria-hidden="true"/>Change input</button>:<button ref={trigger} type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Choose TV input or app" disabled={disabled||busy} onClick={show} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-stone-200 bg-white px-3 py-2 text-left transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:border-white/10 dark:bg-stone-800 dark:hover:bg-emerald-950">
       {current?<SourceIcon kind={describeTvSource(current).icon}/>:<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200"><Grid3X3 size={23}/></span>}
       <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-stone-500 dark:text-stone-400">Inputs &amp; Apps</span><span className="block truncate text-sm font-semibold">{current??"Choose source"}</span></span><ChevronRight size={18} className="shrink-0 text-stone-500 dark:text-stone-400"/>
-    </button>}
-    <dialog ref={dialog} aria-labelledby={titleId} onClose={()=>{setOpen(false);trigger.current?.focus();}} onClick={e=>{if(e.target===e.currentTarget)close();}} className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-[2rem] border-0 bg-white p-0 text-stone-900 shadow-2xl backdrop:bg-black/50 dark:bg-stone-900 dark:text-stone-100 sm:inset-0 sm:m-auto sm:w-[calc(100%_-_2rem)] sm:max-w-lg sm:rounded-3xl">
+    </button>)}
+    <dialog ref={dialog} aria-labelledby={titleId} onClose={e=>{e.stopPropagation();setOpen(false);trigger.current?.focus();}} onClick={e=>{e.stopPropagation();if(e.target===e.currentTarget)close();}} className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-[2rem] border-0 bg-white p-0 text-stone-900 shadow-2xl backdrop:bg-black/50 dark:bg-stone-900 dark:text-stone-100 sm:inset-0 sm:m-auto sm:w-[calc(100%_-_2rem)] sm:max-w-lg sm:rounded-3xl">
       <div className="flex max-h-[85dvh] flex-col">
         <header className="shrink-0 space-y-3 border-b border-stone-100 px-5 pb-4 pt-5 dark:border-white/10">
           <div className="flex items-center justify-between gap-3"><div className="min-w-0"><h2 id={titleId} className="text-xl font-semibold">Inputs &amp; Apps</h2><p className="mt-1 truncate text-xs text-stone-500 dark:text-stone-400">{current?"Currently playing: "+current:"Choose a source"}</p></div><button autoFocus type="button" aria-label="Close inputs and apps" onClick={close} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-600 dark:bg-white/10 dark:text-stone-300"><X size={20}/></button></div>
