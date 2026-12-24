@@ -1,4 +1,14 @@
 # Smart Home (phase 1)
+
+## How the screen works
+Each device is one short card: name, state, power, and its most used control. Everything else is behind **All controls** (ACs) or **Open remote** (TV, with channels, numbers and colour buttons folded away). An AC that stops responding shrinks to one line with **Reconnect**. Home shows the AC in use with the same power and temperature buttons.
+
+- Temperature taps add up for 0.7 seconds and are sent as one change.
+- Each AC waits only for its own command; the others stay usable. Errors appear on the card they belong to.
+- Power on resumes the mode the AC last ran in, remembered per browser. If that isn't known, Nook asks for a mode instead of guessing.
+
+UI: pages/SmartHome.tsx, components/smartHome, hooks/useSmartHome.ts, lib/climate.ts.
+
 Nook uses the Home Assistant REST API. It does not store Midea credentials or contact Midea directly.
 
 ## Setup on Windows Docker Desktop
@@ -53,13 +63,13 @@ The release workflow replaces only docker-compose.yml with the tracked base. Kee
 Use Edit inputs on the Sync Box card to set names and icons. Original Home Assistant source values remain unchanged. Preferences are shared across clients, stored per source entity in the nook-smart-home named volume, separate from the SQL database. Include that volume when backing up Nook. No new environment variable or database migration is required. Reset an input to its original name and cable icon from the editor.
 
 ### AC integration reload
-Use the circular reload icon beside the AC header to request Home Assistant's homeassistant.reload_config_entry action. Nook resolves the config entry from the approved climate entity through Home Assistant's template API, then sends only the resolved entry ID. This also works for an approved climate entity missing from the states list during a failed setup. The configured Home Assistant token must belong to an administrator to reload integration entries. There is a 60-second cooldown per entry and a 45-second service timeout; a successful response is not proof the AC recovered. Normal state polling continues afterward. No new environment variables. This cannot repair a changed IP address or a disconnected Wi-Fi module.
+Use Reconnect (on the card of an AC that is not responding, or under All controls) to request Home Assistant's homeassistant.reload_config_entry action. Nook resolves the config entry from the approved climate entity through Home Assistant's template API, then sends only the resolved entry ID. This also works for an approved climate entity missing from the states list during a failed setup. The configured Home Assistant token must belong to an administrator to reload integration entries. There is a 60-second cooldown per entry and a 45-second service timeout; a successful response is not proof the AC recovered. Normal state polling continues afterward. No new environment variables. This cannot repair a changed IP address or a disconnected Wi-Fi module.
 
 ### Airflow controls
-The AC card's Airflow row opens a compact bottom-sheet modal on phones and a centered dialog on desktop. The supplied SmartHome screenshot is the reference: Fan Direction contains two pill-shaped automatic swing buttons, followed by Custom Direction with five circular louver icons per available axis. Off is a separate small control when advertised by Home Assistant; no missing positions are invented. The active ray is emphasized within each louver icon. Combined swing modes preserve the other axis; unsupported transitions are disabled, and unknown swing modes use the original explicit mode buttons. Fixed angle selection is disabled while automatic swing is active on its axis. Exact Home Assistant option strings are retained; unknown positions retain text labels. Selected buttons are green, unavailable positions cannot be sent, and the dialog remains open during command confirmation. No Home Assistant configuration changes are required.
+The Airflow row under All controls opens a compact bottom-sheet modal on phones and a centered dialog on desktop. The supplied SmartHome screenshot is the reference: Fan Direction contains two pill-shaped automatic swing buttons, followed by Custom Direction with five circular louver icons per available axis. Off is a separate small control when advertised by Home Assistant; no missing positions are invented. The active ray is emphasized within each louver icon. Combined swing modes preserve the other axis; unsupported transitions are disabled, and unknown swing modes use the original explicit mode buttons. Fixed angle selection is disabled while automatic swing is active on its axis. Exact Home Assistant option strings are retained; unknown positions retain text labels. Selected buttons are green, unavailable positions cannot be sent, and the dialog remains open during command confirmation. No Home Assistant configuration changes are required.
 
 ### TV inputs and apps
-The LG TV remote opens a searchable icon grid in a bottom sheet on mobile or centered dialog on desktop. Inputs and consoles are grouped separately from apps. Known services use bundled icon marks; unrecognized names use generic icons and remain selectable. Exact source names reported by Home Assistant are sent unchanged. The green highlight represents the reported active source, not a guessed selection. No network icon downloads, new configuration, or backend changes are needed.
+Change input on the TV card, or Inputs & Apps in the remote, opens a searchable icon grid in a bottom sheet on mobile or centered dialog on desktop. Inputs and consoles are grouped separately from apps. Known services use bundled icon marks; unrecognized names use generic icons and remain selectable. Exact source names reported by Home Assistant are sent unchanged. The green highlight represents the reported active source, not a guessed selection. No network icon downloads, new configuration, or backend changes are needed.
 
 ### Combined LG and Android TV remote
 Pair the Xiaomi Mi Box using Home Assistant's Android TV Remote integration (ADB is not required). In Developer tools > States, find the actual LG `media_player` and Mi Box `remote` entity IDs. Keep the LG TV in `HA_ALLOWED_ENTITIES` and add a separate binding in the existing server `.env`:
