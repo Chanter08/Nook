@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { PlannedMeal } from "@/types/mealPlan";
-import { assetUrl } from "@/api/client";
+import RecipePhoto from "@/components/recipe/RecipePhoto";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -71,11 +71,8 @@ function WeeklyMealPlan({
   });
 
   return (
-    <section id="meal-plan" className="mt-8 min-w-0 scroll-mt-6">
+    <section id="meal-plan" className="mt-5 min-w-0 scroll-mt-6">
       <div className="mb-4">
-        <p className="text-sm text-stone-500 dark:text-stone-400">
-          What's cooking
-        </p>
         <h2 className="text-xl font-semibold text-stone-900 dark:text-stone-100">
           {getDateKey(startDate) === todayKey ? "Next 7 days" : "Meal plan"}
         </h2>
@@ -275,17 +272,7 @@ function WeeklyMealPlan({
                             </p>
 
                             <div className="flex items-center gap-3 sm:block">
-                              {meal.recipe.imageUrl ? (
-                                <img
-                                  src={assetUrl(meal.recipe.imageUrl) ?? undefined}
-                                  alt={meal.recipe.name}
-                                  className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-full"
-                                />
-                              ) : (
-                                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-stone-200 text-stone-500 dark:bg-white/[0.06] dark:text-stone-400 sm:h-20 sm:w-full">
-                                  <UtensilsCrossed size={18} />
-                                </div>
-                              )}
+                              <RecipePhoto id={meal.recipe.id} imageUrl={meal.recipe.imageUrl} mealType={meal.mealType} className="h-16 w-16 shrink-0 rounded-xl sm:h-20 sm:w-full" />
 
                               <p className="min-w-0 text-sm font-medium leading-snug text-stone-800 group-hover:text-emerald-900 dark:text-stone-200 dark:group-hover:text-emerald-300 sm:mt-2">
                                 {meal.recipe.name}

@@ -187,7 +187,8 @@ public static class MealPlanEndpoints
                 {
                     Id = x.Recipe.RecipeId,
                     Name = x.Recipe.Name,
-                    ImageUrl = x.Recipe.ImageUrl
+                    ImageUrl = x.Recipe.ImageUrl,
+                    TotalTimeMinutes = (x.Recipe.PrepTimeMinutes ?? 0) + (x.Recipe.CookTimeMinutes ?? 0)
                 }
             })
             .ToListAsync();

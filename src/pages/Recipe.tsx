@@ -27,7 +27,7 @@ interface SwipeStart {
 function RecipeView() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const swipeStart = useRef<SwipeStart | null>(null);
 
   const [recipe, setRecipe] = useState<RecipeDetail | null>(null);
@@ -50,7 +50,7 @@ function RecipeView() {
   const selectedMealType = searchParams.get("mealType") ?? "All";
   const selectedCuisine = searchParams.get("cuisine") ?? "All";
 
-  const [cookingMode, setCookingMode] = useState(false);
+  const [cookingMode, setCookingMode] = useState(searchParams.get("start") === "1");
   const requestedServings = Number(searchParams.get("servings"));
   const planServings = Number.isInteger(requestedServings)&&requestedServings>=1&&requestedServings<=12 ? requestedServings : undefined;
   const [guidedServings, setGuidedServings] = useState<number | undefined>(planServings);
@@ -212,6 +212,12 @@ function RecipeView() {
     if (deltaX > 0 && previousRecipe) {
       navigateToRecipe(previousRecipe);
     }
+  }
+
+  function closeCookingMode() {
+    setCookingMode(false);
+    // Opened from Home with ?start=1: forget it, so a reload doesn't start cooking again.
+    if (searchParams.has("start")) setSearchParams(current => { const next = new URLSearchParams(current); next.delete("start"); return next; }, { replace: true });
   }
 
   async function remove() {
@@ -446,8 +452,8 @@ function RecipeView() {
         />
       </div>
 
-      {cookingMode && <CookingMode key={recipe.id} recipe={recipe} initialServings={planServings} onClose={() => setCookingMode(false)}
-        onFinish={servings => { setGuidedServings(servings); setCookingMode(false); setCookModalOpen(true); }} />}
+      {cookingMode && <CookingMode key={recipe.id} recipe={recipe} initialServings={planServings} onClose={closeCookingMode}
+        onFinish={servings => { setGuidedServings(servings); closeCookingMode(); setCookModalOpen(true); }} />}
       {cookModalOpen && (
         <CookRecipeModal recipeId={recipe.id}
           mealPlanEntryId={cookPlanEntryId}

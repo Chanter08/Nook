@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import { formatDay } from "@/lib/dates";
 import { apiRequest, assetUrl } from "@/api/client";
 import type { CreateRecipePayload } from "@/api/recipes";
 
@@ -36,7 +37,9 @@ function dateKey(date: Date) {
     String(date.getDate()).padStart(2, "0")].join("-");
 }
 
-export default function MealSuggestions({ date, mealType, onSelect, selectedIds = [], initiallyOpen = false, initialQuery = "", initialExternal = false, initialMode = "expiry" }: {
+export default function MealSuggestions({ date, mealType, onSelect, selectedIds = [], initiallyOpen = false, initialQuery = "", initialExternal = false, initialMode = "expiry", alwaysOpen = false }: {
+  /** The page is already about finding recipes, so there is nothing to fold away. */
+  alwaysOpen?: boolean;
   date?: Date;
   mealType?: string;
   onSelect?: (id: number) => void;
@@ -46,7 +49,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
   initialExternal?: boolean;
   initialMode?: string;
 }) {
-  const [open, setOpen] = useState(initiallyOpen);
+  const [open, setOpen] = useState(initiallyOpen || alwaysOpen);
   const [mode, setMode] = useState(initialMode);
   const [query, setQuery] = useState(initialQuery);
   const [maxMissing, setMaxMissing] = useState("2");
@@ -101,12 +104,12 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
 
   return (
     <section className="my-4 rounded-2xl border border-emerald-200 p-4 dark:border-emerald-800">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+      {alwaysOpen ? <h2 className="text-lg font-semibold">Find something to cook</h2> : <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
         className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
         <Sparkles size={19} /> Discover & suggest recipes
-      </button>
+      </button>}
       {open && <div className="mt-3 space-y-3">
-        <p className="text-sm text-stone-500 dark:text-stone-400">Search by dish or ingredient, or let Nook suggest meals from your pantry for {target}. Stock is not deducted.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Search by dish or ingredient, or let Nook suggest meals from your pantry for {target === today ? "today" : formatDay(target)}. Stock is not deducted.</p>
         <div className="flex flex-wrap gap-2">
           {[false, true].map(online => <button key={String(online)} type="button" disabled={loading}
             aria-pressed={external === online} onClick={() => { setExternal(online); setResults(null); setError(""); }}
@@ -179,7 +182,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
             {r.webRecipe?.hasIngredientData===false?<p className="text-xs text-stone-500 dark:text-stone-400">Publisher post · pantry coverage not available</p>:<p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{r.availablePercent}% estimated tracked ingredient coverage · {r.servings} servings{r.totalTimeMinutes > 0 ? " · " + r.totalTimeMinutes + " min" : ""}</p>}
             {mode !== "discover" && r.webRecipe && r.missingIngredients.length + r.unverifiedIngredients.length > Number(maxMissing) &&
               <p className="text-xs text-amber-700 dark:text-amber-300">Near match · {r.missingIngredients.length + r.unverifiedIngredients.length} missing or unverified ingredients</p>}
-            {r.expiringIngredients.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">Use before expiry: {r.expiringIngredients.map(i => i.name + " (" + i.expiryDate + ")").join(", ")}</p>}
+            {r.expiringIngredients.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">Use before expiry: {r.expiringIngredients.map(i => i.name + " (" + formatDay(i.expiryDate) + ")").join(", ")}</p>}
             {r.missingIngredients.length > 0 && <p className="text-xs">Missing or insufficient: {r.missingIngredients.join(", ")}</p>}
             {!!r.assumedStaples?.length && <p className="text-xs text-stone-500 dark:text-stone-400">Assumed staples: {r.assumedStaples.join(", ")}</p>}
             {r.unverifiedIngredients.length > 0 && <p className="text-xs">Check amounts or units: {r.unverifiedIngredients.join(", ")}</p>}

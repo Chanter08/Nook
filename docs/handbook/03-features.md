@@ -6,7 +6,7 @@ Paths below are relative to the repository. Backend short names are under server
 
 ## Home and plans
 
-Home is the household dashboard: upcoming meals, weekly overview, quick actions, events, household alerts and server state. Plans is a planning screen; the calendar also incorporates local waste schedule logic and duty markers used in meal planning. Begin with pages/Home.tsx, pages/Plans.tsx, components/home, lib/homeDashboard.ts, lib/wasteSchedule.ts and hooks/useMealPlan.ts. Backend: MealPlanEndpoints, CalendarEndpoints, CalendarService.
+Home answers three questions: what's next to eat, what needs doing today, and what the next few days look like. Chores, bills and maintenance can be ticked off in the Today list (lib/todayItems.ts decides what is late, due or coming up); bills and one-off chores can be undone. A planned meal stays on Home until it is marked as cooked, or three hours after its usual time. The full weekly planner is under Meals → Meal plan (`/meals?view=week`, components/meals/WeekPlan.tsx), next to Recipes and Discover. Plans is a planning screen; the calendar also incorporates local waste schedule logic and duty markers used in meal planning. Begin with pages/Home.tsx, pages/Plans.tsx, components/home, lib/homeDashboard.ts, lib/wasteSchedule.ts and hooks/useMealPlan.ts. Backend: MealPlanEndpoints, CalendarEndpoints, CalendarService.
 
 ## Household and members
 

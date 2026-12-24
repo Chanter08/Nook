@@ -2,6 +2,8 @@
 
 This branch is a frontend-only first phase. It retains existing navigation icons, destinations and order; shopping preview and recipe/meal links; the interactive weekly meal planner, including auto plan, duty/leave and waste markers, moving and removing meals; all existing household attention categories and upcoming calendar events. It uses actual data and existing endpoints, including direct completion of due chores, with no fabricated progress.
 
+> Home and Meals have been simplified since this was written; see the [feature guide](handbook/03-features.md).
+
 Home: small shared emerald N wordmark and existing profile/theme actions, notification settings shortcut, greeting with a decorative house and plant using the existing icon library, four compact quick actions, today/overdue briefing, seven-day meal coverage, next meal, future attention and full planner. Desktop uses two columns above the full-width planner. The other screens retain their current layouts; bottom navigation keeps all six icons and routes. Light/dark palette is scoped to the dashboard.
 
 ## Preview without deploying a second backend
