@@ -174,7 +174,7 @@ body {
   --nook-soft: #f7f7fa;
   --nook-fill-hover: rgb(118 118 128 / .2);
   --nook-line: rgb(60 60 67 / .16);
-  --nook-bar: rgb(249 249 251 / .78);
+  --nook-bar: rgb(249 249 251 / .92);
   --nook-tint: #0b7d55;
 
   --color-stone-50: #f7f7fa;
@@ -206,7 +206,7 @@ body {
   --nook-soft: rgb(118 118 128 / .16);
   --nook-fill-hover: rgb(118 118 128 / .4);
   --nook-line: rgb(120 120 128 / .32);
-  --nook-bar: rgb(28 28 30 / .78);
+  --nook-bar: rgb(28 28 30 / .92);
   --nook-tint: #4cd9a0;
 
   --color-stone-400: #a1a1a8;
