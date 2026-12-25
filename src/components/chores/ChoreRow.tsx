@@ -25,8 +25,8 @@ function ChoreRow({ chore, busy, onComplete, onRestore, onEdit, onDelete }: Chor
 
   return (
     <div className="flex items-center gap-3 px-4 py-3.5">
-      <button type="button" disabled={busy} onClick={chore.isCompleted ? onRestore : onComplete} aria-label={(chore.isCompleted ? "Restore " : "Complete ") + chore.title} className={chore.isCompleted ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-200 text-stone-500 transition hover:bg-stone-300 disabled:opacity-40 dark:bg-white/[0.08] dark:text-stone-300" : "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-stone-400 text-transparent transition hover:border-emerald-700 hover:text-emerald-800 focus-visible:text-emerald-800 disabled:opacity-40 dark:border-stone-500 dark:hover:border-emerald-400 dark:hover:text-emerald-400 dark:focus-visible:text-emerald-400"}>
-        {chore.isCompleted ? <RotateCcw size={16} /> : <Check size={17} />}
+      <button type="button" disabled={busy} onClick={chore.isCompleted ? onRestore : onComplete} aria-label={(chore.isCompleted ? "Restore " : "Complete ") + chore.title} className={chore.isCompleted ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-200 text-stone-500 transition hover:bg-stone-300 disabled:opacity-40 dark:bg-white/[0.08] dark:text-stone-300" : "group flex h-9 w-9 shrink-0 items-center justify-center rounded-full disabled:opacity-40"}>
+        {chore.isCompleted ? <RotateCcw size={16} /> : <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-stone-400 text-transparent transition group-hover:border-emerald-700 group-hover:text-emerald-700 group-focus-visible:text-emerald-700 dark:border-stone-500 dark:group-hover:border-emerald-400 dark:group-hover:text-emerald-400"><Check size={14} strokeWidth={3} /></span>}
       </button>
 
       <div className="min-w-0 flex-1">
@@ -38,7 +38,7 @@ function ChoreRow({ chore, busy, onComplete, onRestore, onEdit, onDelete }: Chor
         </div>
       </div>
 
-      <button type="button" disabled={busy} onClick={onEdit} aria-label={"Edit " + chore.title} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 disabled:opacity-40 dark:hover:bg-white/[0.06] dark:hover:text-stone-200"><Pencil size={16} /></button>
+      <button type="button" disabled={busy} onClick={onEdit} aria-label={"Edit " + chore.title} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-fill hover:text-stone-700 disabled:opacity-40 dark:hover:text-stone-200"><Pencil size={16} /></button>
       <button type="button" disabled={busy} onClick={onDelete} aria-label={"Delete " + chore.title} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-stone-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-stone-400 dark:hover:bg-red-400/10 dark:hover:text-red-400"><Trash2 size={16} /></button>
     </div>
   );

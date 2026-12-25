@@ -103,7 +103,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
   }
 
   return (
-    <section className="my-4 rounded-2xl border border-emerald-200 p-4 dark:border-emerald-800">
+    <section className="nook-card my-4 p-4">
       {alwaysOpen ? <h2 className="text-lg font-semibold">Find something to cook</h2> : <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
         className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
         <Sparkles size={19} /> Discover & suggest recipes
@@ -113,13 +113,13 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
         <div className="flex flex-wrap gap-2">
           {[false, true].map(online => <button key={String(online)} type="button" disabled={loading}
             aria-pressed={external === online} onClick={() => { setExternal(online); setResults(null); setError(""); }}
-            className={`rounded-xl border px-3 py-2 text-sm ${external === online ? "border-emerald-700 bg-emerald-800 text-white" : "border-stone-200 dark:border-white/10"}`}>
+            className={`min-h-10 rounded-full px-4 text-sm font-medium ${external === online ? "bg-emerald-900 text-white" : "bg-fill"}`}>
             {online ? "Discover online recipes" : "My Nook recipes"}
           </button>)}
         </div>
         {external && <div className="space-y-2">
           <label className="block text-sm">Recipe sources
-            <select disabled={loading} value={source} onChange={e=>{setSource(e.target.value);if(e.target.value==="publishers")setMode("discover");setResults(null);setError("");}} className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
+            <select disabled={loading} value={source} onChange={e=>{setSource(e.target.value);if(e.target.value==="publishers")setMode("discover");setResults(null);setError("");}} className="nook-field mt-1 block w-full rounded-xl p-2">
               <option value="all">All recipe sources</option><option value="everyday">Nook Everyday (original recipes)</option><option value="open-corpus">Open Recipe Corpus (cookbooks)</option><option value="forkue">Forkue (ingredient cards)</option><option value="publishers">Publisher websites (recent posts)</option><option value="unitools">UniTools (open catalogue)</option>
             </select>
           </label>
@@ -128,41 +128,39 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
         </div>}
         <label className="block text-sm">Dish or ingredient (optional)
           <input type="search" maxLength={200} disabled={loading} value={query} onChange={e => setQuery(e.target.value)}
-            placeholder="Chicken, pasta, curry…" className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10" />
+            placeholder="Chicken, pasta, curry…" className="nook-field mt-1 w-full rounded-xl p-2" />
         </label>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-sm">Prioritise
             <select disabled={loading} value={mode} onChange={e => { setMode(e.target.value); if(source==="publishers"&&e.target.value!=="discover")setSource("all"); setResults(null); }}
-              className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
+              className="nook-field mt-1 block w-full rounded-xl p-2">
               <option value="discover">Search without pantry restrictions</option><option value="expiry">Use before expiry</option><option value="available">Cook with what I have</option>
               <option value="quick">Something quick</option><option value="variety">Something different</option>
             </select>
           </label>
           {mode !== "discover" && <label className="text-sm">Maximum missing / unverified
             <select disabled={loading} value={maxMissing} onChange={e => { setMaxMissing(e.target.value); setResults(null); }}
-              className="mt-1 block w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/10 dark:bg-[#292e2a]">
+              className="nook-field mt-1 block w-full rounded-xl p-2">
               <option value="0">None</option><option value="2">2</option><option value="5">5</option><option value="100">Any</option>
             </select>
           </label>}
         </div>
         <label className="flex items-start gap-2 text-sm text-stone-700 dark:text-stone-300">
-          <input type="checkbox" checked={assumeStaples} disabled={loading}
-            onChange={event => { setAssumeStaples(event.target.checked); setResults(null); }}
-            className="mt-1 accent-emerald-700" />
+          <input type="checkbox" className="nook-switch" checked={assumeStaples} disabled={loading}
+            onChange={event => { setAssumeStaples(event.target.checked); setResults(null); }} />
           <span>Assume common kitchen staples are available
             <span className="block text-xs text-stone-500 dark:text-stone-400">Water, salt, olive oil and black pepper are ignored if not tracked. Tracked stock still counts.</span>
           </span>
         </label>
         {mode !== "discover" && external && maxMissing !== "0" && maxMissing !== "100" && <label className="flex items-start gap-2 text-sm text-stone-700 dark:text-stone-300">
-          <input type="checkbox" checked={includeNearMatches} disabled={loading}
-            onChange={event => { setIncludeNearMatches(event.target.checked); setResults(null); }}
-            className="mt-1 accent-emerald-700" />
+          <input type="checkbox" className="nook-switch" checked={includeNearMatches} disabled={loading}
+            onChange={event => { setIncludeNearMatches(event.target.checked); setResults(null); }} />
           <span>Include near matches
             <span className="block text-xs text-stone-500 dark:text-stone-400">Show recipes using some of your pantry even if they exceed your missing ingredient limit. Strict matches come first; near matches are labelled.</span>
           </span>
         </label>}
         <button type="button" disabled={loading || target < today || (!!visibleResults && !hasMore)} onClick={() => void find(!!visibleResults)}
-          className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+          className="nook-primary min-h-11 rounded-full px-5 text-sm font-semibold disabled:opacity-50">
           {loading ? "Finding meals…" : visibleResults ? hasMore ? "Find more recipes" : "All matches shown" : "Find recipes"}
         </button>
         {target < today && <p className="text-sm text-stone-500 dark:text-stone-400">Suggestions are available for today and future dates.</p>}
@@ -172,7 +170,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
           {visibleResults?.length === 0 && <p className="text-sm text-stone-500 dark:text-stone-400">No matching recipes. Try a different search, source or pantry filter.</p>}
         </div>
         {visibleResults && visibleResults.length > 0 && <p className="text-sm text-stone-500 dark:text-stone-400" aria-live="polite">{visibleResults.length} unique recipes shown{!hasMore ? " · No more matches with these settings." : ""}</p>}
-        {visibleResults?.map(r => <article key={r.webRecipe?.externalId ?? r.recipeId} className="flex gap-3 rounded-xl border border-stone-200 p-3 dark:border-white/10">
+        {visibleResults?.map(r => <article key={r.webRecipe?.externalId ?? r.recipeId} className="nook-card flex gap-3 rounded-xl p-3">
           {r.imageUrl && <img src={assetUrl(r.imageUrl) ?? undefined} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
           <div className="min-w-0 flex-1 space-y-1">
             {r.webRecipe ? <p className="font-semibold">{r.name}</p> :

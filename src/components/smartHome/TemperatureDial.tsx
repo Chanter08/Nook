@@ -4,7 +4,7 @@ import { arcFraction, snapTemperature, temperatureFromArc } from "@/lib/temperat
 
 const cx=160,cy=143,r=122;
 const arc="M 38 143 A 122 122 0 0 1 282 143";
-const button="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-emerald-900 shadow-sm ring-1 ring-emerald-900/10 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:bg-stone-800 dark:text-emerald-100 dark:ring-white/10 dark:hover:bg-stone-700";
+const button="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-emerald-800 shadow-sm focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:bg-stone-700 dark:text-emerald-300";
 type Props={target:number|null;min:number|null;max:number|null;step:number;unit:string;disabled:boolean;modeLabel:string;ModeIcon:LucideIcon;onChange:(value:number)=>void};
 
 export default function TemperatureDial({target,min,max,step,unit,disabled,modeLabel,ModeIcon,onChange}:Props){
@@ -32,7 +32,7 @@ export default function TemperatureDial({target,min,max,step,unit,disabled,modeL
     const v=temperatureFromArc(arcFraction(local.x,local.y,cx,cy),lower,upper,step);
     pending.current=v;setDraft(v);
   };
-  return <section className="mt-4 rounded-[1.65rem] bg-gradient-to-br from-emerald-50 via-[#f2f6ec] to-stone-50 px-3 pb-5 pt-4 dark:from-emerald-950/60 dark:via-[#26382e] dark:to-stone-900 sm:px-5" aria-label="Target temperature">
+  return <section className="mt-4 rounded-2xl bg-soft px-3 pb-5 pt-4 dark:from-emerald-950/60 dark:via-[#26382e] dark:to-stone-900 sm:px-5" aria-label="Target temperature">
     <div className="mx-auto max-w-[360px]">
       <div className="relative">
       <svg viewBox="0 0 320 157" className={"block w-full overflow-visible rounded-2xl focus-visible:outline-2 focus-visible:outline-emerald-600 "+(locked?"":"cursor-pointer")} role="slider" tabIndex={locked?-1:0} aria-label="Target temperature" aria-disabled={locked} aria-valuemin={rangeValid?lower:undefined} aria-valuemax={rangeValid?upper:undefined} aria-valuenow={rangeValid&&value!==null?Math.max(lower,Math.min(upper,value)):undefined} aria-valuetext={value===null?"Unavailable":value+unit}
@@ -61,7 +61,7 @@ export default function TemperatureDial({target,min,max,step,unit,disabled,modeL
       </svg>
         <div className="pointer-events-none absolute inset-x-[20%] top-[36%] flex flex-col items-center gap-1 text-center">
           <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 dark:bg-stone-800/80 dark:text-emerald-100"><ModeIcon size={13}/>{modeLabel}</span>
-          <div className="whitespace-nowrap text-[clamp(1.5rem,5vw,2.4rem)] font-semibold leading-tight tracking-tight tabular-nums text-emerald-950 dark:text-emerald-100">{value===null?"—":value}<span className="text-[0.56em]">{value===null?"":unit}</span></div>
+          <div className="whitespace-nowrap text-[clamp(1.5rem,5vw,2.4rem)] font-semibold leading-tight tracking-tight tabular-nums text-stone-900 dark:text-stone-100">{value===null?"—":value}<span className="text-[0.56em]">{value===null?"":unit}</span></div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">Target temperature</div>
         </div>
       </div>

@@ -16,14 +16,14 @@ function RecipeNutrition({ recipe }: RecipeNutritionProps) {
 
   if (!hasNutrition) return null;
 
-  const cardClass = "rounded-2xl bg-stone-100 p-4 dark:bg-white/[0.055] dark:ring-1 dark:ring-white/[0.06]";
+  const cardClass = "min-w-0 px-4 first:pl-0";
 
   return (
     <section className="mt-9">
       <h2 className="text-xl font-semibold text-stone-900 dark:text-stone-100">Nutrition</h2>
       <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Per serving</p>
 
-      <div className="mt-4 grid grid-cols-3 gap-3">
+      <div className="nook-card mt-4 grid grid-cols-3 divide-x divide-line p-5">
         <div className={cardClass}>
           <p className="text-xs text-stone-500 dark:text-stone-400">Protein</p>
           <p className="mt-1 text-lg font-semibold text-stone-900 dark:text-stone-100">{recipe.proteinGrams ?? "—"}g</p>

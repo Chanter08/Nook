@@ -69,7 +69,7 @@ export default function TelevisionCard({tv,disconnected,refresh}:{tv:SmartTelevi
     if(!active.current&&!locked&&on&&(value==="VOLUMEUP"||value==="VOLUMEDOWN"))setPendingVolume(null);
     void send({action:android&&routedButtons.has(value)?"android_button":"button",value});
   };
-  const base="flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-2 py-2 text-sm font-medium text-stone-700 transition active:scale-95 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:border-white/10 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-emerald-950";
+  const base="nook-fill flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl px-2 py-2 text-sm font-medium text-stone-700 active:scale-95 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:text-stone-100 dark:hover:bg-emerald-950";
   const button=(value:string,label:string,Icon?:LucideIcon,children?:ReactNode,extra="")=><button type="button" className={base+" "+extra} aria-label={label} disabled={locked||!(routedButtons.has(value)?navigationOn:on)} onClick={()=>key(value)}>{Icon&&<Icon size={20}/>}{children??(!Icon?label:null)}</button>;
   const level=volumeDraft??pendingVolume?.target??reportedVolume??0;
   const status=busy?"Sending…":!on?tv.available?"Off":"Off or not responding":[tv.source??"On",tv.muted?"muted":reportedVolume!==null?"volume "+level+"%":""].filter(Boolean).join(" · ");
@@ -94,16 +94,16 @@ export default function TelevisionCard({tv,disconnected,refresh}:{tv:SmartTelevi
           <div className="min-w-0 flex-1"><h2 id={titleId} className="break-words text-lg font-semibold">{tv.name}</h2><p role="status" className="text-xs text-stone-500 dark:text-stone-400">{android&&!busy?"Mi Box: "+(tv.androidRemote?.available?tv.androidRemote.state:"not responding"):status}</p></div>
           {android?<button type="button" aria-label="Toggle Mi Box power" disabled={locked||!tv.androidRemote?.available} onClick={()=>void send({action:"android_button",value:"POWER"})} className={base+" h-12 w-12 shrink-0 rounded-full"}><Power size={20}/></button>
             :<button type="button" aria-label={power.label} disabled={power.disabled} onClick={power.onClick} className={base+" h-12 w-12 shrink-0 rounded-full "+(on?"!text-red-600 dark:!text-red-300":"")}><Power size={20}/></button>}
-          <button type="button" autoFocus aria-label="Close remote" onClick={()=>dialog.current?.close()} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-600 dark:bg-white/10 dark:text-stone-300"><X size={20}/></button>
+          <button type="button" autoFocus aria-label="Close remote" onClick={()=>dialog.current?.close()} className="nook-fill flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-stone-600 dark:text-stone-300"><X size={20}/></button>
         </header>
         {problem}
         {!on&&!android&&<p className="text-xs text-stone-500 dark:text-stone-400">If it doesn't turn on from here, the Home Assistant wake automation isn't set up. Use the TV's own button.</p>}
-        {tv.androidRemote&&<div className="flex rounded-2xl bg-stone-100 p-1 dark:bg-white/[0.06]" role="group" aria-label="Remote target">{(["tv","android"] as const).map(mode=><button key={mode} type="button" aria-pressed={(android?"android":"tv")===mode} disabled={busy} onClick={()=>setTarget(mode)} className={"min-h-10 flex-1 rounded-xl text-sm font-medium "+((android?"android":"tv")===mode?"bg-white text-emerald-900 shadow-sm dark:bg-emerald-700 dark:text-white":"text-stone-600 dark:text-stone-300")}>{mode==="tv"?"LG TV":"Mi Box"}</button>)}</div>}
+        {tv.androidRemote&&<div className="nook-segmented" role="group" aria-label="Remote target">{(["tv","android"] as const).map(mode=><button key={mode} type="button" aria-pressed={(android?"android":"tv")===mode} disabled={busy} onClick={()=>setTarget(mode)}>{mode==="tv"?"LG TV":"Mi Box"}</button>)}</div>}
         {picker(false)}
-        <div className="mx-auto grid aspect-square w-full max-w-[220px] grid-cols-3 grid-rows-3 gap-2 rounded-full bg-emerald-100/70 p-3 dark:bg-emerald-950/60">
+        <div className="mx-auto grid aspect-square w-full max-w-[220px] grid-cols-3 grid-rows-3 gap-2 rounded-full bg-soft p-3">
           <div/>{button("UP","Up",ChevronUp,undefined,round)}<div/>
           {button("LEFT","Left",ChevronLeft,undefined,round)}
-          {button("ENTER","OK",undefined,"OK","rounded-full !border-[#006045] !bg-[#006045] !text-white font-semibold")}
+          {button("ENTER","OK",undefined,"OK","rounded-full !bg-emerald-900 !text-white font-semibold")}
           {button("RIGHT","Right",ChevronRight,undefined,round)}
           <div/>{button("DOWN","Down",ChevronDown,undefined,round)}<div/>
         </div>

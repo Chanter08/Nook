@@ -30,9 +30,9 @@ export default function FanSpeedControl({modes,mode,disabled,onChange}:{modes:st
   };
   const button=(value:string,label:string,Icon?:typeof Fan)=><button type="button" key={value} disabled={disabled} aria-pressed={draft===null&&mode===value}
     onClick={()=>{clear();if(mode!==value)onChange(value);}}
-    className={"flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium disabled:opacity-40 "+(draft===null&&mode===value?"border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-100":"border-stone-200 dark:border-white/15")}>
+    className={"flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium disabled:opacity-40 "+(draft===null&&mode===value?"bg-emerald-100 font-semibold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-100":"bg-fill")}>
     {Icon&&<Icon size={17}/>}<span>{label}</span></button>;
-  return <section className="mt-5 border-t border-stone-100 pt-4 dark:border-white/10" aria-label="Fan speed controls">
+  return <section className="mt-5 border-t border-line pt-4" aria-label="Fan speed controls">
     <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm font-medium"><Fan size={17}/>Fan speed</span><span className="text-sm font-semibold tabular-nums text-emerald-800 dark:text-emerald-200">{preview?preview.percent+"%":mode?fanModeLabel(mode):"—"}</span></div>
     {stops.length>1&&<div className="mt-4">
       <input type="range" min={min} max={max} step={1} value={display} disabled={disabled} aria-label="Manual fan speed" aria-valuetext={preview?preview.percent+" percent":"Manual speed not selected"}

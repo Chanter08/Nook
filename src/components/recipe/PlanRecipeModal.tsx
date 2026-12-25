@@ -105,14 +105,14 @@ function PlanRecipeModal({ recipeId, recipeName, onClose, onPlanned }: PlanRecip
 
   return (
     <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="w-full max-w-lg overflow-hidden rounded-t-[2rem] bg-white shadow-2xl dark:bg-[#202521] dark:ring-1 dark:ring-white/[0.08] sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4 dark:border-white/[0.06]">
+      <div role="dialog" aria-modal="true" className="w-full max-w-lg overflow-hidden rounded-t-[2rem] bg-white shadow-2xl dark:bg-stone-900 sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Plan meal</h2>
             <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">{recipeName}</p>
           </div>
 
-          <button type="button" aria-label="Close" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 dark:bg-white/[0.06] dark:text-stone-300">
+          <button type="button" aria-label="Close" onClick={onClose} className="nook-fill flex h-9 w-9 items-center justify-center rounded-full text-stone-600 dark:text-stone-300">
             <X size={18} />
           </button>
         </div>
@@ -133,7 +133,7 @@ function PlanRecipeModal({ recipeId, recipeName, onClose, onPlanned }: PlanRecip
                       const isToday = dateKey === getDateKey(today);
 
                       return (
-                        <button key={dateKey} type="button" onClick={() => chooseDate(date)} className={`w-[74px] rounded-2xl border px-3 py-3 text-center transition ${selected ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-700" : "border-stone-200 bg-stone-50 text-stone-700 hover:border-emerald-300 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-stone-300"}`}>
+                        <button key={dateKey} type="button" onClick={() => chooseDate(date)} className={`w-[74px] rounded-2xl px-3 py-3 text-center transition ${selected ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-700" : "border-line bg-soft text-stone-700 dark:text-stone-300"}`}>
                           <p className="text-xs font-medium">
                             {isToday ? "Today" : date.toLocaleDateString("en-GB", { weekday: "short" })}
                           </p>
@@ -160,7 +160,7 @@ function PlanRecipeModal({ recipeId, recipeName, onClose, onPlanned }: PlanRecip
                     const selected = selectedMealType === mealType;
 
                     return (
-                      <button key={mealType} type="button" disabled={occupied} onClick={() => setSelectedMealType(mealType)} className={`flex h-12 items-center justify-between rounded-2xl border px-4 text-sm font-medium transition ${selected ? "border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-400/[0.08] dark:text-emerald-300" : occupied ? "cursor-not-allowed border-stone-100 bg-stone-50 text-stone-500 dark:border-white/[0.04] dark:bg-white/[0.02] dark:text-stone-400" : "border-stone-200 text-stone-700 hover:border-emerald-300 dark:border-white/[0.07] dark:text-stone-300"}`}>
+                      <button key={mealType} type="button" disabled={occupied} onClick={() => setSelectedMealType(mealType)} className={`flex h-12 items-center justify-between rounded-2xl px-4 text-sm font-medium transition ${selected ? "bg-emerald-900 text-white" : occupied ? "cursor-not-allowed bg-soft text-stone-500 dark:text-stone-400" : "bg-fill text-stone-700 dark:text-stone-200"}`}>
                         {mealType}
 
                         {occupied ? (
@@ -190,7 +190,7 @@ function PlanRecipeModal({ recipeId, recipeName, onClose, onPlanned }: PlanRecip
         </div>
 
         {!loadingPlan && (
-          <div className="border-t border-stone-100 p-4 dark:border-white/[0.06]">
+          <div className="border-t border-line p-4">
             <button type="button" disabled={!selectedMealType || saving || selectedMealAlreadyPlanned} onClick={() => void submit()} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-700 dark:hover:bg-emerald-600">
               <CalendarDays size={17} />
               {saving ? "Planning..." : "Add to meal plan"}

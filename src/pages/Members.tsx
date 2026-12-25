@@ -1,6 +1,6 @@
+import PageHeader from "@/components/PageHeader";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Copy, Share2, UserPlus } from "lucide-react";
+import { Copy, Share2, UserPlus } from "lucide-react";
 import { ApiError } from "@/api/client";
 import { changePassword, getAuthStatus, setUpHousehold, signOut } from "@/api/auth";
 import { cancelInvite, createInvite, createResetCode, getHousehold, inviteLink, removeMember, renameHousehold, renameMe, setMemberRole, signOutDevice,
@@ -10,9 +10,9 @@ import { newPasswordField, usernameField } from "@/lib/accountFields";
 import { copyText } from "@/lib/copyText";
 import { formatDay, formatDayTime } from "@/lib/dates";
 
-const card = "rounded-3xl border border-stone-200 p-5 dark:border-white/10";
+const card = "nook-card rounded-3xl p-5";
 const primary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-emerald-900 px-5 text-sm font-medium text-white disabled:opacity-40 dark:bg-emerald-700";
-const secondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-stone-300 px-4 text-sm font-medium disabled:opacity-40 dark:border-white/20";
+const secondary = "nook-fill inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium disabled:opacity-40";
 const quiet = "min-h-11 text-sm font-medium text-stone-600 underline underline-offset-4 disabled:opacity-40 dark:text-stone-300";
 const danger = "min-h-11 text-sm font-medium text-red-700 underline underline-offset-4 disabled:opacity-40 dark:text-red-300";
 const message = (e: unknown) => e instanceof ApiError ? e.message : "Couldn't reach Nook. Check your connection.";
@@ -31,9 +31,8 @@ export default function MembersPage() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  return <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
-    <Link to="/us" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-stone-600 dark:text-stone-300"><ArrowLeft size={18} /> Us</Link>
-    <h1 className="mt-2 break-words text-3xl font-semibold tracking-tight">{home?.householdName ?? "Household"}</h1>
+  return <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-28 pt-6 sm:px-6 sm:pt-10">
+    <PageHeader title={home?.householdName ?? "Household"} back={{ label: "Us", to: "/us" }} />
     {error && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">{error} <button type="button" onClick={() => void load()} className="underline">Try again</button></p>}
     {!home && !needsSetup && !error && <p role="status" className="mt-6 text-sm text-stone-500 dark:text-stone-400">Loading household…</p>}
     {needsSetup && <Setup />}
@@ -89,7 +88,7 @@ function Details({ home, reload }: { home: HouseholdDetails; reload: () => Promi
     {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{error}</p>}
     <section className={card}>
       <h2 className="text-xl font-semibold">Members</h2>
-      <ul className="mt-3 divide-y divide-stone-100 dark:divide-white/[0.06]">
+      <ul className="mt-3 divide-y divide-line">
         {home.members.map(member => <li key={member.id} className="flex flex-wrap items-start justify-between gap-x-4 py-3">
           <div className="min-w-0">
             <p className="break-words text-sm font-medium">{member.displayName}{member.id === home.me && " (you)"}</p>
@@ -124,7 +123,7 @@ function Details({ home, reload }: { home: HouseholdDetails; reload: () => Promi
       <NameForm key={"me" + me?.displayName} label="Your name" value={me?.displayName ?? ""} busy={busy} onSave={name => run(() => renameMe(name))} />
       <PasswordForm username={me?.username ?? ""} />
       <h3 className="mt-6 text-sm font-semibold">Signed-in devices</h3>
-      <ul className="mt-1 divide-y divide-stone-100 dark:divide-white/[0.06]">
+      <ul className="mt-1 divide-y divide-line">
         {home.devices.map(device => <li key={device.id} className="flex min-h-14 items-center justify-between gap-3 text-sm">
           <span>{device.device}<span className="block text-xs text-stone-500 dark:text-stone-400">{device.isCurrent ? "This device" : "Last used " + formatDay(device.lastSeenAtUtc)}</span></span>
           {!device.isCurrent && <button type="button" disabled={busy} className={quiet} aria-label={"Sign out " + device.device} onClick={() => void run(() => signOutDevice(device.id))}>Sign out</button>}

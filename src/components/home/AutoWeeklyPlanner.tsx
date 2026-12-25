@@ -9,9 +9,9 @@ import type { CalendarEvent } from "@/types/calendar";
 
 const types = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const cuisines = ["Italian","Mediterranean","Maltese","American","Mexican","Chinese","Japanese","Korean","Thai","Indian","Greek","Middle Eastern","French","British"];
-const field = "mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 text-sm dark:border-white/15";
-const button = "rounded-xl bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-40";
-const secondary = "rounded-xl border border-stone-200 px-3 py-2 text-sm dark:border-white/15 disabled:opacity-40";
+const field = "nook-field mt-1 w-full rounded-xl p-2";
+const button = "nook-primary min-h-11 rounded-full px-5 text-sm font-semibold disabled:opacity-40";
+const secondary = "nook-fill min-h-11 rounded-full px-4 text-sm font-medium disabled:opacity-40";
 const key = (s: WeeklyPlanSlot) => s.date + ":" + s.mealType;
 function addDays(date: string, days: number) {
   const d = new Date(date + "T12:00:00"); d.setDate(d.getDate() + days); return localDate(d);
@@ -91,7 +91,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
     } catch(e){setError(e instanceof Error?e.message:"Couldn't save the week.");}
     finally{setBusy(false);}
   }
-  return <section className="mb-4 rounded-2xl border border-emerald-200 p-4 dark:border-emerald-800">
+  return <section className="nook-card mb-4 p-4">
     <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} className="flex min-h-11 w-full items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300"><Sparkles size={20}/> Auto-plan a week</button>
     {success&&<p role="status" className="mt-2 text-sm text-emerald-700 dark:text-emerald-300">{success}</p>}
     {open&&<form onSubmit={e=>{e.preventDefault();void generate();}} className="mt-4 space-y-4">
@@ -102,9 +102,9 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
           {types.map(t=><button type="button" key={t} aria-pressed={mealTypes.includes(t)} onClick={()=>{setMealTypes(old=>old.includes(t)?old.filter(x=>x!==t):[...old,t]);update();}} className={mealTypes.includes(t)?button:secondary}>{t}</button>)}
         </div></div>
         <div><p className="mb-2 text-sm font-medium">Days to include</p><div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-          {days.map(date=><button key={date} type="button" aria-pressed={!skipDates.includes(date)} onClick={()=>{setSkipDates(old=>old.includes(date)?old.filter(x=>x!==date):[...old,date]);update();}} className={(skipDates.includes(date)?secondary:button)+" !px-1"}>{dateLabel(date)}{dutyDates.includes(date)&&<span className="block text-[10px]">Duty</span>}</button>)}
+          {days.map(date=><button key={date} type="button" aria-pressed={!skipDates.includes(date)} onClick={()=>{setSkipDates(old=>old.includes(date)?old.filter(x=>x!==date):[...old,date]);update();}} className={(skipDates.includes(date)?secondary:button)+" !rounded-xl !px-1 py-1.5 leading-tight"}>{dateLabel(date)}{dutyDates.includes(date)&&<span className="block text-[10px]">Duty</span>}</button>)}
         </div></div>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={includeOnline} onChange={e=>{setIncludeOnline(e.target.checked);update();}}/><span>Include new recipes <span className="block text-xs text-stone-500 dark:text-stone-400">Search Nook Everyday and complete recipes from licensed online catalogues. Approved new recipes are saved to your library.</span></span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={includeOnline} onChange={e=>{setIncludeOnline(e.target.checked);update();}}/><span>Include new recipes <span className="block text-xs text-stone-500 dark:text-stone-400">Search Nook Everyday and complete recipes from licensed online catalogues. Approved new recipes are saved to your library.</span></span></label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm">Servings per meal<input type="number" min={1} max={12} required value={servings} onChange={e=>{setServings(Number(e.target.value));update();}} className={field}/></label>
           <label className="text-sm">Recipe discovery<select value={discoveryLevel} onChange={e=>{setDiscoveryLevel(e.target.value as WeeklyPlanOptions["discoveryLevel"]);update();}} className={field}><option value="familiar">Familiar — everyday and saved dishes</option><option value="balanced">Balanced — mostly familiar, some exploration</option><option value="adventurous">Adventurous — all cuisines</option></select></label>
@@ -113,14 +113,14 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
           <label className="text-sm">Max calories per serving<input type="number" min={1} max={10000} placeholder="No limit" value={maxCalories??""} onChange={e=>{setMaxCalories(optionalNumber(e.target.value));update();}} className={field}/></label>
           <label className="text-sm">Min protein per serving (g)<input type="number" min={0} max={500} step="0.1" placeholder="No minimum" value={minProtein??""} onChange={e=>{setMinProtein(optionalNumber(e.target.value));update();}} className={field}/></label>
         </div>
-        {discoveryLevel!=="adventurous"&&<details className="rounded-xl border border-stone-200 p-3 dark:border-white/10"><summary className="cursor-pointer text-sm font-medium">Preferred cuisines ({preferredCuisines.length})</summary><p className="my-2 text-xs text-stone-500 dark:text-stone-400">Used when recipe cuisine metadata is available. Saved recipes remain familiar to your household.</p><div className="flex flex-wrap gap-2">{cuisines.map(c=><button type="button" key={c} aria-pressed={preferredCuisines.includes(c)} onClick={()=>{setPreferredCuisines(old=>old.includes(c)?old.filter(x=>x!==c):[...old,c]);update();}} className={preferredCuisines.includes(c)?button:secondary}>{c}</button>)}</div></details>}
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={preferMissingLimit} onChange={e=>{setPreferMissingLimit(e.target.checked);update();}}/><span>Allow more missing ingredients when it helps fill the week<span className="block text-xs text-stone-500 dark:text-stone-400">Allow up to three extra missing or unverified ingredients. These recipes are labelled; turn off for strict filtering.</span></span></label>
+        {discoveryLevel!=="adventurous"&&<details className="nook-card rounded-xl p-3"><summary className="cursor-pointer text-sm font-medium">Preferred cuisines ({preferredCuisines.length})</summary><p className="my-2 text-xs text-stone-500 dark:text-stone-400">Used when recipe cuisine metadata is available. Saved recipes remain familiar to your household.</p><div className="flex flex-wrap gap-2">{cuisines.map(c=><button type="button" key={c} aria-pressed={preferredCuisines.includes(c)} onClick={()=>{setPreferredCuisines(old=>old.includes(c)?old.filter(x=>x!==c):[...old,c]);update();}} className={preferredCuisines.includes(c)?button:secondary}>{c}</button>)}</div></details>}
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={preferMissingLimit} onChange={e=>{setPreferMissingLimit(e.target.checked);update();}}/><span>Allow more missing ingredients when it helps fill the week<span className="block text-xs text-stone-500 dark:text-stone-400">Allow up to three extra missing or unverified ingredients. These recipes are labelled; turn off for strict filtering.</span></span></label>
         <p className="text-xs text-stone-500 dark:text-stone-400">Nutrition and time filters exclude recipes without those values. Ingredient quantities are scaled to the selected serving count. Cooking times and nutrition per serving remain unchanged.</p>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dutyAware} onChange={e=>{setDutyAware(e.target.checked);update();}}/> Prefer quick meals on known duty days</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={dutyAware} onChange={e=>{setDutyAware(e.target.checked);update();}}/> Prefer quick meals on known duty days</label>
         {dutyAware&&<label className="block text-sm">Duty day maximum time (min)<input type="number" min={5} max={240} required value={dutyMaxMinutes} onChange={e=>{setDutyMaxMinutes(Number(e.target.value));update();}} className={field}/></label>}
         <p className="text-xs text-stone-500 dark:text-stone-400">{dutyDates.length?dutyDates.length+" known duty day(s) in this week.":"No known duty days in this week."} Calendar availability depends on the configured calendar's upcoming-event coverage.</p>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assumeStaples} onChange={e=>{setAssumeStaples(e.target.checked);update();}}/> Assume untracked water, salt, olive oil and black pepper</label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowRepeats} onChange={e=>{setAllowRepeats(e.target.checked);update();}}/> Allow repeated recipes when needed</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={assumeStaples} onChange={e=>{setAssumeStaples(e.target.checked);update();}}/> Assume untracked water, salt, olive oil and black pepper</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={allowRepeats} onChange={e=>{setAllowRepeats(e.target.checked);update();}}/> Allow repeated recipes when needed</label>
       </fieldset>
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={button} disabled={busy||!mealTypes.length||!start||days.every(d=>skipDates.includes(d))||!!visible&&!replaceable}>{busy?"Working…":visible?`Regenerate ${replaceable} remaining meal${replaceable===1?"":"s"}`:"Generate week"}</button>
@@ -131,7 +131,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
       {visible&&<div className="space-y-3">
         <div><h3 className="font-semibold">Review your draft</h3><p className="text-xs text-stone-500 dark:text-stone-400">{chosen.length} selected · {visible.filter(s=>s.status==="existing").length} already planned · {visible.filter(s=>s.status==="unfilled").length} unfilled. Untick meals you want replaced, or save only the ticked meals. {rejectedNames.length>0&&<span>{rejectedNames.length} rejected recipe{rejectedNames.length===1?"":"s"} excluded.</span>}</p></div>
         {summary&&<p className="text-xs text-stone-500 dark:text-stone-400">{summary.savedCandidates} eligible saved recipes · {summary.onlineCandidates} eligible new recipes{summary.unavailableSources.length>0&&<span className="block text-amber-700 dark:text-amber-300">Unavailable: {summary.unavailableSources.join(", ")}</span>}</p>}
-        {days.map(date=><div key={date} className="rounded-2xl border border-stone-200 p-3 dark:border-white/10">
+        {days.map(date=><div key={date} className="nook-card rounded-2xl p-3">
           <h4 className="mb-2 font-semibold">{dateLabel(date)} {dutyDates.includes(date)&&<span className="text-xs text-amber-700 dark:text-amber-300">· Duty</span>}</h4>
           <div className="space-y-3">{visible.filter(s=>s.date===date).map(s=><div key={key(s)} className="text-sm">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">{s.mealType}</p>
@@ -150,7 +150,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
               </div></div>:<p className="text-xs text-stone-500 dark:text-stone-400">{s.reason}</p>}
           </div>)}</div>
         </div>)}
-        {(missing.length>0||unknown.length>0)&&<div className="rounded-xl bg-stone-100 p-3 text-sm dark:bg-white/10"><h4 className="font-semibold">Shopping / pantry check</h4>{missing.length>0&&<p>Missing or insufficient: {missing.join(", ")}</p>}{unknown.length>0&&<p>Check amounts or units: {unknown.join(", ")}</p>}<p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Ingredient names only, not purchase quantities. Estimates reserve the entire generated draft, so deselecting a meal may free additional stock. Nothing is added to shopping automatically.</p></div>}
+        {(missing.length>0||unknown.length>0)&&<div className="nook-card rounded-xl p-3 text-sm"><h4 className="font-semibold">Shopping / pantry check</h4>{missing.length>0&&<p>Missing or insufficient: {missing.join(", ")}</p>}{unknown.length>0&&<p>Check amounts or units: {unknown.join(", ")}</p>}<p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Ingredient names only, not purchase quantities. Estimates reserve the entire generated draft, so deselecting a meal may free additional stock. Nothing is added to shopping automatically.</p></div>}
         {error&&<p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
         <div className="flex flex-wrap gap-2"><button type="button" className={secondary} disabled={busy||!replaceable} onClick={()=>void generate()}>Regenerate {replaceable} remaining</button><button type="button" className={secondary} disabled={busy} onClick={()=>void generate(true)}>Regenerate all</button></div>
         <button type="button" disabled={busy||!chosen.length} onClick={()=>void save()} className={button+" w-full"}>Save {chosen.length} selected meals{chosen.some(s=>s.suggestion?.webRecipe)?" & import new recipes":""}</button>

@@ -128,8 +128,8 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4">
       <section role="dialog" aria-modal="true" aria-label="Mark recipe as cooked"
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-3xl bg-white shadow-xl dark:bg-[#202521] sm:rounded-3xl">
-        <header className="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4 dark:border-white/10">
+        className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-3xl bg-white shadow-xl dark:bg-stone-900 sm:rounded-3xl">
+        <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900 dark:text-stone-100">
               <CookingPot size={20} /> Mark as cooked
@@ -139,7 +139,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
             </p>
           </div>
           <button aria-label="Close" type="button" disabled={submitting} onClick={onClose}
-            className="rounded-full p-2 text-stone-500 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/10">
+            className="rounded-full p-2 text-stone-500 dark:text-stone-400 hover:bg-fill">
             <X size={20} />
           </button>
         </header>
@@ -150,10 +150,10 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
               Servings prepared
               <input type="number" min="0.01" max="100" step="0.01"
                 value={servings} onChange={(event) => setServings(event.target.value)}
-                className="mt-1 block h-10 w-28 rounded-xl border border-stone-200 bg-transparent px-3 dark:border-white/15" />
+                className="nook-field mt-1 block h-10 w-28 rounded-xl px-3" />
             </label>
             <button type="button" onClick={() => void refreshServings()} disabled={loading || submitting}
-              className="h-10 rounded-xl bg-stone-100 px-4 text-sm font-medium text-stone-700 disabled:opacity-50 dark:bg-white/10 dark:text-stone-200">
+              className="nook-fill h-10 rounded-xl px-4 text-sm font-medium text-stone-700 disabled:opacity-50 dark:text-stone-200">
               Update amounts
             </button>
           </div>
@@ -171,7 +171,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
                 const chosen = preview.pantryItems.find((item) => item.id === selection.pantryItemId);
                 return (
                   <div key={ingredient.recipeIngredientId}
-                    className="rounded-2xl border border-stone-200 p-4 dark:border-white/10">
+                    className="nook-card rounded-2xl p-4">
                     <div className="mb-3">
                       <p className="font-medium text-stone-900 dark:text-stone-100">{ingredient.name}</p>
                       <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -190,7 +190,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
                                 ? ingredient.suggestedQuantity ?? 0 : 0,
                             });
                           }}
-                          className="mt-1 h-10 w-full rounded-xl border border-stone-200 bg-white px-2 text-sm text-stone-800 dark:border-white/15 dark:bg-[#292e2a] dark:text-stone-100">
+                          className="nook-field mt-1 h-10 w-full rounded-xl px-2">
                           <option value="">Skip — do not deduct</option>
                           {preview.pantryItems.filter((item) => item.quantity !== null && item.quantity > 0)
                             .map((item) => <option value={item.id} key={item.id}>
@@ -206,7 +206,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
                           onChange={(event) => updateSelection(ingredient.recipeIngredientId, {
                             quantity: Number(event.target.value),
                           })}
-                          className="mt-1 h-10 w-full rounded-xl border border-stone-200 bg-transparent px-2 text-sm text-stone-900 disabled:opacity-40 dark:border-white/15 dark:text-stone-100" />
+                          className="nook-field mt-1 h-10 w-full rounded-xl px-2 disabled:opacity-40" />
                       </label>
                     </div>
                     {chosen && <p className="mt-2 text-xs text-stone-500">
@@ -226,7 +226,7 @@ function CookRecipeModal({ recipeId, mealPlanEntryId = null, initialServings, on
           </p>}
         </div>
 
-        <footer className="border-t border-stone-100 px-5 py-4 dark:border-white/10">
+        <footer className="border-t border-line px-5 py-4">
           <button type="button" disabled={loading || submitting || !preview || !!issue}
             onClick={() => void confirm()}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 font-medium text-white disabled:opacity-40 dark:bg-emerald-700">

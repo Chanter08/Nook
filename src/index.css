@@ -1,4 +1,4 @@
-@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/inter";
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -26,8 +26,11 @@ body {
 }
 
 @theme inline {
-  --font-heading: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-line: var(--nook-line);
+  --color-fill: var(--nook-fill);
+  --color-soft: var(--nook-soft);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -158,38 +161,183 @@ body {
   max-width: none;
 }
 
-/* Home dashboard visual system. Scoped to the dashboard so existing screens keep
-   their layouts while the new design is reviewed. */
-.nook-home { background: #f7f7f2; color: #292524; }
-.nook-home .nook-panel { background: #fff; border: 1px solid #e7e5df; box-shadow: 0 3px 14px rgb(41 37 36 / .045); }
-.nook-header-action { display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:999px; background:#fff; color:#57534e; border:1px solid #e7e5df; }
-.nook-header-action:hover { background:#ecfdf5; color:#065f46; }
-.nook-home .nook-meal-card { background:#e9f4eb; }
-.dark .nook-home { background:#1c1917; color:#f5f5f4; }
-.dark .nook-home .nook-panel { background:#262321; border-color:#3b3733; box-shadow:none; }
-.dark .nook-header-action { background:#292524; color:#e7e5e4; border-color:#44403c; }
-.dark .nook-header-action:hover { background:#064e3b; }
-.dark .nook-home .nook-meal-card { background:#163a2e; }
+/* ---------- Nook look ----------
+   Every screen is a grey page with borderless white cards on it. In dark mode the page is
+   black and cards are lighter. Buttons and fields (nook-fill, nook-field) take the card
+   colour on the page and turn see-through grey inside a card or a dialog. Tailwind's own colours are replaced here so
+   ordinary classes such as text-stone-500 or bg-emerald-900 follow the same palette. */
+:root {
+  --nook-page: #f2f2f7;
+  --nook-card: #ffffff;
+  --nook-fill: rgb(118 118 128 / .12);
+  --nook-track: rgb(118 118 128 / .14);
+  --nook-soft: #f7f7fa;
+  --nook-fill-hover: rgb(118 118 128 / .2);
+  --nook-line: rgb(60 60 67 / .16);
+  --nook-bar: rgb(249 249 251 / .78);
+  --nook-tint: #0b7d55;
+
+  --color-stone-50: #f7f7fa;
+  --color-stone-100: #f2f2f7;
+  --color-stone-200: #e5e5ea;
+  --color-stone-300: #d1d1d6;
+  --color-stone-400: #aeaeb2;
+  /* Secondary text: at least 4.5:1 on the page, on cards and on grey buttons. */
+  --color-stone-500: #636366;
+  --color-stone-600: #55555a;
+  --color-stone-700: #3a3a3c;
+  --color-stone-800: #2c2c2e;
+  --color-stone-900: #1c1c1e;
+  --color-stone-950: #000000;
+
+  --color-emerald-50: #e8f7f0;
+  --color-emerald-100: #d3f0e2;
+  --color-emerald-600: #0f9163;
+  --color-emerald-700: #0b7d55;
+  --color-emerald-800: #0a6b49;
+  --color-emerald-900: #0b7d55;
+  --color-emerald-950: #06402c;
+}
+:root.dark {
+  --nook-page: #000000;
+  --nook-card: #1c1c1e;
+  --nook-fill: rgb(118 118 128 / .26);
+  --nook-track: rgb(118 118 128 / .26);
+  --nook-soft: rgb(118 118 128 / .16);
+  --nook-fill-hover: rgb(118 118 128 / .4);
+  --nook-line: rgb(120 120 128 / .32);
+  --nook-bar: rgb(28 28 30 / .78);
+  --nook-tint: #4cd9a0;
+
+  --color-stone-400: #a1a1a8;
+  --color-stone-500: #a1a1a8;
+  --color-emerald-300: #5fe0ab;
+  --color-emerald-400: #4cd9a0;
+}
+
+/* Controls that sit straight on the page. */
+main { --nook-fill: var(--nook-card); --nook-fill-hover: #fafafc; }
+.dark main { --nook-fill-hover: #2c2c2e; }
+main :is(.nook-card, .nook-panel, .fixed, dialog, [role="dialog"]) { --nook-fill: rgb(118 118 128 / .12); --nook-fill-hover: rgb(118 118 128 / .2); }
+.dark main :is(.nook-card, .nook-panel, .fixed, dialog, [role="dialog"]) { --nook-fill: rgb(118 118 128 / .26); --nook-fill-hover: rgb(118 118 128 / .4); }
+
+@layer base {
+  /* Round ticks instead of the browser's square ones. Still real checkboxes. */
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border-radius: 999px;
+    border: 1.5px solid var(--color-stone-400);
+    background: transparent center / 14px no-repeat;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+  }
+  input[type="checkbox"]:checked {
+    border-color: var(--color-emerald-900);
+    background-color: var(--color-emerald-900);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+  input[type="checkbox"]:focus-visible { outline: 2px solid var(--nook-tint); outline-offset: 2px; }
+  input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
+  select option, select optgroup { background: var(--nook-card); color: var(--foreground); }
+  summary { cursor: pointer; }
+  /* Browsers stop a fieldset shrinking below its content, which pushes fields off a phone. */
+  fieldset { min-width: 0; }
+  button:not(:disabled) { cursor: pointer; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+}
+
+@layer components {
+  .nook-title { font-size: 2.125rem; line-height: 1.15; font-weight: 700; letter-spacing: -.024em; overflow-wrap: anywhere; }
+
+  .nook-card, .nook-panel { background: var(--nook-card); border-radius: 1.25rem; }
+  /* A card inside a card or a dialog is a soft grey block instead. */
+  :is(.nook-card, .nook-panel, dialog, [role="dialog"]) .nook-card { background: var(--nook-soft); }
+
+  /* Recipes: one grouped list on phones, separate cards once several fit side by side. */
+  @media (max-width: 39.99rem) {
+    .nook-list { background: var(--nook-card); border-radius: 1.25rem; overflow: hidden; }
+    .nook-list > li + li { background: linear-gradient(var(--nook-line), var(--nook-line)) 6rem 0 / 100% 1px no-repeat; }
+  }
+  @media (min-width: 40rem) { .nook-recipe { background: var(--nook-card); border-radius: 1.25rem; } }
+
+  .nook-fill { background: var(--nook-fill); transition: background-color .15s, opacity .15s; }
+  .nook-primary { background: var(--color-emerald-900); color: #fff; transition: background-color .15s, opacity .15s; }
+
+  .nook-field {
+    border: 0;
+    background-color: var(--nook-fill);
+    color: var(--color-stone-900);
+    /* iPhones zoom the page when a focused field's text is smaller than 16px. */
+    font-size: 1rem;
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+    transition: outline-color .15s;
+  }
+  .nook-field:focus { outline-color: var(--nook-tint); }
+  .nook-field::placeholder { color: var(--color-stone-500); opacity: 1; }
+  .dark .nook-field { color: var(--color-stone-100); }
+
+  /* A switch for settings that are on or off. Ticks are for choosing items from a list. */
+  input[type="checkbox"].nook-switch {
+    width: 51px;
+    height: 31px;
+    border: 0;
+    background: radial-gradient(circle closest-side, #fff 97%, transparent) 2px center / 27px 27px no-repeat var(--color-stone-300);
+    transition: background-color .2s, background-position .2s;
+  }
+  input[type="checkbox"].nook-switch:checked { background-image: radial-gradient(circle closest-side, #fff 97%, transparent); background-position: 22px center; background-size: 27px 27px; background-color: #34a877; }
+  .dark input[type="checkbox"].nook-switch:not(:checked) { background-color: #48484a; }
+
+  .nook-segmented { display: flex; gap: 2px; padding: 2px; border-radius: .75rem; background: var(--nook-track); }
+  .nook-segmented > * { display: flex; min-width: 0; min-height: 40px; flex: 1; align-items: center; justify-content: center; border-radius: .625rem; padding-inline: .5rem; font-size: .875rem; font-weight: 500; color: var(--color-stone-700); transition: background-color .15s; }
+  .dark .nook-segmented > * { color: var(--color-stone-200); }
+  .nook-segmented > [aria-pressed="true"], .nook-segmented > [aria-current="page"] { background: #fff; color: #000; font-weight: 600; box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
+  .dark .nook-segmented > [aria-pressed="true"], .dark .nook-segmented > [aria-current="page"] { background: #636366; color: #fff; box-shadow: none; }
+
+  .nook-header-action { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; background: var(--nook-fill); color: var(--color-emerald-800); transition: background-color .15s, opacity .15s; }
+  .dark .nook-header-action { color: var(--color-emerald-300); }
+  .nook-header-action.nook-primary, .dark .nook-header-action.nook-primary { background: var(--color-emerald-900); color: #fff; }
+
+  .nook-tabbar { background: var(--nook-bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+
+  @media (hover: hover) {
+    .nook-fill:hover:not(:disabled), .nook-header-action:not(.nook-primary):hover { background: var(--nook-fill-hover); }
+    .nook-primary:hover:not(:disabled) { background: var(--color-emerald-800); }
+  }
+  :is(button, .nook-fill, .nook-primary, .nook-header-action):active:not(:disabled) { opacity: .6; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nook-tabbar { background: var(--nook-card); }
+}
+@media (forced-colors: active) {
+  input[type="checkbox"], input[type="checkbox"].nook-switch { appearance: auto; -webkit-appearance: auto; width: 22px; height: 22px; }
+}
 
 /* Shared Nook slider and progress design tokens. Keep native range inputs for
    keyboard, assistive technology and full-size touch targets. */
 :root {
-  --nook-meter-start: #5ee9b5;
-  --nook-meter-middle: #009966;
-  --nook-meter-end: #006045;
-  --nook-meter-track: #dce5dc;
-  --nook-meter-thumb: #006045;
+  --nook-meter-start: #34a877;
+  --nook-meter-middle: #0b7d55;
+  --nook-meter-end: #0b7d55;
+  --nook-meter-track: rgb(118 118 128 / .2);
+  --nook-meter-thumb: #0b7d55;
   --nook-meter-thumb-ring: #fff;
-  --nook-meter-height: 10px;
+  --nook-meter-height: 8px;
   --nook-meter-gradient: linear-gradient(90deg, var(--nook-meter-start), var(--nook-meter-middle) 52%, var(--nook-meter-end));
 }
 .dark {
   --nook-meter-start: #a4f4cf;
   --nook-meter-middle: #5ee9b5;
   --nook-meter-end: #009966;
-  --nook-meter-track: #444e45;
+  --nook-meter-track: rgb(118 118 128 / .4);
   --nook-meter-thumb: #5ee9b5;
-  --nook-meter-thumb-ring: #262321;
+  --nook-meter-thumb-ring: #1c1c1e;
 }
 .nook-range {
   --nook-meter-fill: 0%;
@@ -216,7 +364,7 @@ body {
   -webkit-appearance: none;
   width: 23px;
   height: 23px;
-  margin-top: -6.5px;
+  margin-top: -7.5px;
   border-radius: 50%;
   border: 3px solid var(--nook-meter-thumb-ring);
   background: var(--nook-meter-thumb);
@@ -258,8 +406,3 @@ body {
   .nook-progress-fill { transition: none; }
   .nook-progress-loading .nook-progress-fill { animation: none; transform: translateX(81.58%); }
 }
-
-/* Secondary text. Tailwind's stone-500 is just below the 4.5:1 contrast minimum on our
-   light grey cards, and too dark on dark surfaces when a class has no dark: variant. */
-:root { --color-stone-500: #6f6863; }
-:root.dark { --color-stone-500: #a8a29e; }

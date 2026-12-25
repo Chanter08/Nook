@@ -1,6 +1,6 @@
 import { formatDayTime } from "@/lib/dates";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CalendarPlus, CookingPot, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Check, ArrowLeft, CalendarPlus, CookingPot, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { filterRecipes, getRecipeFilterQuery } from "@/lib/recipeFilters";
 import AddIngredientsModal from "@/components/recipe/AddIngredientsModal";
@@ -285,7 +285,7 @@ function RecipeView() {
 
   if (loading) {
     return (
-      <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-8 text-stone-900 dark:text-stone-100 sm:px-6">
+      <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-6 text-stone-900 dark:text-stone-100 sm:px-6">
         <p className="text-sm text-stone-500 dark:text-stone-400">
           Loading recipe...
         </p>
@@ -295,7 +295,7 @@ function RecipeView() {
 
   if (error || !recipe) {
     return (
-      <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-8 sm:px-6">
+      <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-6 sm:px-6">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -305,7 +305,7 @@ function RecipeView() {
           Back
         </button>
 
-        <div className="rounded-3xl bg-stone-100 p-6 dark:bg-white/[0.05] dark:ring-1 dark:ring-white/[0.06]">
+        <div className="nook-card rounded-3xl p-6">
           <p className="font-medium text-stone-900 dark:text-stone-100">
             Couldn't load recipe
           </p>
@@ -348,7 +348,7 @@ function RecipeView() {
         }}/>
 
 
-        <h1 className="text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100 sm:text-4xl">
+        <h1 className="nook-title">
           {recipe.name}
         </h1>
 
@@ -364,23 +364,15 @@ function RecipeView() {
           </p>
         )}
 
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => setPlanModalOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-emerald-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
-          >
-            <CalendarPlus size={17} />
-            {plannedSuccessfully ? "Planned ✓" : "Plan meal"}
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          <button type="button" onClick={() => setCookingMode(true)} className="nook-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 font-semibold sm:w-auto">
+            <CookingPot size={19} /> Start cooking
           </button>
-          <button type="button" onClick={() => setCookingMode(true)}
-            className="flex items-center gap-2 rounded-full bg-emerald-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-emerald-700">
-            <CookingPot size={17} /> Start cooking
+          <button type="button" onClick={() => setPlanModalOpen(true)} className="nook-fill flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-medium text-emerald-800 dark:text-emerald-300 sm:flex-none">
+            <CalendarPlus size={18} /> {plannedSuccessfully ? "Planned ✓" : "Plan meal"}
           </button>
-          <button type="button" onClick={() => { setGuidedServings(planServings); setCookModalOpen(true); }}
-            className="flex items-center gap-2 rounded-full bg-stone-100 px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-100 dark:hover:bg-white/15">
-            <CookingPot size={17} />
-            {cookedSuccessfully ? "Cooked ✓" : "Mark as cooked"}
+          <button type="button" onClick={() => { setGuidedServings(planServings); setCookModalOpen(true); }} className="nook-fill flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-medium text-emerald-800 dark:text-emerald-300 sm:flex-none">
+            <Check size={18} /> {cookedSuccessfully ? "Cooked ✓" : "Mark as cooked"}
           </button>
         </div>
         <RecipeStats recipe={recipe} />
@@ -395,7 +387,7 @@ function RecipeView() {
 
         <RecipeMethod steps={recipe.steps} />
 
-        <section className="mt-8 rounded-3xl border border-stone-200 p-5 dark:border-white/10">
+        <section className="nook-card mt-8 rounded-3xl p-5">
           <h2 className="text-lg font-semibold">Cooking history</h2>
           <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
             Only confirmed cooking deducts stock. Undo returns the recorded amounts.
@@ -406,7 +398,7 @@ function RecipeView() {
           ) : (
             <div className="mt-4 space-y-3">
               {cookingHistory.map((record) => (
-                <div key={record.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-stone-50 p-3 dark:bg-white/5">
+                <div key={record.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft p-3">
                   <div>
                     <p className="text-sm font-medium">
                       {formatDayTime(record.cookedAtUtc)} · {record.servings} servings
@@ -434,7 +426,7 @@ function RecipeView() {
 
         <section className="mt-8 flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => navigate(`/meals/${recipe.id}/edit`, { replace: true })}
-            className="flex min-h-11 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-800 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-100 dark:hover:bg-white/15">
+            className="nook-fill flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-stone-800 dark:text-stone-100">
             <Pencil size={16} /> Edit recipe
           </button>
           <button type="button" disabled={removing} onClick={() => void remove()}

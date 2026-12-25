@@ -1,8 +1,7 @@
+import PageHeader from "@/components/PageHeader";
 import { formatDayTime } from "@/lib/dates";
 import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, Plus, Trash2, RefreshCw } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import ThemeToggle from "@/components/ThemeToggle";
+import { CheckCircle2, Plus, Trash2, RefreshCw } from "lucide-react";
 import AddShoppingItemModal from "@/components/shopping/AddShoppingItemModal";
 import ShoppingItemRow from "@/components/shopping/ShoppingItemRow";
 import { useShoppingList } from "@/hooks/useShoppingList";
@@ -51,7 +50,6 @@ function groupItems(items: ShoppingListItem[]) {
 }
 
 function ShoppingPage() {
-  const navigate = useNavigate();
   const [addItemOpen, setAddItemOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ShoppingListItem | null>(null);
 
@@ -78,53 +76,13 @@ function ShoppingPage() {
   );
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-3xl lg:max-w-none px-4 pb-28 pt-8 sm:px-6 lg:px-8 sm:pt-12">
-      <header className="mb-8">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            aria-label="Go back"
-            onClick={() => navigate(-1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:bg-stone-200 dark:bg-white/[0.06] dark:text-stone-200 dark:ring-1 dark:ring-white/[0.06] dark:hover:bg-white/[0.1]"
-          >
-            <ArrowLeft size={20} />
-          </button>
-
-          <div className="flex items-center gap-2"><button type="button" aria-label="Refresh shopping list" title="Refresh shopping list" onClick={()=>void refresh()} className="nook-header-action"><RefreshCw size={19}/></button><ThemeToggle /></div>
-        </div>
-
-        <div className="mt-7">
-          <p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">
-            Our home
-          </p>
-
-          <div className="mt-1 flex items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
-                Shopping
-              </h1>
-
-              {!loading && !error && shoppingList && (
-                <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-                  {shoppingList.itemCount === 0
-                    ? "Nothing left to buy"
-                    : `${shoppingList.itemCount} ${shoppingList.itemCount === 1 ? "item" : "items"} left`}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="button"
-              disabled={offline || pendingCount > 0}
-              onClick={() => setAddItemOpen(true)}
-              className="flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-4 text-sm font-medium text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
-            >
-              <Plus size={17} />
-              Add item
-            </button>
-          </div>
-        </div>
-      </header>
+    <main className="mx-auto min-h-dvh w-full max-w-3xl lg:max-w-none px-4 pb-28 pt-6 sm:px-6 lg:px-8 sm:pt-10">
+      <PageHeader title="Shopping"
+        subtitle={!loading && !error && shoppingList ? shoppingList.itemCount === 0 ? "Nothing left to buy" : `${shoppingList.itemCount} ${shoppingList.itemCount === 1 ? "item" : "items"} left` : undefined}
+        actions={<>
+          <button type="button" aria-label="Refresh shopping list" title="Refresh shopping list" onClick={() => void refresh()} className="nook-header-action"><RefreshCw size={19} /></button>
+          <button type="button" aria-label="Add item" title="Add item" disabled={offline || pendingCount > 0} onClick={() => setAddItemOpen(true)} className="nook-header-action nook-primary disabled:opacity-40"><Plus size={22} /></button>
+        </>} />
 
       {shoppingList && (offline || pendingCount > 0) && (
         <div role="status" className="mb-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
@@ -141,13 +99,13 @@ function ShoppingPage() {
       )}
 
       {loading && (
-        <div className="rounded-3xl bg-stone-100 p-8 text-center text-sm text-stone-500 dark:bg-white/[0.045] dark:text-stone-400">
+        <div className="nook-card rounded-3xl p-8 text-center text-sm text-stone-500 dark:text-stone-400">
           Loading shopping list...
         </div>
       )}
 
       {!loading && error && (
-        <div className="rounded-3xl bg-stone-100 p-8 text-center dark:bg-white/[0.045]">
+        <div className="nook-card rounded-3xl p-8 text-center">
           <p className="font-medium text-stone-900 dark:text-stone-100">
             Couldn't load shopping
           </p>
@@ -176,14 +134,14 @@ function ShoppingPage() {
               </h2>
 
               {shoppingList.itemCount > 0 && (
-                <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-500 dark:bg-white/[0.06] dark:text-stone-400">
+                <span className="rounded-full bg-fill px-3 py-1 text-xs font-medium text-stone-500 dark:text-stone-400">
                   {shoppingList.itemCount}
                 </span>
               )}
             </div>
 
             {shoppingList.items.length === 0 ? (
-              <div className="rounded-3xl bg-emerald-50 px-6 py-10 text-center dark:bg-emerald-400/[0.07] dark:ring-1 dark:ring-emerald-400/10">
+              <div className="rounded-3xl bg-emerald-50 px-6 py-10 text-center dark:bg-emerald-400/[0.15] dark:ring-1 dark:ring-emerald-400/10">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-400">
                   <CheckCircle2 size={24} />
                 </div>
@@ -208,8 +166,8 @@ function ShoppingPage() {
                       </span>
                     </div>
 
-                    <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white dark:border-white/[0.07] dark:bg-white/[0.035]">
-                      <div className="divide-y divide-stone-100 dark:divide-white/[0.06]">
+                    <div className="nook-card overflow-hidden rounded-3xl">
+                      <div className="divide-y divide-line">
                         {group.items.map((item) => (
                           <ShoppingItemRow
                             key={item.id}
@@ -244,15 +202,15 @@ function ShoppingPage() {
                   type="button"
                   disabled={clearingCompleted || offline || pendingCount > 0}
                   onClick={() => void clearCompleted()}
-                  className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-400/10"
+                  className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-400/10"
                 >
                   <Trash2 size={14} />
                   {clearingCompleted ? "Clearing..." : "Clear"}
                 </button>
               </div>
 
-              <div className="overflow-hidden rounded-3xl bg-stone-100 dark:bg-white/[0.025] dark:ring-1 dark:ring-white/[0.04]">
-                <div className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
+              <div className="nook-card overflow-hidden rounded-3xl">
+                <div className="divide-y divide-stone-200/70">
                   {shoppingList.completedItems.map((item) => (
                     <ShoppingItemRow
                       key={item.id}

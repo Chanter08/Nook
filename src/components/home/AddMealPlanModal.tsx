@@ -143,10 +143,10 @@ function AddMealPlanModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg overflow-hidden rounded-t-[2rem] bg-white shadow-2xl dark:bg-[#202521] dark:ring-1 dark:ring-white/[0.08] sm:rounded-3xl"
+        className="w-full max-w-lg overflow-hidden rounded-t-[2rem] bg-white shadow-2xl dark:bg-stone-900 sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4 dark:border-white/[0.06]">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
               Add meal
@@ -164,7 +164,7 @@ function AddMealPlanModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 dark:bg-white/[0.06] dark:text-stone-300"
+            className="nook-fill flex h-9 w-9 items-center justify-center rounded-full text-stone-600 dark:text-stone-300"
           >
             <X size={18} />
           </button>
@@ -172,7 +172,7 @@ function AddMealPlanModal({
 
         <div className="max-h-[70dvh] overflow-y-auto px-5 py-5">
           {availableMealTypes.length === 0 ? (
-            <div className="rounded-2xl bg-stone-100 p-5 text-center dark:bg-white/[0.045]">
+            <div className="nook-card rounded-2xl p-5 text-center">
               <p className="font-medium text-stone-800 dark:text-stone-200">
                 This day is full
               </p>
@@ -197,7 +197,7 @@ function AddMealPlanModal({
                     setMealType(event.target.value);
                     setSelectedRecipeIds([]);
                   }}
-                  className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
+                  className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
                 >
                   {availableMealTypes.map((type) => (
                     <option key={type} value={type}>
@@ -240,7 +240,7 @@ function AddMealPlanModal({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search recipes..."
-                    className="h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 pl-11 pr-4 text-sm text-stone-900 outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500"
+                    className="nook-field h-12 w-full rounded-2xl pl-11 pr-4"
                   />
                 </div>
               </div>
@@ -277,7 +277,7 @@ function AddMealPlanModal({
                         onClick={() => toggleRecipe(recipe.id)}
                         aria-pressed={selected}
                         disabled={plannedForThisMeal}
-                        className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${plannedForThisMeal ? "cursor-not-allowed opacity-45" : ""} ${selected ? "border-emerald-500 bg-emerald-50 dark:border-emerald-500/50 dark:bg-emerald-400/[0.08]" : "border-stone-200 hover:bg-stone-50 dark:border-white/[0.07] dark:hover:bg-white/[0.04]"}`}
+                        className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${plannedForThisMeal ? "cursor-not-allowed opacity-45" : ""} ${selected ? "border-emerald-500 bg-emerald-50 dark:border-emerald-500/50 dark:bg-emerald-400/[0.08]" : "border-transparent bg-soft hover:bg-fill"}`}
                       >
                         {recipe.imageUrl ? (
                           <img
@@ -286,7 +286,7 @@ function AddMealPlanModal({
                             className="h-14 w-14 shrink-0 rounded-xl object-cover"
                           />
                         ) : (
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-500 dark:bg-white/[0.05]">
+                          <div className="nook-card flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-stone-500">
                             <UtensilsCrossed size={18} />
                           </div>
                         )}
@@ -305,7 +305,7 @@ function AddMealPlanModal({
 
                         <span
                           aria-hidden="true"
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${selected ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500" : "border-stone-300 dark:border-stone-600"}`}
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${selected ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500" : "border-stone-300 dark:border-stone-600"}`}
                         >
                           {selected && <Check size={13} strokeWidth={3} />}
                         </span>
@@ -330,7 +330,7 @@ function AddMealPlanModal({
         </div>
 
         {availableMealTypes.length > 0 && (
-          <div className="border-t border-stone-100 p-4 dark:border-white/[0.06]">
+          <div className="border-t border-line p-4">
             <button
               type="button"
               disabled={!mealType || selectedRecipeIds.length === 0 || saving}

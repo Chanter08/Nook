@@ -165,10 +165,10 @@ function PantryItemModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg rounded-t-[2rem] bg-white shadow-2xl dark:bg-[#202521] dark:ring-1 dark:ring-white/[0.08] sm:rounded-3xl"
+        className="w-full max-w-lg rounded-t-[2rem] bg-white shadow-2xl dark:bg-stone-900 sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4 dark:border-white/[0.06]">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
               {item ? "Edit pantry item" : "Add pantry item"}
@@ -182,7 +182,7 @@ function PantryItemModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 dark:bg-white/[0.06] dark:text-stone-300"
+            className="nook-fill flex h-9 w-9 items-center justify-center rounded-full text-stone-600 dark:text-stone-300"
           >
             <X size={18} />
           </button>
@@ -200,7 +200,7 @@ function PantryItemModal({
               onChange={(event) => setName(event.target.value)}
               placeholder="e.g. Basmati rice"
               autoFocus
-              className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100"
+              className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
             />
           </div>
 
@@ -214,7 +214,7 @@ function PantryItemModal({
                 setPackageType(value);
                 if (value && !measureUnits.includes(unit)) setUnit("g");
               }}
-              className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100">
+              className="nook-field mt-2 h-12 w-full rounded-2xl px-4">
               <option value="">None — track loose quantity</option>
               {packageTypes.map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
@@ -233,7 +233,7 @@ function PantryItemModal({
                 inputMode="decimal"
                 value={isPackaged && !item ? packageCount : quantity}
                 onChange={(event) => isPackaged && !item ? setPackageCount(event.target.value) : setQuantity(event.target.value)}
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100"
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
               />
             </div>
 
@@ -245,7 +245,7 @@ function PantryItemModal({
                 id="pantry-unit"
                 value={unit}
                 onChange={(event) => setUnit(event.target.value)}
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
               >
                 {(isPackaged ? measureUnits : units).map((value) => (
                   <option key={value || "none"} value={value}>
@@ -264,7 +264,7 @@ function PantryItemModal({
               <input id="pantry-package-size" type="number" min="0.01" step="any" inputMode="decimal"
                 value={packageSize} onChange={(event) => setPackageSize(event.target.value)}
                 placeholder="e.g. 400"
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100" />
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4" />
               {total !== null && Number.isFinite(total) && Number(packageSize) > 0 && (
                 <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Total stock: {Number(total.toFixed(2))} {unit}</p>
               )}
@@ -280,7 +280,7 @@ function PantryItemModal({
                 id="pantry-category"
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
               >
                 {categories.map((value) => (
                   <option key={value}>{value}</option>
@@ -298,7 +298,7 @@ function PantryItemModal({
                 onChange={(event) =>
                   setStorageLocation(event.target.value as PantryStorageLocation)
                 }
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
               >
                 {locations.map((value) => (
                   <option key={value}>{value}</option>
@@ -318,7 +318,7 @@ function PantryItemModal({
                 type="date"
                 value={expiryDate}
                 onChange={(event) => setExpiryDate(event.target.value)}
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100"
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
               />
             </div>
 
@@ -336,7 +336,7 @@ function PantryItemModal({
                 value={lowStockThreshold}
                 onChange={(event) => setLowStockThreshold(event.target.value)}
                 placeholder="e.g. 1"
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100"
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
               />
             </div>
           </div>
@@ -352,7 +352,7 @@ function PantryItemModal({
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="e.g. Open pack, top shelf"
-              className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100"
+              className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
             />
           </div>
 
@@ -363,7 +363,7 @@ function PantryItemModal({
           )}
         </div>
 
-        <div className="border-t border-stone-100 p-4 dark:border-white/[0.06]">
+        <div className="border-t border-line p-4">
           <button
             type="button"
             disabled={!name.trim() || submitting}

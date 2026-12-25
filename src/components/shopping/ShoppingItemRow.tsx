@@ -18,11 +18,11 @@ function ShoppingItemRow({ item, completed = false, busy = false, onComplete, on
   return (
     <div className={`flex items-center gap-2 sm:gap-4 px-3 sm:px-4 py-4 transition-all duration-200 ${busy ? "opacity-50" : "opacity-100"}`}>
       {completed ? (
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white dark:bg-emerald-600">
+        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white dark:bg-emerald-600">
           <Check size={15} strokeWidth={3} />
         </div>
       ) : (
-        <button type="button" aria-label={`Mark ${item.name} as bought`} onClick={onComplete} disabled={busy} className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition before:absolute before:-inset-2.5 before:content-[''] ${busy ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-600" : "border-stone-400 hover:border-emerald-700 dark:border-stone-500 dark:hover:border-emerald-400"}`}>
+        <button type="button" aria-label={`Mark ${item.name} as bought`} onClick={onComplete} disabled={busy} className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition before:absolute before:-inset-2.5 before:content-[''] ${busy ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-600" : "border-stone-400 hover:border-emerald-700 dark:border-stone-500 dark:hover:border-emerald-400"}`}>
           {busy && <Check size={15} strokeWidth={3} />}
         </button>
       )}
@@ -48,7 +48,7 @@ function ShoppingItemRow({ item, completed = false, busy = false, onComplete, on
       {onEdit && (
         <button type="button" aria-label={`Edit ${item.name}`} title={`Edit ${item.name}`}
           disabled={busy || editDisabled} onClick={onEdit}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-stone-100 hover:text-emerald-700 disabled:opacity-40 dark:hover:bg-white/[0.06] dark:hover:text-emerald-400">
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-fill hover:text-emerald-700 disabled:opacity-40 dark:hover:text-emerald-400">
           <Pencil size={17} />
         </button>
       )}

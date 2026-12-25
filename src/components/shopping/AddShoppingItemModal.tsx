@@ -185,10 +185,10 @@ function AddShoppingItemModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md overflow-visible rounded-t-[2rem] bg-white shadow-2xl dark:bg-[#202521] dark:ring-1 dark:ring-white/[0.08] sm:rounded-3xl"
+        className="w-full max-w-md overflow-visible rounded-t-[2rem] bg-white shadow-2xl dark:bg-stone-900 sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4 dark:border-white/[0.06]">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
               {editing ? "Edit item" : "Add item"}
@@ -202,7 +202,7 @@ function AddShoppingItemModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 dark:bg-white/[0.06] dark:text-stone-300"
+            className="nook-fill flex h-9 w-9 items-center justify-center rounded-full text-stone-600 dark:text-stone-300"
           >
             <X size={18} />
           </button>
@@ -229,7 +229,7 @@ function AddShoppingItemModal({
                 placeholder="e.g. Toilet paper"
                 autoFocus={!editing}
                 autoComplete="off"
-                className="h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 pr-10 text-sm text-stone-900 outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500"
+                className="nook-field h-12 w-full rounded-2xl px-4 pr-10"
               />
 
               {searching && (
@@ -241,13 +241,13 @@ function AddShoppingItemModal({
             </div>
 
             {suggestions.length > 0 && (
-              <div className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl dark:border-white/[0.08] dark:bg-[#292e2a]">
+              <div className="absolute left-0 right-0 bg-white dark:bg-stone-800 top-full z-20 mt-2 overflow-hidden rounded-2xl shadow-xl">
                 {suggestions.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => selectSuggestion(item)}
-                    className="flex w-full items-center justify-between gap-4 border-b border-stone-100 px-4 py-3 text-left last:border-b-0 hover:bg-stone-50 dark:border-white/[0.06] dark:hover:bg-white/[0.05]"
+                    className="flex w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left last:border-b-0 hover:bg-fill"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-stone-800 dark:text-stone-200">
@@ -284,7 +284,7 @@ function AddShoppingItemModal({
                 setPackageType(value);
                 if (value && !measureUnits.includes(unit)) setUnit("g");
               }}
-              className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100">
+              className="nook-field mt-2 h-12 w-full rounded-2xl px-4">
               <option value="">None — track loose quantity</option>
               {packageTypes.map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
@@ -308,7 +308,7 @@ function AddShoppingItemModal({
                 value={isPackaged && !editing ? packageCount : quantity}
                 onChange={(event) => isPackaged && !editing ? setPackageCount(event.target.value) : setQuantity(event.target.value)}
                 placeholder="1"
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500"
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
               />
             </div>
 
@@ -324,7 +324,7 @@ function AddShoppingItemModal({
                 id="shopping-item-unit"
                 value={unit}
                 onChange={(event) => setUnit(event.target.value)}
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
               >
                 {!isPackaged && unit && !units.some(item => item.value === unit) && <option value={unit}>{unit}</option>}
                 {(isPackaged ? units.filter((item) => measureUnits.includes(item.value)) : units).map((item) => (
@@ -344,7 +344,7 @@ function AddShoppingItemModal({
               <input id="shopping-package-size" type="number" min="0.001" step="any" inputMode="decimal"
                 value={packageSize} onChange={(event) => setPackageSize(event.target.value)}
                 placeholder="e.g. 400"
-                className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100" />
+                className="nook-field mt-2 h-12 w-full rounded-2xl px-4" />
               {Number.isFinite(packageTotal) && packageTotal > 0 && (
                 <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Total to buy: {Number(packageTotal.toFixed(5))} {unit}</p>
               )}
@@ -363,7 +363,7 @@ function AddShoppingItemModal({
               id="shopping-item-category"
               value={category}
               onChange={(event) => setCategory(event.target.value)}
-              className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
+              className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
             >
               {editing && <option value="">None</option>}
               {category && !categories.includes(category) && <option value={category}>{category}</option>}
@@ -390,7 +390,7 @@ function AddShoppingItemModal({
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="e.g. Unscented, large size"
-              className="mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500"
+              className="nook-field mt-2 h-12 w-full rounded-2xl px-4"
             />
           </div>
 
@@ -401,7 +401,7 @@ function AddShoppingItemModal({
           )}
         </div>
 
-        <div className="border-t border-stone-100 p-4 dark:border-white/[0.06]">
+        <div className="border-t border-line p-4">
           <button
             type="button"
             disabled={!name.trim() || submitting}

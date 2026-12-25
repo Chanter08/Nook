@@ -1,9 +1,8 @@
-import { ArrowLeft, ChevronDown, FileUp, Plus, Save, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronDown, FileUp, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addMealPlanEntry } from "@/api/mealPlan";
 import type { CreateRecipePayload } from "@/api/recipes";
-import ThemeToggle from "@/components/ThemeToggle";
 import type { NewRecipeIngredient, NewRecipeStep, RecipeOptions } from "@/types/recipe";
 import { createRecipe, getRecipeOptions, updateRecipe } from "@/api/recipes";
 import { parseRecipeFile } from "@/lib/recipeFile";
@@ -206,29 +205,21 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't read that file."); }
   }
 
-  const inputClass = "mt-2 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-stone-900 outline-none transition focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500";
+  const inputClass = "nook-field mt-2 h-12 w-full rounded-2xl px-4";
   const labelClass = "text-sm font-medium text-stone-700 dark:text-stone-300";
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-32 pt-8 sm:px-6 sm:pt-12">
-      <header className="mb-8 flex items-center justify-between">
-        <button type="button" aria-label="Go back" onClick={() => editing ? navigate(`/meals/${editId}`, { replace: true }) : navigate(-1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:bg-stone-200 dark:bg-white/[0.06] dark:text-stone-200">
-          <ArrowLeft size={20} />
-        </button>
-
-        <ThemeToggle />
-      </header>
-
+    <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-32 pt-6 sm:px-6 sm:pt-10">
       <div className="mb-8">
-        <p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">Your kitchen</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">{editing ? "Edit recipe" : "Add recipe"}</h1>
+        <button type="button" onClick={() => editing ? navigate(`/meals/${editId}`, { replace: true }) : navigate(-1)} className="-ml-1.5 mb-1 inline-flex min-h-11 items-center gap-0.5 pr-3 text-[17px] text-emerald-800 dark:text-emerald-300"><ChevronLeft size={24} aria-hidden="true" />Back</button>
+        <h1 className="nook-title">{editing ? "Edit recipe" : "Add recipe"}</h1>
         <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">{editing ? "Changes apply everywhere this recipe is used. Cooking history stays as it was." : source ? "Review the imported recipe, quantities and method before saving." : "Add something you cook at home."}</p>
         {source && <p className="mt-2 text-sm">Source: <a className="underline" href={source.sourceUrl} target="_blank" rel="noreferrer">{source.sourceName}</a> · <a className="underline" href={source.licenseUrl} target="_blank" rel="noreferrer">{source.license}</a>. Attribution is retained when saved. Nutrition is estimated where supplied.{source.attribution && <span className="block text-xs text-stone-500">{source.attribution}</span>}</p>}
-        {onFile && !source && savedId === null && <label className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-700 focus-within:outline-2 focus-within:outline-emerald-600 dark:bg-white/[0.06] dark:text-stone-200">
+        {onFile && !source && savedId === null && <label className="nook-fill mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium text-stone-700 focus-within:outline-2 focus-within:outline-emerald-600 dark:text-stone-200">
           <FileUp size={17} aria-hidden="true" /> Fill in from a recipe file
           <input type="file" accept="application/json,.json" className="sr-only" onChange={event => { void chooseFile(event.target.files?.[0]); event.target.value = ""; }} />
         </label>}
-        {plan && <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={addToPlan} onChange={e => setAddToPlan(e.target.checked)} /> Add to {plan.mealType} on {plan.date} after saving</label>}
+        {plan && <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={addToPlan} onChange={e => setAddToPlan(e.target.checked)} /> Add to {plan.mealType} on {plan.date} after saving</label>}
         {savedId !== null && <button type="button" className="mt-2 text-sm underline" onClick={() => navigate("/meals/" + savedId)}>Open saved recipe</button>}
       </div>
 
@@ -244,7 +235,7 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
 
             <div>
               <label htmlFor="recipe-description" className={labelClass}>Description <span className="font-normal text-stone-500">optional</span></label>
-              <textarea id="recipe-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="A short description..." className="mt-2 w-full resize-none rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500" />
+              <textarea id="recipe-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="A short description..." className="nook-field mt-2 w-full resize-none rounded-2xl px-4 py-3" />
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -279,7 +270,7 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
               const selected = selectedMealTypes.includes(type);
 
               return (
-                <button key={type} type="button" onClick={() => toggleMealType(type)} className={`rounded-full px-4 py-2 text-sm font-medium transition ${selected ? "bg-emerald-900 text-white dark:bg-emerald-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-white/[0.05] dark:text-stone-300 dark:hover:bg-white/[0.08]"}`}>
+                <button key={type} type="button" onClick={() => toggleMealType(type)} className={`rounded-full px-4 py-2 text-sm font-medium transition ${selected ? "bg-emerald-900 text-white dark:bg-emerald-700" : "bg-fill text-stone-600 hover:bg-fill dark:text-stone-300"}`}>
                   {type}
                 </button>
               );
@@ -293,7 +284,7 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
               const selected = selectedCuisines.includes(cuisine);
 
               return (
-                <button key={cuisine} type="button" onClick={() => toggleCuisine(cuisine)} className={`rounded-full px-4 py-2 text-sm font-medium transition ${selected ? "bg-emerald-900 text-white dark:bg-emerald-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-white/[0.05] dark:text-stone-300 dark:hover:bg-white/[0.08]"}`}>
+                <button key={cuisine} type="button" onClick={() => toggleCuisine(cuisine)} className={`rounded-full px-4 py-2 text-sm font-medium transition ${selected ? "bg-emerald-900 text-white dark:bg-emerald-700" : "bg-fill text-stone-600 hover:bg-fill dark:text-stone-300"}`}>
                   {cuisine}
                 </button>
               );
@@ -343,7 +334,7 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
 
           <div className="mt-4 space-y-3">
             {ingredients.map((ingredient, index) => (
-              <div key={index} className="rounded-3xl border border-stone-200 bg-white p-4 dark:border-white/[0.07] dark:bg-white/[0.035]">
+              <div key={index} className="nook-card rounded-3xl p-4">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Ingredient {index + 1}</p>
 
@@ -357,10 +348,10 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
                 <input value={ingredient.name} onChange={(event) => updateIngredient(index, "name", event.target.value)} placeholder="Ingredient name" aria-label={`Ingredient ${index + 1} name`} maxLength={150} className={inputClass} />
 
                 <div className="mt-3 grid grid-cols-2 gap-3">
-                  <input type="number" min="0" step="any" value={ingredient.quantity} onChange={(event) => updateIngredient(index, "quantity", event.target.value)} aria-label={`Ingredient ${index + 1} quantity`} placeholder="Quantity" className="h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100" />
+                  <input type="number" min="0" step="any" value={ingredient.quantity} onChange={(event) => updateIngredient(index, "quantity", event.target.value)} aria-label={`Ingredient ${index + 1} quantity`} placeholder="Quantity" className="nook-field h-12 w-full rounded-2xl px-4" />
 
                   <div className="relative">
-                    <select value={ingredient.unit} onChange={(event) => updateIngredient(index, "unit", event.target.value)} className="h-12 w-full appearance-none rounded-2xl border border-stone-200 bg-stone-50 px-4 pr-10 text-sm outline-none dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100">
+                    <select value={ingredient.unit} onChange={(event) => updateIngredient(index, "unit", event.target.value)} className="nook-field h-12 w-full appearance-none rounded-2xl px-4 pr-10">
                       {Array.from(new Set([...units, ingredient.unit])).map((unit) => (
                         <option key={unit} value={unit}>{unit || "Unit"}</option>
                       ))}
@@ -369,7 +360,7 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
                   </div>
                 </div>
 
-                <input value={ingredient.notes} onChange={(event) => updateIngredient(index, "notes", event.target.value)} aria-label={`Ingredient ${index + 1} notes`} placeholder="Notes, e.g. finely chopped" className="mt-3 h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100" />
+                <input value={ingredient.notes} onChange={(event) => updateIngredient(index, "notes", event.target.value)} aria-label={`Ingredient ${index + 1} notes`} placeholder="Notes, e.g. finely chopped" className="nook-field mt-3 h-12 w-full rounded-2xl px-4" />
               </div>
             ))}
           </div>
@@ -395,7 +386,7 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
                   {index + 1}
                 </div>
 
-                <textarea value={step.instruction} onChange={(event) => updateStep(index, event.target.value)} rows={3} aria-label={`Step ${index + 1}`} placeholder={`Step ${index + 1}`} className="min-w-0 flex-1 resize-none rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-900 outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100 dark:focus:border-emerald-500" />
+                <textarea value={step.instruction} onChange={(event) => updateStep(index, event.target.value)} rows={3} aria-label={`Step ${index + 1}`} placeholder={`Step ${index + 1}`} className="nook-field min-w-0 flex-1 resize-none rounded-2xl px-4 py-3" />
 
                 {steps.length > 1 && (
                   <button type="button" aria-label="Remove step" onClick={() => removeStep(index)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-400/10 dark:hover:text-red-400">
@@ -410,7 +401,7 @@ export default function RecipeForm({ draft, source, plan, editId, onFile }: Reci
 
       {error && <div className="mt-8 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{error}</div>}
 
-      <div className="mt-10 border-t border-stone-200 pt-5 dark:border-white/[0.07]">
+      <div className="mt-10 border-t border-line pt-5">
         <button type="button" disabled={!name.trim() || saving} onClick={() => void saveRecipe()} className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-900 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-700 dark:hover:bg-emerald-600">
           <Save size={17} />
           {saving ? "Saving..." : editing ? "Save changes" : "Save recipe"}

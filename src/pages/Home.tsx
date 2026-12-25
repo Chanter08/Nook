@@ -20,12 +20,12 @@ export default function HomePage() {
   const count = shopping.shoppingList?.itemCount;
 
   return (
-    <main className="nook-home mx-auto flex min-h-dvh w-full flex-col px-4 pb-32 pt-5 sm:px-6 sm:pt-8 lg:px-8">
+    <main className="mx-auto flex min-h-dvh w-full flex-col px-4 pb-32 pt-5 sm:px-6 sm:pt-8 lg:px-8">
       <header className="mb-4 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5" aria-label="Nook">
           <img src="/nook-mark.svg" alt="" className="h-8 w-8 shrink-0 dark:hidden" />
           <img src="/nook-mark-dark.svg" alt="" className="hidden h-8 w-8 shrink-0 dark:block" />
-          <span className="font-serif text-3xl tracking-tight text-emerald-950 dark:text-emerald-100">Nook</span>
+          <span className="text-[22px] font-bold tracking-tight">Nook</span>
           <ServerStatusIndicator />
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -51,7 +51,7 @@ export default function HomePage() {
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200"><ShoppingCart size={22} /></span>
               <span className="min-w-0 flex-1"><span className="block font-semibold">Shopping</span>
                 <span className="block text-xs text-stone-500 dark:text-stone-400">{count === undefined ? shopping.loading ? "Loading…" : "Open the list" : count === 0 ? "Nothing to buy" : `${count} ${count === 1 ? "thing" : "things"} to buy`}</span></span>
-              <ChevronRight size={19} className="shrink-0 text-emerald-800 dark:text-emerald-300" />
+              <ChevronRight size={19} className="shrink-0 text-stone-400" />
             </Link>
             <SmartHomeSummary />
           </div>

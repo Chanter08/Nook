@@ -43,7 +43,7 @@ function DiscoverRecipePage() {
 
   if (loading) {
     return (
-      <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-8 sm:px-6">
+      <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-6 sm:px-6">
         <p className="text-sm text-stone-500 dark:text-stone-400">
           Loading recipe...
         </p>
@@ -53,13 +53,13 @@ function DiscoverRecipePage() {
 
   if (error || !recipe) {
     return (
-      <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-8 sm:px-6">
+      <main className="mx-auto min-h-dvh w-full max-w-4xl px-4 pb-28 pt-6 sm:px-6">
         <button type="button" onClick={() => navigate(-1)} className="mb-6 flex items-center gap-2 text-sm font-medium text-stone-700 dark:text-stone-200">
           <ArrowLeft size={18} />
           Back
         </button>
 
-        <div className="rounded-3xl bg-stone-100 p-6 dark:bg-white/[0.05] dark:ring-1 dark:ring-white/[0.06]">
+        <div className="nook-card rounded-3xl p-6">
           <p className="font-medium text-stone-900 dark:text-stone-100">
             Couldn't load recipe
           </p>
@@ -77,7 +77,7 @@ function DiscoverRecipePage() {
         {recipe.imageUrl ? (
           <img src={recipe.imageUrl} alt={recipe.name} className="h-[320px] w-full object-cover sm:h-[420px]" />
         ) : (
-          <div className="flex h-[320px] w-full items-center justify-center bg-stone-100 text-stone-500 dark:bg-white/[0.05] dark:text-stone-400 sm:h-[420px]">
+          <div className="flex h-[320px] w-full items-center justify-center bg-fill text-stone-500 dark:text-stone-400 sm:h-[420px]">
             <UtensilsCrossed size={36} />
           </div>
         )}
@@ -102,7 +102,7 @@ function DiscoverRecipePage() {
           )}
 
           {recipe.cuisine && (
-            <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-600 dark:bg-white/[0.06] dark:text-stone-300">
+            <span className="rounded-full bg-fill px-3 py-1 text-xs font-medium text-stone-600 dark:text-stone-300">
               {recipe.cuisine}
             </span>
           )}
@@ -121,14 +121,14 @@ function DiscoverRecipePage() {
         {(recipe.sourceUrl || recipe.videoUrl) && (
           <div className="mt-5 flex flex-wrap gap-3">
             {recipe.sourceUrl && (
-              <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full bg-stone-100 px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-200 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:bg-white/[0.1]">
+              <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="nook-fill flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-stone-700 dark:text-stone-200">
                 <ExternalLink size={16} />
                 Source
               </a>
             )}
 
             {recipe.videoUrl && (
-              <a href={recipe.videoUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full bg-stone-100 px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-200 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:bg-white/[0.1]">
+              <a href={recipe.videoUrl} target="_blank" rel="noreferrer" className="nook-fill flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-stone-700 dark:text-stone-200">
                 <Play size={16} />
                 Video
               </a>

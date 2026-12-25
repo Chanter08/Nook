@@ -1,6 +1,6 @@
+import PageHeader from "@/components/PageHeader";
 import { useEffect, useState } from "react";
 import { BriefcaseBusiness, CalendarDays } from "lucide-react";
-import ThemeToggle from "@/components/ThemeToggle";
 import type { CalendarEvent } from "@/types/calendar";
 import { getUpcomingCalendarEvents } from "@/api/calendar";
 import { getEventUntil, getMealPlanningEventKind } from "@/lib/calendarEvents";
@@ -47,47 +47,15 @@ function PlansPage() {
   }, []);
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-5xl lg:max-w-none px-4 pb-28 pt-8 text-stone-900 transition-colors dark:text-stone-100 sm:px-6 lg:px-8 sm:pt-12">
-      <header className="mb-8 flex items-start justify-between">
-        <div>
-          <p className="text-sm text-stone-500 dark:text-stone-400">
-            Our schedule
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
-            Plans
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-        </div>
-      </header>
-
-      <section className="mb-6 rounded-3xl bg-emerald-900 p-6 text-white shadow-sm dark:bg-emerald-950 dark:ring-1 dark:ring-emerald-700/30">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 dark:bg-emerald-300/10">
-            <CalendarDays size={22} />
-          </div>
-
-          <div>
-            <p className="text-sm text-emerald-100 dark:text-emerald-300">
-              Coming up
-            </p>
-            <p className="text-xl font-semibold">
-              {loading
-                ? "Loading..."
-                : `${events.length} upcoming ${events.length === 1 ? "event" : "events"}`}
-            </p>
-          </div>
-        </div>
-      </section>
+    <main className="mx-auto min-h-dvh w-full max-w-5xl lg:max-w-none px-4 pb-28 pt-6 text-stone-900 transition-colors dark:text-stone-100 sm:px-6 lg:px-8 sm:pt-10">
+      <PageHeader title="Plans" subtitle={loading ? "Loading…" : calendarError ? undefined : `${events.length} upcoming ${events.length === 1 ? "event" : "events"}`} />
 
       <section>
         <h2 className="mb-3 text-lg font-semibold text-stone-900 dark:text-stone-100">
           Upcoming
         </h2>
 
-        <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white dark:border-white/[0.07] dark:bg-white/[0.035] dark:ring-1 dark:ring-white/[0.025]">
+        <div className="nook-card overflow-hidden rounded-3xl">
           {loading && (
             <div className="p-5 text-sm text-stone-500 dark:text-stone-400">
               Loading calendar...
@@ -132,7 +100,7 @@ function PlansPage() {
                         : ""
                   } ${
                     index !== events.length - 1
-                      ? "border-b border-stone-100 dark:border-white/[0.06]"
+                      ? "border-b border-line"
                       : ""
                   }`}
                 >
