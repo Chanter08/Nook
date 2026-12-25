@@ -1,0 +1,66 @@
+{
+  "name": "Quick Honey, Pineapple and Dijon Gammon Glaze",
+  "description": "Simpler version of the pineapple glaze from the Christmas gammon follow-up: no brown sugar or ground spices. Especially useful when pineapple juice and aromatics are already in the roasting tin.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 5,
+  "servings": 8,
+  "mealTypes": [
+    "Sauce"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Honey",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Dijon mustard",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Wholegrain mustard",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Pineapple juice",
+      "quantity": 50,
+      "unit": "ml",
+      "notes": null
+    },
+    {
+      "name": "Apple cider vinegar",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 15,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Black pepper",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Whisk honey, both mustards, pineapple juice, cider vinegar and black pepper in a small saucepan."
+    },
+    {
+      "instruction": "Simmer gently for about 5 minutes until glossy, then take off the heat and whisk in the butter."
+    },
+    {
+      "instruction": "Brush over the gammon for the final 15–20 minutes of roasting. Reserve any serving glaze before brushing."
+    }
+  ]
+}

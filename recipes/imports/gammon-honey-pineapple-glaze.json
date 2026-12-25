@@ -1,0 +1,84 @@
+{
+  "name": "Honey, Pineapple and Mustard Gammon Glaze",
+  "description": "Original sweet, tangy, spiced glaze for a 2 kg gammon joint. Enough to lacquer the joint and reserve a little to serve.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 8,
+  "servings": 8,
+  "mealTypes": [
+    "Sauce"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Pineapple juice",
+      "quantity": 60,
+      "unit": "ml",
+      "notes": null
+    },
+    {
+      "name": "Honey",
+      "quantity": 3,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Dark brown sugar",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Dijon mustard",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Wholegrain mustard",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Apple cider vinegar",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Ground ginger",
+      "quantity": 0.5,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Ground cinnamon",
+      "quantity": 0.25,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 15,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Black pepper",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Combine pineapple juice, honey, brown sugar, both mustards, cider vinegar, ginger, cinnamon and black pepper in a small saucepan."
+    },
+    {
+      "instruction": "Simmer gently 5–8 minutes, stirring, until the glaze coats a spoon. Take off the heat and whisk in the butter."
+    },
+    {
+      "instruction": "Reserve any serving glaze in a separate clean jug before brushing the rest onto the gammon for its final 15–25 minutes in the oven. Watch closely to prevent burning."
+    }
+  ]
+}
