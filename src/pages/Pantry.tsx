@@ -1,8 +1,8 @@
+import PageHeader from "@/components/PageHeader";
 import { formatDay } from "@/lib/dates";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  ArrowLeft,
   Camera,
   Clock3,
   Package,
@@ -10,11 +10,9 @@ import {
   Plus,
   Search,
   ShoppingCart,
-  Trash2,
-} from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+  Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { getExpenses } from "@/api/household";
-import ThemeToggle from "@/components/ThemeToggle";
 import PantryItemModal from "@/components/pantry/PantryItemModal";
 import ReceiptScanModal from "@/components/pantry/ReceiptScanModal";
 import {
@@ -94,7 +92,6 @@ function isOnShoppingList(item: PantryItem, activeItems: ShoppingListItem[]) {
 }
 
 function PantryPage() {
-  const navigate = useNavigate();
   const { shoppingList, offline: shoppingOffline, pendingCount: shoppingPending, addItem: addShoppingItem, refresh: refreshShopping } = useShoppingList();
   const [pantry, setPantry] = useState<PantryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -282,66 +279,24 @@ function PantryPage() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-8 sm:px-6 lg:px-8 sm:pt-12">
-      <header className="mb-7">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            aria-label="Go back"
-            onClick={() => navigate(-1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:bg-stone-200 dark:bg-white/[0.06] dark:text-stone-200"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <ThemeToggle />
-        </div>
-
-        <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">
-              Our home
-            </p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
-              Pantry
-            </h1>
-            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-              Inventory for the pantry, fridge, freezer and household cupboards
-            </p>
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {setReceiptExpenseLink(null);setReceiptOpen(true);}}
-              className="flex h-11 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-700 transition hover:bg-stone-200 dark:bg-white/[0.06] dark:text-stone-200"
-            >
-              <Camera size={17} />
-              Scan receipt
-            </button>
-            <button
-              type="button"
-              onClick={openAdd}
-              className="flex h-11 items-center gap-2 rounded-full bg-emerald-900 px-4 text-sm font-medium text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
-            >
-              <Plus size={17} />
-              Add item
-            </button>
-          </div>
-        </div>
-      </header>
+    <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-6 sm:px-6 lg:px-8 sm:pt-10">
+      <PageHeader title="Pantry" actions={<>
+        <button type="button" onClick={() => { setReceiptExpenseLink(null); setReceiptOpen(true); }} className="nook-fill flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-emerald-800 dark:text-emerald-300"><Camera size={18} />Scan receipt</button>
+        <button type="button" aria-label="Add item" title="Add item" onClick={openAdd} className="nook-header-action nook-primary"><Plus size={22} /></button>
+      </>} />
 
       {pantry && (
         <section aria-label="Filter pantry by stock status" className="mb-6 grid grid-cols-3 gap-3">
           {([
-            { value: "all", label: "Tracked", count: pantry.itemCount, Icon: Package, background: "bg-stone-100 dark:bg-white/[0.045]", iconColor: "text-stone-500 dark:text-stone-400", selected: "ring-emerald-600 dark:ring-emerald-400" },
-            { value: "low", label: "Low stock", count: pantry.lowStockCount, Icon: AlertTriangle, background: "bg-amber-50 dark:bg-amber-400/[0.06]", iconColor: "text-amber-700 dark:text-amber-400", selected: "ring-amber-600 dark:ring-amber-400" },
-            { value: "expiring", label: pantry.expiredCount > 0 ? `Expiring · ${pantry.expiredCount} expired` : "Expiring soon", count: pantry.expiringSoonCount + pantry.expiredCount, Icon: Clock3, background: "bg-rose-50 dark:bg-rose-400/[0.06]", iconColor: "text-rose-700 dark:text-rose-400", selected: "ring-rose-600 dark:ring-rose-400" },
-          ] as const).map(({value, label, count, Icon, background, iconColor, selected}) => (
+            { value: "all", label: "Tracked", count: pantry.itemCount, Icon: Package, iconColor: "text-stone-500 dark:text-stone-400", selected: "ring-emerald-600 dark:ring-emerald-400" },
+            { value: "low", label: "Low stock", count: pantry.lowStockCount, Icon: AlertTriangle, iconColor: "text-amber-700 dark:text-amber-400", selected: "ring-amber-600 dark:ring-amber-400" },
+            { value: "expiring", label: pantry.expiredCount > 0 ? `Expiring · ${pantry.expiredCount} expired` : "Expiring soon", count: pantry.expiringSoonCount + pantry.expiredCount, Icon: Clock3, iconColor: "text-rose-700 dark:text-rose-400", selected: "ring-rose-600 dark:ring-rose-400" },
+          ] as const).map(({value, label, count, Icon, iconColor, selected}) => (
             <button key={value} type="button" aria-pressed={stockFilter === value}
               onClick={() => setStockFilter(current => current === value ? "all" : value)}
-              className={`min-w-0 rounded-3xl p-4 text-left ring-2 ring-inset transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 hover:shadow-sm ${background} ${stockFilter === value ? selected : "ring-transparent"}`}>
+              className={`nook-card min-w-0 rounded-3xl p-4 text-left ring-2 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${stockFilter === value ? selected : "ring-transparent"}`}>
               <Icon size={20} className={iconColor} aria-hidden="true" />
-              <p className="mt-4 text-2xl font-semibold text-stone-900 dark:text-stone-100">{count}</p>
+              <p className="mt-3 text-[28px] font-bold leading-tight text-stone-900 dark:text-stone-100">{count}</p>
               <p className="text-xs text-stone-500 dark:text-stone-400">{label}</p>
             </button>
           ))}
@@ -371,7 +326,7 @@ function PantryPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Search pantry" placeholder="Search pantry..."
-            className="h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 pl-11 pr-4 text-sm outline-none focus:border-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-stone-100"
+            className="nook-field h-12 w-full rounded-2xl pl-11 pr-4"
           />
         </div>
 
@@ -385,7 +340,7 @@ function PantryPage() {
               className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-medium transition ${
                 location === value
                   ? "bg-emerald-900 text-white dark:bg-emerald-700"
-                  : "bg-stone-100 text-stone-600 dark:bg-white/[0.055] dark:text-stone-300"
+                  : "bg-fill text-stone-600 dark:text-stone-300"
               }`}
             >
               {value}
@@ -405,13 +360,13 @@ function PantryPage() {
       )}
 
       {loading && (
-        <div className="rounded-3xl bg-stone-100 p-8 text-center text-sm text-stone-500 dark:bg-white/[0.045] dark:text-stone-400">
+        <div className="nook-card rounded-3xl p-8 text-center text-sm text-stone-500 dark:text-stone-400">
           Loading pantry...
         </div>
       )}
 
       {!loading && loadError && (
-        <div className="rounded-3xl bg-stone-100 p-8 text-center dark:bg-white/[0.045]">
+        <div className="nook-card rounded-3xl p-8 text-center">
           <p className="font-medium text-stone-900 dark:text-stone-100">
             Couldn't load Pantry
           </p>
@@ -429,7 +384,7 @@ function PantryPage() {
       )}
 
       {!loading && !loadError && pantry && groups.length === 0 && (
-        <div className="rounded-3xl bg-emerald-50 px-6 py-10 text-center dark:bg-emerald-400/[0.06]">
+        <div className="rounded-3xl bg-emerald-50 px-6 py-10 text-center dark:bg-emerald-400/[0.13]">
           <Package
             size={26}
             className="mx-auto text-emerald-800 dark:text-emerald-400"
@@ -458,8 +413,8 @@ function PantryPage() {
                 </span>
               </div>
 
-              <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white dark:border-white/[0.07] dark:bg-white/[0.035]">
-                <div className="divide-y divide-stone-100 dark:divide-white/[0.06]">
+              <div className="nook-card overflow-hidden rounded-3xl">
+                <div className="divide-y divide-line">
                   {group.items.map((item) => (
                     <article
                       key={item.id}
@@ -531,7 +486,7 @@ function PantryPage() {
                           type="button"
                           aria-label={`Edit ${item.name}`}
                           onClick={() => openEdit(item)}
-                          className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-white/[0.06] dark:hover:text-stone-200"
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-fill hover:text-stone-700 dark:hover:text-stone-200"
                         >
                           <Pencil size={16} />
                         </button>

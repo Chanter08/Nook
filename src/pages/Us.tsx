@@ -1,3 +1,4 @@
+import PageHeader from "@/components/PageHeader";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { CheckCircle2, ChevronRight, Plus, Sparkles, Users } from "lucide-react";
@@ -44,14 +45,11 @@ function UsPage() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
-      <header className="flex items-center justify-between">
-        <div><p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">Our home</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">Us</h1></div>
-        <ThemeToggle />
-      </header>
+    <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-28 pt-6 sm:px-6 sm:pt-10">
+      <PageHeader title="Us" back={{ label: "Home", to: "/" }} actions={<ThemeToggle />} />
 
-      <nav className="mt-6 grid grid-cols-3 gap-2">{[["/maintenance","Maintenance"],["/finances","Finances"],["/utilities","Utilities"]].map(([to,label])=><Link to={to} key={to} className="rounded-2xl bg-stone-100 p-4 text-center text-sm font-medium dark:bg-white/10">{label}</Link>)}</nav>
-      {mode && <Link to="/household" className="mt-2 flex items-center gap-3 rounded-2xl bg-stone-100 p-4 dark:bg-white/10">
+      <nav className="grid grid-cols-3 gap-2">{[["/maintenance","Maintenance"],["/finances","Finances"],["/utilities","Utilities"]].map(([to,label])=><Link to={to} key={to} className="nook-fill rounded-2xl px-2 py-4 text-center text-sm font-medium">{label}</Link>)}</nav>
+      {mode && <Link to="/household" className="nook-fill mt-2 flex items-center gap-3 rounded-2xl p-4">
         <Users size={20} className="shrink-0 text-emerald-800 dark:text-emerald-300" />
         <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{home?.householdName ?? (mode === "members" ? "Household" : "Set up your household")}</span>
           <span className="block break-words text-xs text-stone-500 dark:text-stone-400">{home ? memberNames.join(", ") : mode === "members" ? "Members and devices" : "Give everyone their own login"}</span></span>
@@ -68,10 +66,10 @@ function UsPage() {
 
         {adding && <AddChoreForm members={memberNames} onSubmit={createChore} onCancel={() => setAdding(false)} />}
         {actionError && <div className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{actionError}</div>}
-        {loading && <div className="rounded-3xl bg-stone-100 p-8 text-center text-sm text-stone-500 dark:bg-white/[0.045] dark:text-stone-400">Loading chores...</div>}
+        {loading && <div className="nook-card rounded-3xl p-8 text-center text-sm text-stone-500 dark:text-stone-400">Loading chores...</div>}
 
         {!loading && error && (
-          <div className="rounded-3xl bg-stone-100 p-8 text-center dark:bg-white/[0.045]">
+          <div className="nook-card rounded-3xl p-8 text-center">
             <p className="font-medium text-stone-900 dark:text-stone-100">Couldn't load chores</p>
             <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Nook couldn't reach the chores API.</p>
             <button type="button" onClick={() => void refresh()} className="mt-4 rounded-full bg-emerald-900 px-5 py-2.5 text-sm font-medium text-white dark:bg-emerald-700">Try again</button>
@@ -79,7 +77,7 @@ function UsPage() {
         )}
 
         {!loading && !error && activeChores.length === 0 && (
-          <div className="rounded-3xl bg-emerald-50 px-6 py-10 text-center dark:bg-emerald-400/[0.07] dark:ring-1 dark:ring-emerald-400/10">
+          <div className="rounded-3xl bg-emerald-50 px-6 py-10 text-center dark:bg-emerald-400/[0.15] dark:ring-1 dark:ring-emerald-400/10">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-400"><Sparkles size={23} /></div>
             <p className="mt-4 font-medium text-stone-900 dark:text-stone-100">All clear</p>
             <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">No active chores right now.</p>
@@ -87,8 +85,8 @@ function UsPage() {
         )}
 
         {!loading && !error && activeChores.length > 0 && (
-          <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white dark:border-white/[0.07] dark:bg-white/[0.035]">
-            <div className="divide-y divide-stone-100 dark:divide-white/[0.06]">
+          <div className="nook-card overflow-hidden rounded-3xl">
+            <div className="divide-y divide-line">
               {activeChores.map(renderChore)}
             </div>
           </div>
@@ -97,8 +95,8 @@ function UsPage() {
         {!loading && !error && completedChores.length > 0 && (
           <section className="mt-8">
             <div className="mb-3 flex items-center gap-2"><CheckCircle2 size={18} className="text-stone-500 dark:text-stone-400" /><h3 className="text-sm font-semibold text-stone-600 dark:text-stone-300">Completed</h3><span className="text-xs text-stone-500 dark:text-stone-400">{completedChores.length}</span></div>
-            <div className="overflow-hidden rounded-3xl bg-stone-100 dark:bg-white/[0.025] dark:ring-1 dark:ring-white/[0.04]">
-              <div className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
+            <div className="nook-card overflow-hidden rounded-3xl">
+              <div className="divide-y divide-stone-200/70">
                 {completedChores.map(renderChore)}
               </div>
             </div>

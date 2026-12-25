@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { euro,localDate,type UtilityReading } from "@/api/household";
 import { defaults,settingsFrom,monthlyUsage,latestRate,electricityCost,waterCost,type Settings } from "@/lib/utilityForecast";
 
-const panel="min-w-0 rounded-2xl border border-stone-200 p-4 dark:border-white/10";
-const field="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 text-sm dark:border-white/15";
+const panel="nook-card min-w-0 rounded-2xl p-4";
+const field="nook-field mt-1 w-full rounded-xl p-2";
 const storage="nook:utility-assumptions:v1";
 const num=(n:number,digits=1)=>n.toLocaleString("en-MT",{maximumFractionDigits:digits});
 function UsageChart({rows,water,today}:{rows:UtilityReading[];water:boolean;today:string}) {
@@ -21,7 +21,7 @@ function UsageChart({rows,water,today}:{rows:UtilityReading[];water:boolean;toda
       <div className="grid min-w-[280px] grid-cols-12 gap-1">
         {values.map(v=><div key={v.month} className="flex min-w-0 flex-col items-center gap-1" title={v.month+": "+(v.usage===null?"No readings":num(v.usage,2)+" "+unit+" ("+v.coveredDays+" days covered)")}>
           <span className="text-[10px] tabular-nums">{v.usage===null?"—":num(v.usage,water?1:0)}</span>
-          <div className="flex h-28 w-full items-end rounded bg-stone-50 dark:bg-white/[0.03]">
+          <div className="flex h-28 w-full items-end rounded bg-soft">
             {v.usage!==null&&<div className={"w-full rounded-t "+(water?"bg-sky-500":"bg-amber-500")+(v.coveredDays<v.days?" opacity-50":"")} style={{height:Math.max(1,v.usage/max*100)+"%"}}/>}
           </div>
           <span className="text-[10px] text-stone-500 dark:text-stone-400">{new Date(v.month+"-01T00:00:00Z").toLocaleDateString("en-MT",{month:"short",timeZone:"UTC"})}</span>
@@ -29,7 +29,7 @@ function UsageChart({rows,water,today}:{rows:UtilityReading[];water:boolean;toda
       </div>
     </div>}
     <p className="text-xs text-stone-500 dark:text-stone-400">Last 12 months in {unit}. Pale bars indicate partial coverage; dashes mean unknown, not zero. Usage between readings is distributed evenly across the days.</p>
-    <details className="text-sm"><summary className="cursor-pointer">Monthly data</summary><div className="mt-2 overflow-auto"><table className="w-full text-left text-xs"><thead><tr><th>Month</th><th>Usage ({unit})</th><th>Days covered</th></tr></thead><tbody>{values.map(v=><tr key={v.month} className="border-t border-stone-100 dark:border-white/10"><td className="py-1">{v.month}</td><td>{v.usage===null?"Unknown":num(v.usage,2)}</td><td>{v.coveredDays}/{v.days}</td></tr>)}</tbody></table></div></details>
+    <details className="text-sm"><summary className="cursor-pointer">Monthly data</summary><div className="mt-2 overflow-auto"><table className="w-full text-left text-xs"><thead><tr><th>Month</th><th>Usage ({unit})</th><th>Days covered</th></tr></thead><tbody>{values.map(v=><tr key={v.month} className="border-t border-line"><td className="py-1">{v.month}</td><td>{v.usage===null?"Unknown":num(v.usage,2)}</td><td>{v.coveredDays}/{v.days}</td></tr>)}</tbody></table></div></details>
   </section>;
 }
 export default function UtilityDashboard({readings}:{readings:UtilityReading[]}) {
@@ -56,9 +56,9 @@ export default function UtilityDashboard({readings}:{readings:UtilityReading[]})
     <section className={panel+" space-y-4"}>
       <div><p className="text-xs font-medium text-stone-500 dark:text-stone-400">Bill forecast · {settings.days}-day period</p><p className="text-3xl font-semibold">{electric&&water?euro(electric.total+water.total):"—"}</p><p className="text-xs text-stone-500 dark:text-stone-400">{electric&&water?"Combined estimate before eco-reduction and adjustments.":"Enter usage assumptions or add two readings for each utility to estimate the combined bill."}</p></div>
       <div className="grid gap-3 sm:grid-cols-2">
-        {[{title:"Electricity",cost:electric,usage:eUsage,unit:"kWh",rate:eRate,manual:manualElectricity},{title:"Water",cost:water,usage:wUsage,unit:"m³",rate:wRate,manual:manualWater}].map(x=><div key={x.title} className="rounded-xl bg-stone-50 p-3 dark:bg-white/[0.04]"><h3 className="font-semibold">{x.title}</h3><p className="text-2xl font-semibold">{x.cost?euro(x.cost.total):"—"}</p><p className="text-sm">{x.usage===null?"Not enough data":num(x.usage,2)+" "+x.unit+" assumed"}</p>{x.cost&&<p className="text-xs text-stone-500 dark:text-stone-400">Usage {euro(x.cost.consumption)} · Service {euro(x.cost.fixed)}</p>}<p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{x.manual.trim()!==""?"Manual assumption":x.rate?num(x.rate.daily,2)+" "+x.unit+"/day over "+x.rate.days+" days, ending "+formatDay(x.rate.date):"No valid reading interval"}</p>{x.rate&&x.manual.trim()===""&&Date.parse(today)-Date.parse(x.rate.date)>30*86400000&&<p className="text-xs text-amber-700 dark:text-amber-300">Last reading is over 30 days old.</p>}</div>)}
+        {[{title:"Electricity",cost:electric,usage:eUsage,unit:"kWh",rate:eRate,manual:manualElectricity},{title:"Water",cost:water,usage:wUsage,unit:"m³",rate:wRate,manual:manualWater}].map(x=><div key={x.title} className="rounded-xl bg-soft p-3"><h3 className="font-semibold">{x.title}</h3><p className="text-2xl font-semibold">{x.cost?euro(x.cost.total):"—"}</p><p className="text-sm">{x.usage===null?"Not enough data":num(x.usage,2)+" "+x.unit+" assumed"}</p>{x.cost&&<p className="text-xs text-stone-500 dark:text-stone-400">Usage {euro(x.cost.consumption)} · Service {euro(x.cost.fixed)}</p>}<p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{x.manual.trim()!==""?"Manual assumption":x.rate?num(x.rate.daily,2)+" "+x.unit+"/day over "+x.rate.days+" days, ending "+formatDay(x.rate.date):"No valid reading interval"}</p>{x.rate&&x.manual.trim()===""&&Date.parse(today)-Date.parse(x.rate.date)>30*86400000&&<p className="text-xs text-amber-700 dark:text-amber-300">Last reading is over 30 days old.</p>}</div>)}
       </div>
-      <details open className="rounded-xl border border-stone-200 p-3 dark:border-white/10"><summary className="cursor-pointer font-medium">Bill assumptions</summary>
+      <details open className="nook-card rounded-xl p-3"><summary className="cursor-pointer font-medium">Bill assumptions</summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-sm">Billing days<select className={field} value={settings.days} onChange={e=>patch("days",e.target.value)}>{[30,60,90,180,365].map(d=><option key={d} value={d}>{d} days</option>)}</select></label>
           <label className="text-sm">People registered with ARMS<input className={field} type="number" min={0} max={20} value={settings.residents} onChange={e=>patch("residents",e.target.value)}/><span className="text-xs text-stone-500 dark:text-stone-400">0 = domestic tariff</span></label>

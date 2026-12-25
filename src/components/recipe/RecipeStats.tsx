@@ -19,11 +19,11 @@ function RecipeStats({ recipe }: RecipeStatsProps) {
   const totalTime =
     recipe.totalTimeMinutes ?? calculatedTotal;
 
-  const cardClass = "rounded-2xl bg-stone-100 p-4 dark:bg-white/[0.055] dark:ring-1 dark:ring-white/[0.06]";
-  const iconClass = "mb-3 text-emerald-800 dark:text-emerald-400";
+  const cardClass = "min-w-0";
+  const iconClass = "mb-2 text-emerald-800 dark:text-emerald-400";
 
   return (
-    <section className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <section className="nook-card mt-7 grid grid-cols-2 gap-x-4 gap-y-5 p-5 sm:grid-cols-4">
       {totalTime > 0 && (
         <div className={cardClass}>
           <Clock size={19} className={iconClass} />

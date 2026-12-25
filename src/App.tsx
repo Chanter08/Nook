@@ -59,8 +59,8 @@ function Screens() {
 export default function App() {
   return (
     <AuthGate>
-      <div className="min-h-dvh overflow-x-hidden bg-white pt-[env(safe-area-inset-top)] text-stone-900 transition-colors dark:bg-stone-900 dark:text-stone-100">
-        <div className="mx-auto min-h-dvh nook-shell-width overflow-x-hidden bg-white transition-colors dark:bg-stone-900">
+      <div className="min-h-dvh overflow-x-hidden bg-[var(--nook-page)] pt-[env(safe-area-inset-top)] text-stone-900 dark:text-stone-100">
+        <div className="mx-auto min-h-dvh nook-shell-width overflow-x-hidden">
           <Screens />
           <BottomNavigation />
         </div>

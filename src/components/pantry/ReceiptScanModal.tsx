@@ -184,10 +184,10 @@ function ReceiptScanModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-2xl rounded-t-[2rem] bg-white shadow-2xl dark:bg-[#202521] dark:ring-1 dark:ring-white/[0.08] sm:rounded-3xl"
+        className="w-full max-w-2xl rounded-t-[2rem] bg-white shadow-2xl dark:bg-stone-900 sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4 dark:border-white/[0.06]">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
               Scan receipt
@@ -202,7 +202,7 @@ function ReceiptScanModal({
             aria-label="Close"
             disabled={scanning || importing}
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 disabled:opacity-40 dark:bg-white/[0.06] dark:text-stone-300"
+            className="nook-fill flex h-9 w-9 items-center justify-center rounded-full text-stone-600 disabled:opacity-40 dark:text-stone-300"
           >
             <X size={18} />
           </button>
@@ -210,7 +210,7 @@ function ReceiptScanModal({
 
         <div className="max-h-[72dvh] overflow-y-auto px-5 py-5">
           {!scan && (
-            <div className="rounded-3xl border border-dashed border-stone-300 bg-stone-50 p-7 text-center dark:border-white/[0.12] dark:bg-white/[0.035]">
+            <div className="rounded-3xl border border-dashed border-stone-300 bg-soft p-7 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-400">
                 {scanning ? (
                   <LoaderCircle size={26} className="animate-spin" />
@@ -251,7 +251,7 @@ function ReceiptScanModal({
                   {scan.storeName ?? "Receipt"}
                 </div>
                 {scan.purchaseDate && (
-                  <span className="rounded-full bg-stone-100 px-3 py-1.5 text-xs text-stone-500 dark:bg-white/[0.06] dark:text-stone-400">
+                  <span className="rounded-full bg-fill px-3 py-1.5 text-xs text-stone-500 dark:text-stone-400">
                     {scan.purchaseDate}
                   </span>
                 )}
@@ -270,25 +270,25 @@ function ReceiptScanModal({
                 </label>
               </div>
 
-              <fieldset disabled={scanning || importing} className="mb-5 space-y-3 rounded-2xl border border-stone-200 p-4 dark:border-white/10">
-                <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={recordExpense} onChange={e=>setRecordExpense(e.target.checked)}/> Record a paid expense</label>
+              <fieldset disabled={scanning || importing} className="nook-card mb-5 space-y-3 rounded-2xl p-4">
+                <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="nook-switch" checked={recordExpense} onChange={e=>setRecordExpense(e.target.checked)}/> Record a paid expense</label>
                 {recordExpense&&<div className="space-y-3">
                   <p className="text-xs text-stone-500">The full receipt total is recorded in Finances, regardless of which products you add to the pantry. Check the amount before saving.</p>
-                  <label className="block text-sm">Store / description<input required maxLength={200} value={description} onChange={e=>setDescription(e.target.value)} className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/15"/></label>
+                  <label className="block text-sm">Store / description<input required maxLength={200} value={description} onChange={e=>setDescription(e.target.value)} className="nook-field mt-1 w-full rounded-xl p-2"/></label>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block text-sm">Total paid (EUR)<input type="number" min="0" max="9999999999.99" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter receipt total" className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/15"/></label>
-                    <label className="block text-sm">Expense category<select value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)} className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/15 dark:bg-[#292e2a]">{["Groceries","Household","Pets","Home maintenance","Other"].map(c=><option key={c}>{c}</option>)}</select></label>
+                    <label className="block text-sm">Total paid (EUR)<input type="number" min="0" max="9999999999.99" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter receipt total" className="nook-field mt-1 w-full rounded-xl p-2"/></label>
+                    <label className="block text-sm">Expense category<select value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)} className="nook-field mt-1 w-full rounded-xl p-2">{["Groceries","Household","Pets","Home maintenance","Other"].map(c=><option key={c}>{c}</option>)}</select></label>
                   </div>
                   {(scan.currency?.trim().toUpperCase()!=="EUR" || scan.totalPaid==null)&&<p className="text-xs text-amber-700 dark:text-amber-300">Receipt total or euro currency not confirmed{scan.currency? " ("+scan.currency+")":""}. Enter the verified amount in EUR manually; no conversion is assumed.</p>}
                   {!scan.receiptHash&&<p className="text-xs text-amber-700 dark:text-amber-300">Expense import requires the updated server. Scan again after deployment, or turn off expense recording.</p>}
                 </div>}
-                <label className="block text-sm">Purchase date<input type="date" min="1900-01-01" max={localDate()} value={purchaseDate} onChange={e=>setPurchaseDate(e.target.value)} className="mt-1 w-full rounded-xl border border-stone-200 bg-transparent p-2 dark:border-white/15"/></label>
+                <label className="block text-sm">Purchase date<input type="date" min="1900-01-01" max={localDate()} value={purchaseDate} onChange={e=>setPurchaseDate(e.target.value)} className="nook-field mt-1 w-full rounded-xl p-2"/></label>
                 {!scan.purchaseDate&&<p className="text-xs text-stone-500">No date detected; today's date is prefilled. Confirm the purchase date.</p>}
-                <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={addStock} onChange={e=>setAddStock(e.target.checked)}/> Add selected products to pantry</label>
+                <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="nook-switch" checked={addStock} onChange={e=>setAddStock(e.target.checked)}/> Add selected products to pantry</label>
                 <p className="text-xs text-stone-500">Already imported these products? Turn this off to record only the expense.</p>
               </fieldset>
               {addStock && (items.length === 0 ? (
-                <div className="rounded-3xl bg-stone-100 p-8 text-center text-sm text-stone-500 dark:bg-white/[0.04] dark:text-stone-400">
+                <div className="nook-card rounded-3xl p-8 text-center text-sm text-stone-500 dark:text-stone-400">
                   No product lines were detected. Try a clearer photo.
                 </div>
               ) : (
@@ -299,7 +299,7 @@ function ReceiptScanModal({
                       className={`rounded-3xl border p-4 transition ${
                         item.selected
                           ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-400/20 dark:bg-emerald-400/[0.05]"
-                          : "border-stone-200 bg-stone-50 opacity-70 dark:border-white/[0.07] dark:bg-white/[0.025]"
+                          : "border-line bg-soft opacity-70"
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -352,7 +352,7 @@ function ReceiptScanModal({
                                 })
                               }
                               aria-label="Quantity"
-                              className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-stone-100"
+                              className="nook-field h-10 rounded-xl px-3 text-xs"
                             />
                             <input
                               value={item.unit ?? ""}
@@ -363,7 +363,7 @@ function ReceiptScanModal({
                               }
                               placeholder="Unit"
                               aria-label="Unit"
-                              className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-stone-100"
+                              className="nook-field h-10 rounded-xl px-3 text-xs"
                             />
                             <select
                               value={item.category}
@@ -373,7 +373,7 @@ function ReceiptScanModal({
                                 })
                               }
                               aria-label="Category"
-                              className="h-10 rounded-xl border border-stone-200 bg-white px-2 text-xs dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
+                              className="nook-field h-10 rounded-xl px-2 text-xs"
                             >
                               {categories.map((value) => (
                                 <option key={value}>{value}</option>
@@ -388,7 +388,7 @@ function ReceiptScanModal({
                                 })
                               }
                               aria-label="Storage location"
-                              className="h-10 rounded-xl border border-stone-200 bg-white px-2 text-xs dark:border-white/[0.08] dark:bg-[#292e2a] dark:text-stone-100"
+                              className="nook-field h-10 rounded-xl px-2 text-xs"
                             >
                               {locations.map((value) => (
                                 <option key={value}>{value}</option>
@@ -412,7 +412,7 @@ function ReceiptScanModal({
         </div>
 
         {scan && (
-          <div className="border-t border-stone-100 p-4 dark:border-white/[0.06]">
+          <div className="border-t border-line p-4">
             <button
               type="button"
               disabled={!canImport || importing || scanning}

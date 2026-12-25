@@ -108,7 +108,7 @@ export default function TodayList({ events, calendarLoading, calendarError }: { 
     {error && <p role="alert" className="mb-1 text-sm text-red-700 dark:text-red-300">{error}</p>}
     <div aria-live="polite">{done && <p className="mb-1 flex items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-3 text-sm text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-200"><span className="py-2.5">{done.text}</span>
       {done.undo && <button type="button" disabled={busy !== null} className="min-h-11 shrink-0 font-medium underline underline-offset-4" onClick={() => { const undo = done.undo!; void change("undo", async () => { await undo(); return null; }); }}>Undo</button>}</p>}</div>
-    <ul className="divide-y divide-stone-100 dark:divide-white/10">
+    <ul className="divide-y divide-line">
       {visible.map(renderItem)}
       {todaysEvents.map(event => <li key={event.id + event.start} className={row}><span aria-hidden="true" className={slot}><CalendarDays size={20} /></span>
         <Link to="/plans" className="flex min-w-0 flex-1 items-center gap-3 py-1"><span className="min-w-0 flex-1 break-words text-sm font-medium">{event.title}</span>
@@ -122,6 +122,6 @@ export default function TodayList({ events, calendarLoading, calendarError }: { 
       {soon.length > 0 && <button type="button" aria-expanded={showSoon} className="flex min-h-11 items-center gap-1 text-sm font-medium text-emerald-800 dark:text-emerald-300" onClick={() => setShowSoon(value => !value)}>
         Coming up ({soon.length}) <ChevronDown size={16} aria-hidden="true" className={showSoon ? "rotate-180" : ""} /></button>}
     </div>
-    {showSoon && <ul aria-label="Coming up" className="divide-y divide-stone-100 border-t border-stone-100 dark:divide-white/10 dark:border-white/10">{soon.map(renderItem)}</ul>}
+    {showSoon && <ul aria-label="Coming up" className="divide-y divide-line border-t border-line">{soon.map(renderItem)}</ul>}
   </section>;
 }

@@ -8,11 +8,11 @@ interface Props {
   disabled?: boolean;
 }
 
-const selectClass = "mt-1 h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-3 text-sm dark:border-white/10 dark:bg-white/5";
+const selectClass = "nook-field mt-1 h-11 w-full rounded-2xl px-3";
 
 export default function PlantGrowingConditions({ value, onChange, disabled = false }: Props) {
   return (
-    <fieldset disabled={disabled} className="mt-4 rounded-3xl border border-emerald-200 p-4 dark:border-emerald-400/20">
+    <fieldset disabled={disabled} className="mt-4 rounded-3xl bg-soft p-4">
       <legend className="px-2 text-sm font-semibold">Growing conditions</legend>
       <p className="mb-3 text-xs text-stone-500 dark:text-stone-400">
         These details help Nook avoid assuming outdoor rainfall is watering a sheltered pot.

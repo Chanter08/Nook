@@ -1,5 +1,5 @@
-import { ArrowLeft, HousePlug, RefreshCw } from "lucide-react";
-import { Link } from "react-router-dom";
+import { HousePlug, RefreshCw } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import ClimateCard from "@/components/smartHome/ClimateCard";
 import SyncBoxCard from "@/components/smartHome/SyncBoxCard";
 import TelevisionCard from "@/components/smartHome/TelevisionCard";
@@ -15,13 +15,10 @@ export default function SmartHomePage() {
     onCommand={value => void command(d.entityId, value)} onReload={() => void reload(d.entityId)} reloading={!!reloading[d.entityId]} reloadWaiting={!!reloadCooldowns[d.entityId]} reloadNotice={reloadNotices[d.entityId]} />;
   const count = devices.length + televisions.length + syncBoxes.length;
 
-  return <main className="nook-home mx-auto min-h-dvh w-full px-4 pb-32 pt-6 sm:px-6 lg:px-8">
-    <header className="mb-5 flex items-center gap-3">
-      <Link to="/" aria-label="Back to home" className="nook-header-action"><ArrowLeft size={20} /></Link>
-      <div className="min-w-0 flex-1"><h1 className="text-2xl font-semibold text-emerald-950 dark:text-emerald-100">Smart Home</h1>
-        <p className="text-sm text-stone-500 dark:text-stone-400">{snapshot && count > 0 && !error ? describeSmartHome(snapshot) : "Powered by Home Assistant"}</p></div>
-      <button type="button" className="nook-header-action" aria-label="Refresh devices" onClick={() => void refresh()}><RefreshCw size={19} /></button>
-    </header>
+  return <main className="mx-auto min-h-dvh w-full px-4 pb-32 pt-6 sm:px-6 lg:px-8">
+    <PageHeader title="Smart Home" back={{ label: "Home", to: "/" }}
+      subtitle={snapshot && count > 0 && !error ? describeSmartHome(snapshot) : "Powered by Home Assistant"}
+      actions={<button type="button" className="nook-header-action" aria-label="Refresh devices" onClick={() => void refresh()}><RefreshCw size={19} /></button>} />
     {loading && <p role="status" className="text-sm">Connecting to Home Assistant…</p>}
     {error && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">{error} Controls are disabled until the connection returns.</p>}
     {snapshot && !snapshot.configured && <section className="nook-panel rounded-3xl p-5"><HousePlug size={25} className="mb-3 text-emerald-800 dark:text-emerald-300" /><h2 className="font-semibold">Connect Home Assistant</h2>

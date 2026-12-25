@@ -18,7 +18,7 @@ export default function NextDays({ events, meals, calendarLoading, calendarError
       <div className="flex gap-4"><Link to="/plans" className={more}>Calendar</Link><Link to="/meals?view=week" className={more}>Meal plan</Link></div>
     </div>
     {(calendarError || mealsError) && <p role="status" className="text-xs text-amber-700 dark:text-amber-300">Couldn't load the {[calendarError && "calendar", mealsError && "meal plan"].filter(Boolean).join(" and ")}.</p>}
-    <ul className="divide-y divide-stone-100 dark:divide-white/10">
+    <ul className="divide-y divide-line">
       {days.map((day, index) => {
         const key = localDate(day);
         const on = events.filter(event => eventCoversDate(event, key));

@@ -82,9 +82,9 @@ function WeeklyMealPlan({
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <button type="button" disabled={getDateKey(startDate)<=todayKey} onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()-7);const today=new Date();today.setHours(0,0,0,0);onWeekChange(d<today?today:d);}} className="rounded-xl border px-3 py-2 text-sm disabled:opacity-40 dark:border-white/15">Previous week</button>
-        <button type="button" onClick={()=>{const d=new Date();d.setHours(0,0,0,0);onWeekChange(d);}} className="rounded-xl border px-3 py-2 text-sm dark:border-white/15">Today</button>
-        <button type="button" onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()+7);onWeekChange(d);}} className="rounded-xl border px-3 py-2 text-sm dark:border-white/15">Next week</button>
+        <button type="button" disabled={getDateKey(startDate)<=todayKey} onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()-7);const today=new Date();today.setHours(0,0,0,0);onWeekChange(d<today?today:d);}} className="nook-fill min-h-11 rounded-full px-4 text-sm font-medium disabled:opacity-40">Previous week</button>
+        <button type="button" onClick={()=>{const d=new Date();d.setHours(0,0,0,0);onWeekChange(d);}} className="nook-fill min-h-11 rounded-full px-4 text-sm font-medium">Today</button>
+        <button type="button" onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()+7);onWeekChange(d);}} className="nook-fill min-h-11 rounded-full px-4 text-sm font-medium">Next week</button>
       </div>
       <AutoWeeklyPlanner events={events} startDate={startDate} onSaved={onAutoSaved}/>
 
@@ -101,7 +101,7 @@ function WeeklyMealPlan({
         </p>
       )}
       {loading ? (
-        <div className="rounded-3xl bg-stone-100 p-6 text-sm text-stone-500 dark:bg-white/[0.045] dark:text-stone-400 dark:ring-1 dark:ring-white/[0.06]">
+        <div className="nook-card rounded-3xl p-6 text-sm text-stone-500 dark:text-stone-400">
           Loading meal plan...
         </div>
       ) : (
@@ -150,33 +150,18 @@ function WeeklyMealPlan({
                     setDraggedMealId(null);
                     if (id !== null && Number.isInteger(id)) void onMove(id, dateKey);
                   }}
-                  className={`flex min-h-[420px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl border transition-all sm:w-[240px] sm:max-w-none lg:w-[260px] 2xl:w-auto 2xl:min-w-0
-                    ${dropDate === dateKey && draggedMealId !== null ? "ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-stone-950" : ""}
-                    ${
-                      isToday
-                        ? "relative z-10 border-emerald-400 bg-white shadow-lg shadow-black/10 sm:-translate-y-1 dark:border-emerald-500/40 dark:bg-white/[0.035] dark:shadow-black/30"
-                        : planningKind === "duty"
-                          ? "border-amber-300 bg-white dark:border-amber-400/25 dark:bg-white/[0.035]"
-                          : planningKind === "leave"
-                            ? "border-sky-200 bg-white dark:border-sky-400/20 dark:bg-white/[0.035]"
-                            : "border-stone-200 bg-white dark:border-white/[0.07] dark:bg-white/[0.035]"
-                    }`}
+                  className={`flex min-h-[420px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col nook-card overflow-hidden rounded-3xl transition-all sm:w-[240px] sm:max-w-none lg:w-[260px] 2xl:w-auto 2xl:min-w-0
+                    ${dropDate === dateKey && draggedMealId !== null ? "ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-stone-950" : ""}`}
                 >
                   <header
                     className={`border-b px-4 py-4 ${
-                      isToday
-                        ? "border-emerald-600 bg-emerald-700 dark:border-emerald-500 dark:bg-emerald-700"
-                        : planningKind === "duty"
-                          ? "border-amber-100 bg-amber-50/70 dark:border-amber-400/10 dark:bg-amber-400/[0.05]"
-                          : planningKind === "leave"
-                            ? "border-sky-100 bg-sky-50/70 dark:border-sky-400/10 dark:bg-sky-400/[0.04]"
-                            : "border-stone-100 dark:border-white/[0.06]"
+                      isToday ? "border-emerald-700 dark:border-emerald-400" : "border-line"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p
-                          className={`text-sm font-semibold ${isToday ? "text-white" : "text-stone-800 dark:text-stone-200"}`}
+                          className={`text-lg font-semibold ${isToday ? "text-emerald-700 dark:text-emerald-400" : ""}`}
                         >
                           {date.toLocaleDateString("en-GB", {
                             weekday: "short",
@@ -184,7 +169,7 @@ function WeeklyMealPlan({
                         </p>
 
                         <p
-                          className={`mt-0.5 text-sm ${isToday ? "text-emerald-100" : "text-stone-500 dark:text-stone-400"}`}
+                          className={`mt-0.5 text-sm ${isToday ? "text-emerald-700 dark:text-emerald-400" : "text-stone-500 dark:text-stone-400"}`}
                         >
                           {date.toLocaleDateString("en-GB", {
                             day: "numeric",
@@ -197,18 +182,12 @@ function WeeklyMealPlan({
                             title={dayEvents
                               .map((event) => event.title)
                               .join(", ")}
-                            className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${
+                            className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold ${
                               planningKind === "duty"
-                                ? isToday
-                                  ? "bg-amber-300 text-amber-950"
-                                  : "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300"
+                                ? "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300"
                                 : planningKind === "leave"
-                                  ? isToday
-                                    ? "bg-sky-200 text-sky-950"
-                                    : "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300"
-                                  : isToday
-                                    ? "bg-white/20 text-white"
-                                    : "bg-stone-100 text-stone-600 dark:bg-white/[0.08] dark:text-stone-300"
+                                  ? "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300"
+                                  : "bg-fill text-stone-600 dark:text-stone-300"
                             }`}
                           >
                             {planningKind === "duty" ? (
@@ -238,7 +217,7 @@ function WeeklyMealPlan({
                         type="button"
                         aria-label={`Add meal to ${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}`}
                         onClick={() => setAddingDate(date)}
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${isToday ? "bg-white/15 text-white hover:bg-white/25" : "bg-stone-100 text-stone-500 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-white/[0.06] dark:text-stone-400 dark:hover:bg-emerald-400/10 dark:hover:text-emerald-400"}`}
+                        className="nook-fill flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-emerald-800 dark:text-emerald-300"
                       >
                         <Plus size={15} />
                       </button>
@@ -258,7 +237,7 @@ function WeeklyMealPlan({
                             setDraggedMealId(meal.id);
                           }}
                           onDragEnd={() => { setDraggedMealId(null); setDropDate(null); }}
-                          className={`group relative rounded-2xl cursor-grab active:cursor-grabbing ${movingIds.includes(meal.id) ? "opacity-50" : ""} bg-stone-50 transition hover:bg-stone-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]`}
+                          className={`group relative rounded-2xl cursor-grab active:cursor-grabbing ${movingIds.includes(meal.id) ? "opacity-50" : ""} bg-soft transition hover:bg-fill`}
                         >
                           <Link
                             to={`/meals/${meal.recipe.id}?mealPlanEntryId=${meal.id}${meal.plannedServings?`&servings=${meal.plannedServings}`:""}`}
@@ -291,7 +270,7 @@ function WeeklyMealPlan({
                                 onChange={(event) => {
                                   if (event.target.value) void onMove(meal.id, event.target.value);
                                 }}
-                                className="max-w-[125px] rounded-full border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-600 dark:border-white/10 dark:bg-stone-800 dark:text-stone-200"
+                                className="nook-field max-w-[125px] rounded-full px-2 py-1.5 text-xs"
                               >
                                 <option value="">Move to…</option>
                                 {days.filter((day) => getDateKey(day) !== meal.date).map((day) => (
@@ -327,7 +306,7 @@ function WeeklyMealPlan({
                                 void onRemove(meal.id);
                               }
                             }}
-                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-stone-500 dark:text-stone-400 shadow-sm transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:bg-[#292e2a]/90 dark:hover:bg-red-400/10 dark:hover:text-red-400"
+                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-stone-500 dark:text-stone-400 shadow-sm transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:bg-stone-900/90 dark:hover:bg-red-400/10 dark:hover:text-red-400"
                           >
                             <Trash2 size={14} />
                           </button>

@@ -9,7 +9,7 @@ import TemperatureDial from "./TemperatureDial";
 import TemperatureStepper from "./TemperatureStepper";
 
 const icons: Record<string, LucideIcon> = { cool: Snowflake, heat: Sun, dry: Droplet, fan_only: Fan, auto: RefreshCw, heat_cool: RefreshCw, off: Power };
-const outline = "flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-200 px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:border-white/15";
+const outline = "nook-fill flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40";
 const link = "inline-flex min-h-11 items-center gap-1 text-sm font-medium text-emerald-800 disabled:opacity-40 dark:text-emerald-300";
 
 type Props = {
@@ -53,7 +53,7 @@ export default function ClimateCard({ device: d, disconnected, pending, error, o
         <div className="grid grid-cols-3 gap-2">{d.hvacModes.filter(mode => on || mode !== "off").map(mode => {
           const Icon = icons[mode] ?? AirVent;
           return <button key={mode} type="button" disabled={locked} aria-pressed={d.state === mode} onClick={() => { if (d.state !== mode) onCommand({ action: "hvac_mode", mode }); }}
-            className={outline + " min-w-0 " + (d.state === mode ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-100" : "hover:bg-stone-50 dark:hover:bg-white/5")}>
+            className={outline + " min-w-0 " + (d.state === mode ? "bg-emerald-100 font-semibold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-100" : "")}>
             <Icon size={18} className="shrink-0" aria-hidden="true" /><span className="break-words">{modeLabel(mode)}</span></button>;
         })}</div></section>}
       {on && d.fanModes.length > 0 && <FanSpeedControl modes={d.fanModes} mode={d.fanMode} disabled={locked} onChange={mode => onCommand({ action: "fan_mode", mode })} />}
@@ -61,7 +61,7 @@ export default function ClimateCard({ device: d, disconnected, pending, error, o
       <div className="mt-2">{reconnect}{reloadNotice && <span role="status" className="ml-3 text-xs text-stone-500 dark:text-stone-400">{reloadNotice}</span>}</div>
       <details className="text-xs text-stone-500 dark:text-stone-400">
         <summary className="flex min-h-10 cursor-pointer items-center">Technical details</summary>
-        <pre className="mb-2 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-stone-50 p-3 dark:bg-white/5">{JSON.stringify(d, null, 2)}</pre>
+        <pre className="mb-2 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-soft p-3">{JSON.stringify(d, null, 2)}</pre>
       </details>
     </>}
     <button type="button" aria-expanded={open} aria-label={(open ? "Fewer controls for " : "All controls for ") + d.name} onClick={() => setOpen(value => !value)} className={link}>

@@ -3,9 +3,9 @@ import { ArrowDownUp, ArrowLeftRight, Move, Pause, AirVent, ChevronRight, X, Win
 import type { SmartClimate, ClimateCommand, AirflowPosition } from "@/api/smartHome";
 import { airflowLabel, airflowSummary, automaticSwing, customDirectionOptions, louverRayIndex, type AutomaticSwing, type AirflowAxis } from "@/lib/airflowControls";
 
-const buttonClass="flex min-h-12 min-w-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 ";
-const selectedClass="border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-emerald-950";
-const idleClass="border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 dark:border-white/10 dark:bg-white/5 dark:text-stone-300 dark:hover:bg-white/10";
+const buttonClass="flex min-h-12 min-w-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 ";
+const selectedClass="bg-emerald-900 text-white";
+const idleClass="bg-fill text-stone-700 dark:text-stone-200";
 function SwingGroup({title,modes,current,disabled,axis,onChange}:{title:string;modes:string[];current?:string|null;disabled:boolean;axis:"combined"|"vertical"|"horizontal";onChange:(mode:string)=>void}){
   const icon=(mode:string):LucideIcon=>mode==="off"?Pause:mode==="both"?Move:mode==="horizontal"||axis==="horizontal"?ArrowLeftRight:mode==="vertical"||axis==="vertical"?ArrowDownUp:AirVent;
   return <section className="space-y-2" role="group" aria-label={title}>
@@ -28,7 +28,7 @@ function LouverGlyph({axis,position}:{axis:AirflowAxis;position:string}){
 function SwingPill({axis,automatic,disabled,onCommand}:{axis:AirflowAxis;automatic:AutomaticSwing;disabled:boolean;onCommand:(command:ClimateCommand)=>void}){
   const title=axis==="vertical"?"Up and Down":"Left and Right";
   const Icon=axis==="vertical"?ArrowDownUp:ArrowLeftRight;
-  return <button type="button" aria-pressed={automatic.enabled} aria-label={title+" automatic swing"} disabled={disabled||automatic.next===null} onClick={()=>{if(automatic.next!==null)onCommand({action:automatic.action,mode:automatic.next});}} className={"flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 sm:text-sm "+(automatic.enabled?"bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950":"bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-300")}><Icon size={18} className="shrink-0" aria-hidden="true"/><span>{title}</span></button>;
+  return <button type="button" aria-pressed={automatic.enabled} aria-label={title+" automatic swing"} disabled={disabled||automatic.next===null} onClick={()=>{if(automatic.next!==null)onCommand({action:automatic.action,mode:automatic.next});}} className={"flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 sm:text-sm "+(automatic.enabled?"bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950":"bg-fill text-stone-600 hover:bg-stone-200 dark:text-stone-300")}><Icon size={18} className="shrink-0" aria-hidden="true"/><span>{title}</span></button>;
 }
 function DirectionRow({setting,axis,automatic,disabled,onChange}:{setting:AirflowPosition;axis:AirflowAxis;automatic:AutomaticSwing|null;disabled:boolean;onChange:(position:string)=>void}){
   const title=axis==="vertical"?"Up and Down":"Left and Right";
@@ -37,7 +37,7 @@ function DirectionRow({setting,axis,automatic,disabled,onChange}:{setting:Airflo
   const selected=(position:string)=>!automatic?.enabled&&setting.position===position;
   return <div role="group" aria-label={title+" custom direction"} className="space-y-2">
     <div className="grid grid-cols-5 items-center justify-items-center gap-2">
-      {options.known.map(position=><button type="button" key={position} title={title+": "+airflowLabel(position)} aria-label={title+": "+airflowLabel(position)} aria-pressed={selected(position)} disabled={locked} onClick={()=>{if(position!==setting.position)onChange(position);}} className={"flex aspect-square w-full max-w-[58px] items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 "+(selected(position)?"bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950":"bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-300")}><LouverGlyph axis={axis} position={position}/></button>)}
+      {options.known.map(position=><button type="button" key={position} title={title+": "+airflowLabel(position)} aria-label={title+": "+airflowLabel(position)} aria-pressed={selected(position)} disabled={locked} onClick={()=>{if(position!==setting.position)onChange(position);}} className={"flex aspect-square w-full max-w-[58px] items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40 "+(selected(position)?"bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950":"bg-fill text-stone-600 hover:bg-stone-200 dark:text-stone-300")}><LouverGlyph axis={axis} position={position}/></button>)}
     </div>
     {!!options.extra.length&&<div className="flex flex-wrap gap-2">{options.extra.map(position=><button type="button" key={position} aria-label={title+": "+airflowLabel(position)} aria-pressed={selected(position)} disabled={locked} onClick={()=>{if(position!==setting.position)onChange(position);}} className={buttonClass+" px-3 text-xs "+(selected(position)?selectedClass:idleClass)}>{airflowLabel(position)}</button>)}</div>}
     <div className="flex min-h-5 items-center justify-between gap-2 px-1 text-[11px] text-stone-500 dark:text-stone-400">
@@ -70,7 +70,7 @@ export default function SwingControls({device,disabled,onCommand,busy=false,erro
   function close(){dialog.current?.close();}
   const summary=!device.available?"Unavailable":device.state==="off"?"AC is off":airflowSummary(device.swingMode,device.swingHorizontalMode,device.verticalAirflow?.available?device.verticalAirflow.position:null,device.horizontalAirflow?.available?device.horizontalAirflow.position:null);
   return <>
-    {hasControls&&<button ref={trigger} type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Open airflow controls" onClick={show} className="mt-5 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-stone-200 px-3 py-3 text-left transition hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-white/10 dark:hover:bg-white/5">
+    {hasControls&&<button ref={trigger} type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Open airflow controls" onClick={show} className="nook-fill mt-5 flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-emerald-600">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"><Wind size={22} aria-hidden="true"/></span>
       <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Airflow</span><span className="mt-0.5 block truncate text-xs text-stone-500 dark:text-stone-400">{summary}</span></span><ChevronRight size={18} className="shrink-0 text-stone-500 dark:text-stone-400" aria-hidden="true"/>
     </button>}
@@ -78,10 +78,10 @@ export default function SwingControls({device,disabled,onCommand,busy=false,erro
       <div className="flex max-h-[85dvh] flex-col">
         <header className="relative flex shrink-0 items-center justify-center px-5 pb-2 pt-5">
           <h2 id={titleId} className="text-xl font-semibold">Airflow</h2>
-          <button type="button" autoFocus aria-label="Close airflow controls" onClick={close} className="absolute right-4 top-3 flex h-10 w-10 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/10"><X size={20}/></button>
+          <button type="button" autoFocus aria-label="Close airflow controls" onClick={close} className="absolute right-4 top-3 flex h-10 w-10 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 hover:bg-fill"><X size={20}/></button>
         </header>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          {(!device.available||device.state==="off")&&<p role="status" className="rounded-xl bg-stone-100 p-3 text-xs text-stone-600 dark:bg-white/5 dark:text-stone-300">{!device.available?"AC is unavailable. Controls will unlock when it reconnects.":"Turn on the AC to adjust airflow."}</p>}
+          {(!device.available||device.state==="off")&&<p role="status" className="nook-card rounded-xl p-3 text-xs text-stone-600 dark:text-stone-300">{!device.available?"AC is unavailable. Controls will unlock when it reconnects.":"Turn on the AC to adjust airflow."}</p>}
           {busy&&<p role="status" className="text-xs text-stone-500 dark:text-stone-400">Applying setting — waiting for Home Assistant…</p>}
           {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-200">{error}</p>}
           {!hasControls&&<p className="text-sm text-stone-500 dark:text-stone-400">Home Assistant is not currently reporting airflow controls.</p>}

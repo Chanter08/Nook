@@ -1,8 +1,8 @@
+import PageHeader from "@/components/PageHeader";
 import { formatDay } from "@/lib/dates";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Camera, ClipboardList, CloudRain, Leaf, Plus, Sprout, SunMedium, Trash2 } from "lucide-react";
+import { Camera, ClipboardList, CloudRain, Leaf, Plus, Sprout, SunMedium, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import ThemeToggle from "@/components/ThemeToggle";
 import PlantGrowingConditions from "@/components/PlantGrowingConditions";
 import { addBulkPlantCareEvent, analyzePlantPhoto, createPlant, deletePlant, getGardenWeather, getPlants } from "@/api/plants";
 import { assetUrl } from "@/api/client";
@@ -148,30 +148,14 @@ export default function PlantsPage() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-8 sm:px-6 lg:px-8 sm:pt-12">
-      <div className="flex items-center justify-between">
-        <button type="button" aria-label="Go back" onClick={() => navigate(-1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 dark:bg-white/[0.06]"><ArrowLeft size={20}/></button>
-        <ThemeToggle />
-      </div>
-
-      <header className="mt-7 mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">Our garden</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Plants</h1>
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Keep a photo history and remember how each plant has been cared for.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {plants.length > 0 && (
-            <button onClick={openBulkCare} className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-emerald-800 px-4 text-sm font-medium text-emerald-900 dark:border-emerald-500 dark:text-emerald-300">
-              <ClipboardList size={17}/>Log care
-            </button>
-          )}
-          <button onClick={() => { setShowForm(true); setIdentifyImage(null); setIdentification(null); }} className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-emerald-900 px-4 text-sm font-medium text-white dark:bg-emerald-700"><Plus size={17}/>Add plant</button>
-        </div>
-      </header>
+    <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-6 sm:px-6 lg:px-8 sm:pt-10">
+      <PageHeader title="Plants" actions={<>
+        {plants.length > 0 && <button type="button" onClick={openBulkCare} className="nook-fill flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-emerald-800 dark:text-emerald-300"><ClipboardList size={18} />Log care</button>}
+        <button type="button" aria-label="Add plant" title="Add plant" onClick={() => { setShowForm(true); setIdentifyImage(null); setIdentification(null); }} className="nook-header-action nook-primary"><Plus size={22} /></button>
+      </>} />
 
       {weather && (
-        <section className="mb-6 rounded-3xl bg-sky-50 p-5 dark:bg-sky-400/[0.06]">
+        <section className="mb-6 rounded-3xl bg-sky-50 p-5 dark:bg-sky-400/[0.15]">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">Malta today</p>
@@ -192,10 +176,10 @@ export default function PlantsPage() {
 
       {error && <div className="mb-5 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{error}</div>}
       {bulkCareSuccess && <div role="status" className="mb-5 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-300">{bulkCareSuccess}</div>}
-      {loading && <div className="rounded-3xl bg-stone-100 p-8 text-center text-sm text-stone-500 dark:bg-white/[0.045]">Loading plants...</div>}
+      {loading && <div className="nook-card rounded-3xl p-8 text-center text-sm text-stone-500">Loading plants...</div>}
 
       {!loading && plants.length === 0 && (
-        <button onClick={() => { setShowForm(true); setIdentifyImage(null); setIdentification(null); }} className="w-full rounded-3xl bg-emerald-50 px-6 py-12 text-center dark:bg-emerald-400/[0.06]">
+        <button onClick={() => { setShowForm(true); setIdentifyImage(null); setIdentification(null); }} className="w-full rounded-3xl bg-emerald-50 px-6 py-12 text-center dark:bg-emerald-400/[0.13]">
           <Sprout size={34} className="mx-auto text-emerald-700"/>
           <p className="mt-4 font-medium">Add your first plant</p>
           <p className="mt-1 text-sm text-stone-500">Start with one of the citrus plants or herbs and build its history from today.</p>
@@ -204,11 +188,11 @@ export default function PlantsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {plants.map((plant) => (
-          <article key={plant.id} onClick={() => navigate(`/plants/${plant.id}`)} className="group cursor-pointer overflow-hidden rounded-3xl border border-stone-200 bg-white dark:border-white/[0.07] dark:bg-white/[0.035]">
+          <article key={plant.id} onClick={() => navigate(`/plants/${plant.id}`)} className="nook-card group cursor-pointer overflow-hidden rounded-3xl">
             {plant.coverImageUrl ? (
               <img src={assetUrl(plant.coverImageUrl) ?? ""} alt="" className="h-44 w-full object-cover"/>
             ) : (
-              <div className="flex h-44 items-center justify-center bg-emerald-50 dark:bg-emerald-400/[0.06]"><Leaf size={42} className="text-emerald-700"/></div>
+              <div className="flex h-44 items-center justify-center bg-emerald-50 dark:bg-emerald-400/[0.13]"><Leaf size={42} className="text-emerald-700"/></div>
             )}
             <div className="p-5">
               <div className="flex items-start justify-between gap-3">
@@ -216,7 +200,7 @@ export default function PlantsPage() {
                 <button type="button" aria-label={`Delete ${plant.name}`} onClick={(e) => void remove(e, plant)} className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 hover:bg-red-50 hover:text-red-600"><Trash2 size={16}/></button>
               </div>
               <div className="mt-4 flex flex-wrap gap-2 text-xs text-stone-500">
-                {plant.location && <span className="rounded-full bg-stone-100 px-2.5 py-1 dark:bg-white/[0.06]">{plant.location}</span>}
+                {plant.location && <span className="rounded-full bg-fill px-2.5 py-1">{plant.location}</span>}
                 {plant.lastWateredAtUtc && <span className="rounded-full bg-blue-50 px-2.5 py-1 dark:bg-blue-400/10">Watered {formatDay(plant.lastWateredAtUtc)}</span>}
               </div>
             </div>
@@ -256,9 +240,9 @@ export default function PlantsPage() {
                   {selectedPlantIds.length === plants.length ? "Clear all" : "Select all"}
                 </button>
               </div>
-              <div className="mt-3 max-h-48 overflow-y-auto rounded-2xl border border-stone-200 dark:border-white/10">
+              <div className="nook-card mt-3 max-h-48 overflow-y-auto rounded-2xl">
                 {plants.map((plant) => (
-                  <label key={plant.id} className="flex cursor-pointer items-center gap-3 border-b border-stone-100 px-4 py-3 last:border-b-0 dark:border-white/[0.06]">
+                  <label key={plant.id} className="flex cursor-pointer items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
                     <input
                       type="checkbox"
                       checked={selectedPlantIds.includes(plant.id)}
@@ -278,19 +262,19 @@ export default function PlantsPage() {
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <label className="grid gap-2 text-sm font-medium">
                 Activity
-                <select required value={bulkCareType} onChange={(e) => setBulkCareType(e.target.value)} disabled={bulkCareSaving} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-3 dark:border-white/10 dark:bg-white/5">
+                <select required value={bulkCareType} onChange={(e) => setBulkCareType(e.target.value)} disabled={bulkCareSaving} className="nook-field h-12 rounded-2xl px-3">
                   {careTypes.map((type) => <option key={type} value={type}>{type}</option>)}
                 </select>
               </label>
               <label className="grid gap-2 text-sm font-medium">
                 Date and time
-                <input required type="datetime-local" value={bulkCareOccurredAt} onChange={(e) => setBulkCareOccurredAt(e.target.value)} disabled={bulkCareSaving} className="h-12 min-w-0 rounded-2xl border border-stone-200 bg-stone-50 px-3 dark:border-white/10 dark:bg-white/5"/>
+                <input required type="datetime-local" value={bulkCareOccurredAt} onChange={(e) => setBulkCareOccurredAt(e.target.value)} disabled={bulkCareSaving} className="nook-field h-12 min-w-0 rounded-2xl px-3"/>
               </label>
             </div>
 
             <label className="mt-4 grid gap-2 text-sm font-medium">
               Notes (optional)
-              <textarea value={bulkCareNotes} onChange={(e) => setBulkCareNotes(e.target.value)} disabled={bulkCareSaving} placeholder="e.g. watered thoroughly after checking soil" className="min-h-24 rounded-2xl border border-stone-200 bg-stone-50 p-4 dark:border-white/10 dark:bg-white/5"/>
+              <textarea value={bulkCareNotes} onChange={(e) => setBulkCareNotes(e.target.value)} disabled={bulkCareSaving} placeholder="e.g. watered thoroughly after checking soil" className="nook-field min-h-24 rounded-2xl p-4"/>
             </label>
 
             <div className="mt-5 flex justify-end gap-2">
@@ -308,7 +292,7 @@ export default function PlantsPage() {
           <form onSubmit={submit} onMouseDown={(e) => e.stopPropagation()} className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[2rem] bg-white p-6 shadow-2xl dark:bg-stone-900">
             <h2 className="text-xl font-semibold">Add plant</h2>
 
-            <div className="mt-5 rounded-3xl bg-emerald-50 p-4 dark:bg-emerald-400/[0.06]">
+            <div className="mt-5 rounded-3xl bg-emerald-50 p-4 dark:bg-emerald-400/[0.13]">
               <div className="flex items-center gap-2">
                 <Camera size={18} className="text-emerald-700 dark:text-emerald-400" />
                 <p className="text-sm font-medium">Identify from a photo</p>
@@ -334,7 +318,7 @@ export default function PlantsPage() {
                   type="button"
                   onClick={() => void identifyPlant()}
                   disabled={identifying}
-                  className="mt-2 w-full rounded-full border border-emerald-800 py-2.5 text-sm font-medium text-emerald-800 disabled:opacity-40 dark:border-emerald-500 dark:text-emerald-300"
+                  className="nook-fill mt-2 min-h-11 w-full rounded-full text-sm font-medium text-emerald-800 disabled:opacity-40 dark:text-emerald-300"
                 >
                   {identifying ? "Identifying..." : "Identify plant & situation"}
                 </button>
@@ -364,14 +348,14 @@ export default function PlantsPage() {
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <input required placeholder="Name *" value={form.name} onChange={e => setForm({...form,name:e.target.value})} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5"/>
-              <input placeholder="Species" value={form.species ?? ""} onChange={e => setForm({...form,species:e.target.value})} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5"/>
-              <input placeholder="Variety" value={form.variety ?? ""} onChange={e => setForm({...form,variety:e.target.value})} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5"/>
-              <input placeholder="Location e.g. terrace" value={form.location ?? ""} onChange={e => setForm({...form,location:e.target.value})} className="h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5"/>
+              <input required placeholder="Name *" value={form.name} onChange={e => setForm({...form,name:e.target.value})} className="nook-field h-12 rounded-2xl px-4"/>
+              <input placeholder="Species" value={form.species ?? ""} onChange={e => setForm({...form,species:e.target.value})} className="nook-field h-12 rounded-2xl px-4"/>
+              <input placeholder="Variety" value={form.variety ?? ""} onChange={e => setForm({...form,variety:e.target.value})} className="nook-field h-12 rounded-2xl px-4"/>
+              <input placeholder="Location e.g. terrace" value={form.location ?? ""} onChange={e => setForm({...form,location:e.target.value})} className="nook-field h-12 rounded-2xl px-4"/>
               <label className="grid gap-1 text-xs font-medium text-stone-500">Date acquired (optional)
-                <input type="date" value={form.acquiredDate ?? ""} onChange={e => setForm({...form,acquiredDate:e.target.value || null})} className="text-sm font-normal text-stone-900 dark:text-stone-100 h-12 rounded-2xl border border-stone-200 bg-stone-50 px-4 dark:border-white/10 dark:bg-white/5 sm:col-span-2"/>
+                <input type="date" value={form.acquiredDate ?? ""} onChange={e => setForm({...form,acquiredDate:e.target.value || null})} className="nook-field font-normal h-12 rounded-2xl px-4 sm:col-span-2"/>
               </label>
-              <textarea placeholder="Notes" value={form.notes ?? ""} onChange={e => setForm({...form,notes:e.target.value})} className="min-h-24 rounded-2xl border border-stone-200 bg-stone-50 p-4 dark:border-white/10 dark:bg-white/5 sm:col-span-2"/>
+              <textarea placeholder="Notes" value={form.notes ?? ""} onChange={e => setForm({...form,notes:e.target.value})} className="nook-field min-h-24 rounded-2xl p-4 sm:col-span-2"/>
             </div>
             <PlantGrowingConditions value={form} onChange={(patch) => setForm((current) => ({ ...current, ...patch }))} />
             <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setShowForm(false); setIdentifyImage(null); setIdentification(null); }} className="rounded-full px-4 py-2.5 text-sm">Cancel</button><button className="rounded-full bg-emerald-900 px-5 py-2.5 text-sm font-medium text-white dark:bg-emerald-700">Add plant</button></div>

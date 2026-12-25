@@ -21,16 +21,7 @@ function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label="Toggle dark mode"
-      className="
-        flex h-11 w-11 items-center justify-center
-        rounded-full
-        bg-stone-100 text-stone-700
-        transition
-        hover:bg-stone-200
-        dark:bg-stone-800
-        dark:text-stone-200
-        dark:hover:bg-stone-700
-      "
+      className=" nook-fill flex h-11 w-11 items-center justify-center rounded-full text-stone-700 dark:text-stone-200 "
     >
       {theme === "dark" ? (
         <Sun size={20} />

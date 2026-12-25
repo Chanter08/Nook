@@ -69,44 +69,44 @@ export default function CookingMode({ recipe, initialServings, onClose, onFinish
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5">
       <header className="flex items-start justify-between gap-3">
         <div><p className="text-sm text-emerald-700 dark:text-emerald-300">Cooking mode</p><h1 className="text-2xl font-semibold">{recipe.name}</h1></div>
-        <button type="button" onClick={close} className="rounded-full bg-stone-100 px-4 py-2 text-sm dark:bg-white/10">Exit</button>
+        <button type="button" onClick={close} className="nook-fill rounded-full px-4 py-2 text-sm">Exit</button>
       </header>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <label className="flex items-center gap-2">Servings
-          <button type="button" disabled={servings <= 1} onClick={() => setServings(s => Math.max(1,s-1))} className="rounded-xl border px-3 py-2">−</button>
+          <button type="button" disabled={servings <= 1} onClick={() => setServings(s => Math.max(1,s-1))} className="nook-fill h-11 w-11 rounded-full text-lg">−</button>
           <span className="min-w-6 text-center font-semibold">{servings}</span>
-          <button type="button" disabled={servings >= 100} onClick={() => setServings(s => Math.min(100,s+1))} className="rounded-xl border px-3 py-2">+</button>
+          <button type="button" disabled={servings >= 100} onClick={() => setServings(s => Math.min(100,s+1))} className="nook-fill h-11 w-11 rounded-full text-lg">+</button>
         </label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={keepAwake} onChange={e => setKeepAwake(e.target.checked)} /> Keep screen awake</label>
+        <label className="flex items-center gap-2"><input type="checkbox" className="nook-switch" checked={keepAwake} onChange={e => setKeepAwake(e.target.checked)} /> Keep screen awake</label>
       </div>
       <p className="text-xs text-stone-500 dark:text-stone-400">{wakeStatus}. Ingredient amounts scale; quantities in written steps may need manual adjustment.</p>
       <GradientProgress label="Cooking progress" value={step+1} max={Math.max(1,steps.length)} valueText={step===-1?"Preparing ingredients":`Step ${step+1} of ${steps.length}`}/>
       {step === -1 ? <div>
         <h2 className="mb-3 text-xl font-semibold">Get your ingredients ready</h2>
         <p className="mb-3 text-sm text-stone-500 dark:text-stone-400">{checked.length} of {recipe.ingredients.length} ready</p>
-        <div className="divide-y rounded-2xl border border-stone-200 dark:divide-white/10 dark:border-white/10">
+        <div className="nook-card divide-y rounded-2xl">
           {recipe.ingredients.map(i => <label key={i.id} className="flex cursor-pointer items-start gap-3 p-4 text-base">
             <input type="checkbox" checked={checked.includes(i.id)} onChange={e => setChecked(old => e.target.checked ? [...old,i.id] : old.filter(id=>id!==i.id))} className="mt-1 h-5 w-5 accent-emerald-700" />
             <span className={checked.includes(i.id) ? "line-through opacity-60" : ""}>{i.name} <strong>{i.quantity === null ? "" : Number((i.quantity*servings/base).toFixed(2))} {i.unit ?? ""}</strong>{i.notes && <small className="block text-stone-500 dark:text-stone-400">{i.notes}</small>}</span>
           </label>)}
         </div>
-      </div> : <div className="flex-1 rounded-3xl bg-stone-100 p-6 dark:bg-white/5">
+      </div> : <div className="nook-card flex-1 rounded-3xl p-6">
         <p className="mb-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">Step {step+1} of {steps.length}</p>
         <p className="text-xl leading-relaxed sm:text-2xl">{steps[step]?.instruction}</p>
       </div>}
-      <details className="rounded-2xl border border-stone-200 p-4 dark:border-white/10" open={deadline !== null || undefined}>
+      <details className="nook-card rounded-2xl p-4" open={deadline !== null || undefined}>
         <summary className="cursor-pointer font-semibold">Kitchen timer {deadline !== null && "· "+Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0")}</summary>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <label className="text-sm">Minutes <input type="number" min="0.1" max="1440" step="0.1" value={minutes} onChange={e=>setMinutes(e.target.value)} className="w-24 rounded-xl border bg-transparent p-2" /></label>
-          <button type="button" disabled={!Number.isFinite(Number(minutes)) || Number(minutes)<=0 || Number(minutes)>1440} onClick={()=>{const time=Date.now();setNow(time);setDeadline(time+Number(minutes)*60000);}} className="rounded-xl bg-emerald-800 px-3 py-2 text-white">Start</button>
-          {deadline !== null && <button type="button" onClick={()=>setDeadline(null)} className="rounded-xl border px-3 py-2">Reset</button>}
+          <label className="text-sm">Minutes <input type="number" min="0.1" max="1440" step="0.1" value={minutes} onChange={e=>setMinutes(e.target.value)} className="nook-field w-24 rounded-xl p-2" /></label>
+          <button type="button" disabled={!Number.isFinite(Number(minutes)) || Number(minutes)<=0 || Number(minutes)>1440} onClick={()=>{const time=Date.now();setNow(time);setDeadline(time+Number(minutes)*60000);}} className="rounded-xl bg-emerald-900 px-3 py-2 text-white">Start</button>
+          {deadline !== null && <button type="button" onClick={()=>setDeadline(null)} className="nook-fill min-h-11 rounded-full px-4 text-sm font-medium">Reset</button>}
           {finishedTimer && <strong role="alert" className="text-amber-700 dark:text-amber-300">Time is up!</strong>}
         </div>
         <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">The timer continues by elapsed time while this screen is open. No background alarm is guaranteed.</p>
       </details>
       <footer className="mt-auto flex gap-3">
-        <button type="button" disabled={step < 0} onClick={()=>setStep(s=>s-1)} className="flex-1 rounded-2xl border p-4 font-medium disabled:opacity-40">Back</button>
-        <button type="button" onClick={next} className="flex-[2] rounded-2xl bg-emerald-800 p-4 font-semibold text-white">{step===-1 && steps.length>0 ? "Start cooking" : step<steps.length-1 ? "Next step" : "Finish & review pantry"}</button>
+        <button type="button" disabled={step < 0} onClick={()=>setStep(s=>s-1)} className="nook-fill flex-1 rounded-2xl p-4 font-medium disabled:opacity-40">Back</button>
+        <button type="button" onClick={next} className="flex-[2] rounded-2xl bg-emerald-900 p-4 font-semibold text-white">{step===-1 && steps.length>0 ? "Start cooking" : step<steps.length-1 ? "Next step" : "Finish & review pantry"}</button>
       </footer>
     </div>
   </section>;
