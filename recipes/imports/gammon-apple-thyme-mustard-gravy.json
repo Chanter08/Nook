@@ -1,0 +1,120 @@
+{
+  "name": "Apple, Thyme and Mustard Gravy for Gammon",
+  "description": "A richer, flour-thickened gravy for gammon, roast potatoes and carrots. Use the optional savoury adjustments if the original gravy tastes bland, adding them gradually to avoid excess salt.",
+  "prepTimeMinutes": 10,
+  "cookTimeMinutes": 20,
+  "servings": 8,
+  "mealTypes": [
+    "Sauce"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Chicken stock",
+      "quantity": 250,
+      "unit": "ml",
+      "notes": "Low-salt"
+    },
+    {
+      "name": "Apple juice",
+      "quantity": 150,
+      "unit": "ml",
+      "notes": null
+    },
+    {
+      "name": "Shallot",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Finely chopped"
+    },
+    {
+      "name": "Dijon mustard",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Wholegrain mustard",
+      "quantity": 1,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Apple cider vinegar",
+      "quantity": 1,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Thyme",
+      "quantity": 2,
+      "unit": "sprig",
+      "notes": "Fresh"
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 40,
+      "unit": "g",
+      "notes": "25 g for gravy; 15 g optional cold butter to finish"
+    },
+    {
+      "name": "Plain flour",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Gammon roasting juices",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": "2–3 tbsp, optional if not available; taste first for salt"
+    },
+    {
+      "name": "Black pepper",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    },
+    {
+      "name": "Worcestershire sauce",
+      "quantity": 1,
+      "unit": "tsp",
+      "notes": "Optional, increase to 2 tsp if needed"
+    },
+    {
+      "name": "Chicken stock cube",
+      "quantity": 0.5,
+      "unit": "each",
+      "notes": "Optional, add gradually only if needed"
+    },
+    {
+      "name": "Dark soy sauce",
+      "quantity": 0.5,
+      "unit": "tsp",
+      "notes": "Optional"
+    },
+    {
+      "name": "Garlic powder",
+      "quantity": 0.5,
+      "unit": "tsp",
+      "notes": "Optional"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Melt 25 g butter in a saucepan over medium heat and gently sauté the finely chopped shallot until soft but not browned."
+    },
+    {
+      "instruction": "Stir in the flour and cook for a minute, then gradually whisk in the stock and apple juice to make a smooth gravy."
+    },
+    {
+      "instruction": "Add Dijon, wholegrain mustard, cider vinegar, thyme and black pepper. Simmer gently for 10–15 minutes until the gravy coats the back of a spoon."
+    },
+    {
+      "instruction": "Add 2–3 tbsp roasting juices if available and not excessively salty. Taste. If bland, try a little Worcestershire, crumbled stock cube, dark soy or garlic powder, adding gradually; simmer another 5–10 minutes if needed. Adjust with a few drops of vinegar if too sweet."
+    },
+    {
+      "instruction": "Strain if a smooth restaurant-style gravy is desired, remove from the heat and whisk in 15 g cold butter if desired. Serve warm."
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "name": "Honey, Orange and Dijon Glazed Christmas Gammon",
+  "description": "Festive gammon gently simmered in apple juice and Christmas spices, then roasted with a glossy honey, orange and mustard glaze. Serves 8–10; timings assume a 2 kg uncooked boneless joint.",
+  "prepTimeMinutes": 20,
+  "cookTimeMinutes": 145,
+  "servings": 8,
+  "mealTypes": [
+    "Dinner"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Gammon joint",
+      "quantity": 2000,
+      "unit": "g",
+      "notes": "Uncooked boneless, unsmoked; leave whole with rind and fat on for simmering"
+    },
+    {
+      "name": "Onion",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Quartered"
+    },
+    {
+      "name": "Carrot",
+      "quantity": 2,
+      "unit": "each",
+      "notes": "Roughly chopped"
+    },
+    {
+      "name": "Apple juice",
+      "quantity": 500,
+      "unit": "ml",
+      "notes": "Unsweetened"
+    },
+    {
+      "name": "Bay leaves",
+      "quantity": 2,
+      "unit": "each",
+      "notes": null
+    },
+    {
+      "name": "Cinnamon stick",
+      "quantity": 1,
+      "unit": "each",
+      "notes": null
+    },
+    {
+      "name": "Star anise",
+      "quantity": 2,
+      "unit": "each",
+      "notes": null
+    },
+    {
+      "name": "Black peppercorns",
+      "quantity": 1,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Water",
+      "quantity": 2000,
+      "unit": "ml",
+      "notes": "Approximately; enough to cover"
+    },
+    {
+      "name": "Honey",
+      "quantity": 100,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Dark brown sugar",
+      "quantity": 45,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Dijon mustard",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Wholegrain mustard",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Orange",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Zest and juice"
+    },
+    {
+      "name": "Apple cider vinegar",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Worcestershire sauce",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 20,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Whole cloves",
+      "quantity": 12,
+      "unit": "each",
+      "notes": "Optional, for decoration"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Check the package instructions; if the manufacturer recommends soaking or rinsing the cured joint first, follow those directions. Place the whole gammon in a deep pot with onion, carrots, apple juice, bay, cinnamon, star anise and peppercorns. Add enough cold water to cover."
+    },
+    {
+      "instruction": "Bring to a gentle simmer, skim any foam and cook according to the package (typically about 20 minutes per 450 g plus 20 minutes, around 109 minutes for 2 kg). Keep submerged; confirm the centre reaches 70°C for 2 minutes."
+    },
+    {
+      "instruction": "Combine the honey, sugar, both mustards, orange zest and juice, vinegar, Worcestershire and butter in a small saucepan. Simmer 5–8 minutes until syrupy. Reserve some in a separate clean jug for serving."
+    },
+    {
+      "instruction": "Heat the oven to 190°C conventional or 170°C fan. Lift the gammon onto a roasting tray. Remove the rind carefully, leaving 5–10 mm fat, and score shallow diamonds without cutting the meat. Add cloves if desired."
+    },
+    {
+      "instruction": "Brush generously with glaze and roast 25–35 minutes, basting every 10 minutes until deeply golden and lacquered. Watch the honey so it does not burn."
+    },
+    {
+      "instruction": "Rest loosely covered for 15 minutes. Remove decorative cloves if used, carve thinly and serve with the reserved glaze and roasted orange halves if desired."
+    }
+  ]
+}

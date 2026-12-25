@@ -1,0 +1,66 @@
+{
+  "name": "Apple and Mustard Jus for Gammon",
+  "description": "A lighter, buttery apple and mustard reduction to pour over gammon. It needs no roasting juices, so it can be prepared ahead.",
+  "prepTimeMinutes": 10,
+  "cookTimeMinutes": 20,
+  "servings": 8,
+  "mealTypes": [
+    "Sauce"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Apple juice",
+      "quantity": 150,
+      "unit": "ml",
+      "notes": "Cloudy"
+    },
+    {
+      "name": "Chicken stock",
+      "quantity": 200,
+      "unit": "ml",
+      "notes": "Unsalted"
+    },
+    {
+      "name": "Shallot",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Finely chopped"
+    },
+    {
+      "name": "Dijon mustard",
+      "quantity": 1,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Apple cider vinegar",
+      "quantity": 1,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Thyme",
+      "quantity": 2,
+      "unit": "sprig",
+      "notes": "Fresh"
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 25,
+      "unit": "g",
+      "notes": "Cold, diced"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Simmer cloudy apple juice in a small saucepan until reduced by roughly half."
+    },
+    {
+      "instruction": "Add the stock, shallot, Dijon, cider vinegar and thyme. Simmer gently until slightly concentrated and balanced; strain out the shallot and thyme."
+    },
+    {
+      "instruction": "Just before serving, remove from heat and whisk in cold butter a little at a time for a glossy finish. Taste and adjust acidity if needed; avoid extra salt until tasted alongside the gammon."
+    }
+  ]
+}

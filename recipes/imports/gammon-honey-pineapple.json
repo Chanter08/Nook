@@ -1,0 +1,117 @@
+{
+  "name": "Honey and Pineapple Glazed Gammon (Pre-Cooked Joint)",
+  "description": "A 2 kg fully cooked, whole gammon refreshed in pineapple juice with aromatic spices and finished with the original sticky honey and mustard glaze. For an uncooked joint use the Honey, Orange and Dijon Glazed Christmas Gammon recipe instead.",
+  "prepTimeMinutes": 15,
+  "cookTimeMinutes": 100,
+  "servings": 8,
+  "mealTypes": [
+    "Dinner"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Gammon joint",
+      "quantity": 2000,
+      "unit": "g",
+      "notes": "Fully cooked; remove packaging and net"
+    },
+    {
+      "name": "Pineapple juice",
+      "quantity": 210,
+      "unit": "ml",
+      "notes": "150 ml for roasting and 60 ml for glaze"
+    },
+    {
+      "name": "Pineapple slices",
+      "quantity": 4,
+      "unit": "each",
+      "notes": "Enough to arrange over or around the joint"
+    },
+    {
+      "name": "Thyme",
+      "quantity": 2,
+      "unit": "sprig",
+      "notes": "Fresh"
+    },
+    {
+      "name": "Cinnamon stick",
+      "quantity": 1,
+      "unit": "each",
+      "notes": null
+    },
+    {
+      "name": "Honey",
+      "quantity": 3,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Dark brown sugar",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Dijon mustard",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Wholegrain mustard",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Apple cider vinegar",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Ground ginger",
+      "quantity": 0.5,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Ground cinnamon",
+      "quantity": 0.25,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 15,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Black pepper",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Confirm the label says fully cooked and follow its reheating instructions. Remove the plastic wrapping and netting. Leave the joint whole, and pat the surface dry."
+    },
+    {
+      "instruction": "Heat the oven to 170°C fan. Score shallow diamonds in the fat without cutting deeply into the meat. Set in a roasting dish with 150 ml pineapple juice, pineapple slices, thyme, cinnamon stick and a little black pepper."
+    },
+    {
+      "instruction": "Cover with foil and warm for roughly 60–90 minutes, depending on thickness, starting temperature and package directions. Do not rely on time alone."
+    },
+    {
+      "instruction": "For the glaze, combine 60 ml pineapple juice, honey, brown sugar, both mustards, cider vinegar, ground ginger, ground cinnamon and black pepper. Simmer for 5–8 minutes until syrupy, take off the heat and stir in 15 g butter."
+    },
+    {
+      "instruction": "Uncover for the final 15–25 minutes and brush the joint with glaze. Baste again as needed, watching for burning. Check the centre reaches 74°C when reheated, or follow the manufacturer's specific safe reheating guidance. Reserve any serving glaze before it contacts the joint."
+    },
+    {
+      "instruction": "Rest loosely covered 15 minutes, slice and serve with pineapple and apple-thyme-mustard gravy or apple and mustard jus."
+    }
+  ]
+}

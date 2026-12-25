@@ -1,0 +1,72 @@
+{
+  "name": "Honey, Orange and Dijon Gammon Glaze",
+  "description": "The original Christmas gammon glaze as a standalone sauce. Enough for a 2 kg joint. Optional: 1–2 tbsp dark rum or bourbon for the festive variation.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 8,
+  "servings": 8,
+  "mealTypes": [
+    "Sauce"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Honey",
+      "quantity": 100,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Dark brown sugar",
+      "quantity": 45,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Dijon mustard",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Wholegrain mustard",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Orange",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Zest and juice"
+    },
+    {
+      "name": "Apple cider vinegar",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Worcestershire sauce",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 20,
+      "unit": "g",
+      "notes": null
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Zest and juice the orange. Combine with honey, sugar, both mustards, cider vinegar, Worcestershire sauce and butter in a saucepan."
+    },
+    {
+      "instruction": "Simmer gently for 5–8 minutes, stirring, until thick and glossy. If using the optional rum or bourbon, stir it in before simmering."
+    },
+    {
+      "instruction": "Reserve some in a clean jug for serving. Brush the remaining glaze over the gammon and baste during the final roast, watching carefully to prevent burning."
+    }
+  ]
+}
