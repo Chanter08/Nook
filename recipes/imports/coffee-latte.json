@@ -1,0 +1,46 @@
+{
+  "name": "Caffè Latte",
+  "description": "Double espresso with silky steamed milk. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 210,
+      "unit": "ml",
+      "notes": "180-240 ml, to taste"
+    },
+    {
+      "name": "Vanilla syrup",
+      "quantity": 15,
+      "unit": "ml",
+      "notes": "Optional, 15-30 ml"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Add the syrup to the cup, if using."
+    },
+    {
+      "instruction": "Brew a double espresso (18 g coffee in, about 36-40 g out) into the cup."
+    },
+    {
+      "instruction": "Froth 180-240 ml cold milk on Steamed Milk or Thin Froth."
+    },
+    {
+      "instruction": "Pour the milk over the espresso."
+    }
+  ]
+}

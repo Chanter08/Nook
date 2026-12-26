@@ -46,7 +46,7 @@ export interface RecipeCategoryOption {
 const categoryOrder = [
   "Breakfast", "Lunch", "Dinner", "Appetiser", "Starter", "Side", "Snack",
   "Dessert", "Bread", "Baking", "Dough", "Sauce", "Dip", "Spread",
-  "Marinade", "Condiment", "Drink",
+  "Marinade", "Condiment", "Drink", "Coffee",
 ];
 
 function categoryRank(category: string) {

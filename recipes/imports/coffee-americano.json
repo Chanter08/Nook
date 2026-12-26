@@ -1,0 +1,34 @@
+{
+  "name": "Caffè Americano",
+  "description": "Double espresso lengthened with hot water. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 3,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Water",
+      "quantity": 150,
+      "unit": "ml",
+      "notes": "Hot; 120-180 ml, to taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Dispense 120-180 ml hot water into the cup."
+    },
+    {
+      "instruction": "Brew a double espresso and pour it over the water."
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "name": "Banana Bread Latte",
+  "description": "Oat latte with homemade banana, brown sugar and cinnamon syrup. The syrup makes enough for several drinks; other amounts are for one. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 10,
+  "cookTimeMinutes": 10,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Banana",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Ripe, sliced; for the syrup"
+    },
+    {
+      "name": "Brown sugar",
+      "quantity": 100,
+      "unit": "g",
+      "notes": "For the syrup"
+    },
+    {
+      "name": "Water",
+      "quantity": 120,
+      "unit": "ml",
+      "notes": "For the syrup"
+    },
+    {
+      "name": "Ground cinnamon",
+      "quantity": 1,
+      "unit": "g",
+      "notes": "For the syrup"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Oat milk",
+      "quantity": 180,
+      "unit": "ml"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Simmer the banana, brown sugar, water and cinnamon for 10 minutes, then strain and cool."
+    },
+    {
+      "instruction": "Brew a double espresso (18 g coffee in, about 36-40 g out) into the cup."
+    },
+    {
+      "instruction": "Stir in 15-30 ml of the banana syrup."
+    },
+    {
+      "instruction": "Froth 180 ml cold oat milk on Steamed Milk and pour over. Refrigerate the remaining syrup and use within a few days."
+    }
+  ]
+}

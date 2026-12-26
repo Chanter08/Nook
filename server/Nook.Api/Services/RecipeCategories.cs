@@ -5,7 +5,7 @@ namespace Nook.Api.Services;
 public static class RecipeCategories
 {
     public static readonly string[] MealSlots = ["Breakfast", "Lunch", "Dinner", "Snack"];
-    public static readonly string[] Components = ["Bread", "Dough", "Side", "Sauce", "Spread", "Dessert", "Drink", "Marinade", "Condiment", "Dip", "Baking"];
+    public static readonly string[] Components = ["Bread", "Dough", "Side", "Sauce", "Spread", "Dessert", "Drink", "Marinade", "Condiment", "Dip", "Baking", "Coffee"];
     public static bool IsComponent(IEnumerable<string> categories) =>
         categories.Any(c => Components.Contains(c, StringComparer.OrdinalIgnoreCase));
     public static bool SupportsAutomaticMeal(Recipe recipe, string mealType)
@@ -26,6 +26,7 @@ public static class RecipeCategories
         "spread" or "dip" or "schmear" or "condiment" => ["Spread"],
         "dessert" or "sweet" => ["Dessert"],
         "drink" or "beverage" => ["Drink"],
+        "coffee" => ["Coffee"],
         "marinade" => ["Marinade"],
         "baking" => ["Baking"],
         "snack" => ["Snack"],

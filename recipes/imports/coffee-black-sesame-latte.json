@@ -1,0 +1,59 @@
+{
+  "name": "Iced Black Sesame Latte",
+  "description": "Nutty black sesame and honey milk with espresso. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Black sesame paste",
+      "quantity": 15,
+      "unit": "g"
+    },
+    {
+      "name": "Honey",
+      "quantity": 20,
+      "unit": "g"
+    },
+    {
+      "name": "Water",
+      "quantity": 15,
+      "unit": "ml",
+      "notes": "Hot"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 180,
+      "unit": "ml",
+      "notes": "Cold"
+    },
+    {
+      "name": "Ice cubes",
+      "quantity": null,
+      "unit": null,
+      "notes": "To fill the glass"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Mix the sesame paste, honey and hot water until smooth."
+    },
+    {
+      "instruction": "Stir in 180 ml cold milk and add ice."
+    },
+    {
+      "instruction": "Brew a double espresso and pour it over."
+    }
+  ]
+}

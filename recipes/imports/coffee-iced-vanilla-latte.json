@@ -1,0 +1,46 @@
+{
+  "name": "Iced Vanilla Latte",
+  "description": "Cold vanilla milk with espresso poured over. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Vanilla syrup",
+      "quantity": 20,
+      "unit": "ml",
+      "notes": "15-30 ml, to taste"
+    },
+    {
+      "name": "Ice cubes",
+      "quantity": null,
+      "unit": null,
+      "notes": "To fill the glass"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 180,
+      "unit": "ml",
+      "notes": "Cold"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Mix the vanilla syrup and 180 ml cold milk in a glass, then add ice."
+    },
+    {
+      "instruction": "Brew a double espresso and pour it over the top."
+    }
+  ]
+}

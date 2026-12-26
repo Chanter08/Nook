@@ -1,0 +1,40 @@
+{
+  "name": "Vanilla Coffee Syrup",
+  "description": "Simple vanilla syrup for lattes and cold foam. Makes about 350 ml, or about 23 servings of 15 ml. Keeps 2-3 weeks in the fridge.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 5,
+  "servings": 23,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Sugar",
+      "quantity": 200,
+      "unit": "g"
+    },
+    {
+      "name": "Water",
+      "quantity": 240,
+      "unit": "ml"
+    },
+    {
+      "name": "Vanilla extract",
+      "quantity": 15,
+      "unit": "ml"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Simmer the sugar and water, stirring, until the sugar dissolves."
+    },
+    {
+      "instruction": "Take off the heat and stir in the vanilla extract."
+    },
+    {
+      "instruction": "Cool, then store in a clean sealed bottle in the fridge."
+    }
+  ]
+}

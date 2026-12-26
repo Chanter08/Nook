@@ -1,0 +1,49 @@
+{
+  "name": "Espresso Tonic",
+  "description": "Bright, sparkling iced coffee with citrus. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Ice cubes",
+      "quantity": null,
+      "unit": null,
+      "notes": "To fill the glass"
+    },
+    {
+      "name": "Tonic water",
+      "quantity": 135,
+      "unit": "ml",
+      "notes": "Cold; 120-150 ml, to taste"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Orange",
+      "quantity": 1,
+      "unit": "slice",
+      "notes": "Or lemon"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Fill a glass with ice and add 120-150 ml tonic water."
+    },
+    {
+      "instruction": "Brew a double espresso and pour it in slowly, as it will foam up."
+    },
+    {
+      "instruction": "Add an orange or lemon slice."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Coconut Cloud Coffee",
+  "description": "Iced coconut water and espresso with coconut cream. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Ice cubes",
+      "quantity": null,
+      "unit": null,
+      "notes": "To fill the glass"
+    },
+    {
+      "name": "Coconut water",
+      "quantity": 180,
+      "unit": "ml",
+      "notes": "Cold"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Coconut cream",
+      "quantity": 30,
+      "unit": "ml"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Pour 180 ml cold coconut water over ice."
+    },
+    {
+      "instruction": "Brew a double espresso and pour it in."
+    },
+    {
+      "instruction": "Top with 30 ml coconut cream."
+    }
+  ]
+}

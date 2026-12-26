@@ -77,6 +77,8 @@ public class WeeklyMealPlannerTests
         Assert.Equal(new[] {"Side"}, RecipeCategories.FromExternal("side"));
         Assert.Equal(new[] {"Dough"}, RecipeCategories.FromExternal("pizza dough"));
         Assert.Equal(new[] {"Dessert"}, RecipeCategories.FromExternal("dessert"));
+        Assert.Equal(new[] {"Coffee"}, RecipeCategories.FromExternal("coffee"));
+        Assert.True(RecipeCategories.IsComponent(["Coffee"]));
     }
 
     [Fact]

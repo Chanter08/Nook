@@ -1,0 +1,56 @@
+{
+  "name": "Cookie Butter Latte",
+  "description": "Biscoff spread melted into espresso with frothed milk. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Biscoff spread",
+      "quantity": 15,
+      "unit": "g"
+    },
+    {
+      "name": "Brown sugar",
+      "quantity": 4,
+      "unit": "g"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 210,
+      "unit": "ml",
+      "notes": "180-240 ml, to taste"
+    },
+    {
+      "name": "Biscoff biscuits",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Crushed, to top"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Brew a double espresso (18 g coffee in, about 36-40 g out) into the cup."
+    },
+    {
+      "instruction": "Stir 15 g Biscoff spread and 4 g brown sugar into the hot espresso until smooth. Keep the spread out of the milk jug."
+    },
+    {
+      "instruction": "Froth 180-240 ml cold milk on Thin Froth and pour over."
+    },
+    {
+      "instruction": "Top with crushed Biscoff. For an iced version, shake the espresso mixture with ice, then add cold milk."
+    }
+  ]
+}
