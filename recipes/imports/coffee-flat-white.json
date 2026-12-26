@@ -1,0 +1,37 @@
+{
+  "name": "Flat White",
+  "description": "Double ristretto with a small amount of velvety milk. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double ristretto"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 135,
+      "unit": "ml",
+      "notes": "120-150 ml, to taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Brew a double ristretto into the cup."
+    },
+    {
+      "instruction": "Froth 120-150 ml cold milk on Steamed Milk."
+    },
+    {
+      "instruction": "Swirl the milk until glossy, then pour steadily into the coffee."
+    }
+  ]
+}

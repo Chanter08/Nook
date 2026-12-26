@@ -1,0 +1,72 @@
+{
+  "name": "Iced Tiramisu Latte",
+  "description": "Iced vanilla latte under a mascarpone cream. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 10,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Ice cubes",
+      "quantity": null,
+      "unit": null,
+      "notes": "To fill the glass"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 150,
+      "unit": "ml",
+      "notes": "Cold"
+    },
+    {
+      "name": "Vanilla syrup",
+      "quantity": 15,
+      "unit": "ml"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Mascarpone",
+      "quantity": 15,
+      "unit": "g"
+    },
+    {
+      "name": "Heavy cream",
+      "quantity": 60,
+      "unit": "ml"
+    },
+    {
+      "name": "Sugar",
+      "quantity": 8,
+      "unit": "g"
+    },
+    {
+      "name": "Cocoa powder",
+      "quantity": null,
+      "unit": null,
+      "notes": "For dusting"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Add ice, 150 ml milk and 15 ml vanilla syrup to a glass."
+    },
+    {
+      "instruction": "Brew a double espresso and pour it over."
+    },
+    {
+      "instruction": "Whisk the mascarpone, cream and sugar until just thick."
+    },
+    {
+      "instruction": "Spoon the cream on top and dust with cocoa."
+    }
+  ]
+}

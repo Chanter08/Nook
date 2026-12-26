@@ -1,0 +1,53 @@
+{
+  "name": "Vanilla Sweet Cream Cold Brew",
+  "description": "Cold brew with a vanilla cream cold foam. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 15,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Coffee beans",
+      "quantity": null,
+      "unit": null,
+      "notes": "Dose recommended by the machine for Cold Brew"
+    },
+    {
+      "name": "Ice cubes",
+      "quantity": null,
+      "unit": null,
+      "notes": "To fill the glass"
+    },
+    {
+      "name": "Heavy cream",
+      "quantity": 60,
+      "unit": "ml"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 30,
+      "unit": "ml",
+      "notes": "Cold"
+    },
+    {
+      "name": "Vanilla syrup",
+      "quantity": 15,
+      "unit": "ml"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Brew 300-350 ml coffee on the Cold Brew setting and pour over ice."
+    },
+    {
+      "instruction": "Put 60 ml cream, 30 ml milk and 15 ml vanilla syrup in the jug and run Cold Foam."
+    },
+    {
+      "instruction": "Spoon the foam over the cold brew."
+    }
+  ]
+}

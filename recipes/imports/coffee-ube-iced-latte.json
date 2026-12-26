@@ -1,0 +1,53 @@
+{
+  "name": "Iced Ube Latte",
+  "description": "Purple yam and condensed milk with espresso. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Ube extract",
+      "quantity": 2.5,
+      "unit": "ml"
+    },
+    {
+      "name": "Condensed milk",
+      "quantity": 30,
+      "unit": "g"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 180,
+      "unit": "ml",
+      "notes": "Cold"
+    },
+    {
+      "name": "Ice cubes",
+      "quantity": null,
+      "unit": null,
+      "notes": "To fill the glass"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Whisk the ube extract and condensed milk into 180 ml cold milk."
+    },
+    {
+      "instruction": "Pour over ice."
+    },
+    {
+      "instruction": "Brew a double espresso and pour it over the top."
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "Brown Sugar Shaken Espresso",
+  "description": "Iced espresso shaken with brown sugar and cinnamon, topped with oat milk. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot; use 36 g for a quad"
+    },
+    {
+      "name": "Brown sugar",
+      "quantity": 20,
+      "unit": "g",
+      "notes": "12-25 g, to taste"
+    },
+    {
+      "name": "Ground cinnamon",
+      "quantity": null,
+      "unit": null,
+      "notes": "Pinch"
+    },
+    {
+      "name": "Ice cubes",
+      "quantity": null,
+      "unit": null,
+      "notes": "To fill the glass"
+    },
+    {
+      "name": "Oat milk",
+      "quantity": 105,
+      "unit": "ml",
+      "notes": "90-120 ml, to taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Brew a double or quad espresso over the brown sugar and cinnamon, then stir until dissolved."
+    },
+    {
+      "instruction": "Shake hard with ice for 15 seconds."
+    },
+    {
+      "instruction": "Pour into a glass and top with 90-120 ml oat milk."
+    }
+  ]
+}

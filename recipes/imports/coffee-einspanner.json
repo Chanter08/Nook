@@ -1,0 +1,49 @@
+{
+  "name": "Einspänner",
+  "description": "Viennese-style black coffee under softly whipped cream. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Heavy cream",
+      "quantity": 45,
+      "unit": "ml",
+      "notes": "Cold"
+    },
+    {
+      "name": "Sugar",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste, for the cream"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Water",
+      "quantity": 90,
+      "unit": "ml",
+      "notes": "Hot"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Lightly whip the cream with a little sugar until thick but still pourable."
+    },
+    {
+      "instruction": "Brew a double espresso and add 90 ml hot water."
+    },
+    {
+      "instruction": "Float the cream on top and drink without stirring."
+    }
+  ]
+}

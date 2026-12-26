@@ -1,0 +1,51 @@
+{
+  "name": "Crème Brûlée Latte",
+  "description": "Vanilla latte topped with shards of burnt sugar. Makes more caramel than one drink needs. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 10,
+  "cookTimeMinutes": 10,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Sugar",
+      "quantity": 50,
+      "unit": "g",
+      "notes": "For the caramel shards"
+    },
+    {
+      "name": "Vanilla syrup",
+      "quantity": 15,
+      "unit": "ml"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 210,
+      "unit": "ml",
+      "notes": "180-240 ml, to taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Melt the sugar in a dry pan until amber. Take care, as it is extremely hot."
+    },
+    {
+      "instruction": "Pour thinly onto baking parchment, cool completely and crush."
+    },
+    {
+      "instruction": "Put 15 ml vanilla syrup in a cup and brew a double espresso over it."
+    },
+    {
+      "instruction": "Froth 180-240 ml cold milk on Thick Froth, pour over and scatter with some of the caramel shards."
+    }
+  ]
+}

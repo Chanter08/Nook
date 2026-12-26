@@ -1,0 +1,51 @@
+{
+  "name": "Caramel Macchiato",
+  "description": "Vanilla milk with the espresso poured in last and caramel on top. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Vanilla syrup",
+      "quantity": 15,
+      "unit": "ml"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 210,
+      "unit": "ml",
+      "notes": "180-240 ml, to taste"
+    },
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Caramel sauce",
+      "quantity": null,
+      "unit": null,
+      "notes": "To drizzle"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Put 15 ml vanilla syrup in a large cup."
+    },
+    {
+      "instruction": "Froth 180-240 ml cold milk on Thin Froth and pour it into the cup."
+    },
+    {
+      "instruction": "Brew a double espresso and pour it slowly through the foam."
+    },
+    {
+      "instruction": "Drizzle with caramel sauce."
+    }
+  ]
+}

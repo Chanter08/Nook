@@ -1,0 +1,47 @@
+{
+  "name": "Pistachio Latte",
+  "description": "Sweet pistachio cream stirred through espresso. For the Ninja Luxe Café Pro.",
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 0,
+  "servings": 1,
+  "imageUrl": null,
+  "mealTypes": [
+    "Coffee"
+  ],
+  "cuisines": [],
+  "ingredients": [
+    {
+      "name": "Espresso beans",
+      "quantity": 18,
+      "unit": "g",
+      "notes": "Double shot, about 36-40 g brewed"
+    },
+    {
+      "name": "Sweetened pistachio cream",
+      "quantity": 15,
+      "unit": "g"
+    },
+    {
+      "name": "Salt",
+      "quantity": null,
+      "unit": null,
+      "notes": "Small pinch"
+    },
+    {
+      "name": "Whole milk",
+      "quantity": 180,
+      "unit": "ml"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Brew a double espresso (18 g coffee in, about 36-40 g out) into the cup."
+    },
+    {
+      "instruction": "Stir in the pistachio cream and salt until smooth."
+    },
+    {
+      "instruction": "Froth 180 ml cold milk on Steamed Milk and pour over."
+    }
+  ]
+}
