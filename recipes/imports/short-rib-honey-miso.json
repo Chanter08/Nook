@@ -1,0 +1,149 @@
+{
+  "name": "Honey and Miso Glazed Short Ribs with Sweet Potato Mash",
+  "description": "Slow-braised bone-in beef short ribs finished with a glossy honey-white miso glaze, served with buttery sweet potato mash and roasted broccoli.",
+  "prepTimeMinutes": 25,
+  "cookTimeMinutes": 215,
+  "servings": 2,
+  "mealTypes": [
+    "Dinner"
+  ],
+  "cuisines": [
+    "Japanese"
+  ],
+  "ingredients": [
+    {
+      "name": "Bone-in beef short ribs",
+      "quantity": 900,
+      "unit": "g",
+      "notes": "Thick-cut; thawed fully in the fridge"
+    },
+    {
+      "name": "Neutral oil",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": "For searing"
+    },
+    {
+      "name": "Beef stock",
+      "quantity": 400,
+      "unit": "ml",
+      "notes": "Low-salt"
+    },
+    {
+      "name": "Garlic",
+      "quantity": 4,
+      "unit": "clove",
+      "notes": "Crushed"
+    },
+    {
+      "name": "Fresh ginger",
+      "quantity": 15,
+      "unit": "g",
+      "notes": "Finely grated"
+    },
+    {
+      "name": "White miso paste",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": "1 tbsp for braise, 1 tbsp for glaze"
+    },
+    {
+      "name": "Light soy sauce",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": "1 tbsp for braise, 1 tbsp for glaze"
+    },
+    {
+      "name": "Honey",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Rice vinegar",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Sweet potatoes",
+      "quantity": 500,
+      "unit": "g",
+      "notes": "Peeled and cut into chunks"
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 20,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Milk",
+      "quantity": 40,
+      "unit": "ml",
+      "notes": "Add gradually to adjust mash consistency"
+    },
+    {
+      "name": "Broccoli",
+      "quantity": 250,
+      "unit": "g",
+      "notes": "Cut into florets"
+    },
+    {
+      "name": "Olive oil",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": "For broccoli"
+    },
+    {
+      "name": "Sesame seeds",
+      "quantity": 2,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Spring onion",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Sliced"
+    },
+    {
+      "name": "Salt",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    },
+    {
+      "name": "Black pepper",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Thaw the ribs fully in the fridge. If using the cold-water method, keep the meat in a leakproof bag, change the water every 30 minutes and cook immediately after thawing. Pat dry, season lightly with pepper and preheat the oven to 160°C conventional (140°C fan)."
+    },
+    {
+      "instruction": "Heat the neutral oil in a lidded ovenproof pot. Sear the ribs on all sides for 8–12 minutes until deeply browned. Remove the ribs, pour off excess fat, then briefly fry the garlic and ginger without burning."
+    },
+    {
+      "instruction": "Whisk 1 tbsp white miso and 1 tbsp soy sauce into the beef stock. Add it to the pot, scrape the bottom, return the ribs and bring to a gentle simmer. Add water if necessary so the liquid reaches halfway to two-thirds up the ribs."
+    },
+    {
+      "instruction": "Cover tightly and braise for about 2 hours 45 minutes to 3 hours 15 minutes, turning once, until fork-tender. Continue in 20-minute increments if the meat remains tough."
+    },
+    {
+      "instruction": "About 30 minutes before serving, boil the sweet potatoes in lightly salted water for 15–20 minutes until tender. Drain well and mash with butter and enough milk to reach your preferred consistency. Keep warm."
+    },
+    {
+      "instruction": "Lift the ribs from the pot. Skim excess fat from the braising liquid. Combine 100 ml of the defatted liquid with the remaining 1 tbsp miso, remaining 1 tbsp soy sauce, honey and rice vinegar in a saucepan. Simmer gently until syrupy, about 5–10 minutes, watching for scorching."
+    },
+    {
+      "instruction": "Raise the oven to 210°C conventional (190°C fan). Toss broccoli with olive oil, salt and pepper and roast for 15–20 minutes until browned and just tender. Place the ribs on a lined tray, brush generously with glaze and return them to the oven for the final 5–8 minutes until sticky. Watch closely as honey can burn."
+    },
+    {
+      "instruction": "Serve the ribs on sweet potato mash alongside the broccoli, drizzle with any remaining glaze and scatter over sesame seeds and spring onion."
+    }
+  ]
+}
