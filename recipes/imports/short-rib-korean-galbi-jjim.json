@@ -1,0 +1,140 @@
+{
+  "name": "Korean Sticky Short Ribs (Galbi-jjim) with Jasmine Rice",
+  "description": "Korean-inspired gochujang and pear braised bone-in beef short ribs, reduced to a glossy sweet-savoury sauce and served with jasmine rice, cucumber, sesame and spring onions. Use thick-cut short ribs; cooking time varies with thickness.",
+  "prepTimeMinutes": 25,
+  "cookTimeMinutes": 215,
+  "servings": 2,
+  "mealTypes": [
+    "Dinner"
+  ],
+  "cuisines": [
+    "Korean"
+  ],
+  "ingredients": [
+    {
+      "name": "Bone-in beef short ribs",
+      "quantity": 900,
+      "unit": "g",
+      "notes": "Thick-cut; thawed fully in the fridge"
+    },
+    {
+      "name": "Neutral oil",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Light soy sauce",
+      "quantity": 60,
+      "unit": "ml",
+      "notes": null
+    },
+    {
+      "name": "Beef stock",
+      "quantity": 300,
+      "unit": "ml",
+      "notes": "Low-salt"
+    },
+    {
+      "name": "Pear",
+      "quantity": 1,
+      "unit": "each",
+      "notes": "Peeled and grated"
+    },
+    {
+      "name": "Garlic",
+      "quantity": 4,
+      "unit": "clove",
+      "notes": "Finely grated"
+    },
+    {
+      "name": "Fresh ginger",
+      "quantity": 15,
+      "unit": "g",
+      "notes": "Finely grated"
+    },
+    {
+      "name": "Dark brown sugar",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Gochujang",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": "Use less if you prefer a mild sauce"
+    },
+    {
+      "name": "Rice vinegar",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Sesame oil",
+      "quantity": 2,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Carrots",
+      "quantity": 200,
+      "unit": "g",
+      "notes": "Cut into thick chunks"
+    },
+    {
+      "name": "Jasmine rice",
+      "quantity": 160,
+      "unit": "g",
+      "notes": "Dry; rinse before cooking"
+    },
+    {
+      "name": "Cucumber",
+      "quantity": 150,
+      "unit": "g",
+      "notes": "Thinly sliced"
+    },
+    {
+      "name": "Spring onions",
+      "quantity": 2,
+      "unit": "each",
+      "notes": "Thinly sliced"
+    },
+    {
+      "name": "Sesame seeds",
+      "quantity": 2,
+      "unit": "tsp",
+      "notes": null
+    },
+    {
+      "name": "Black pepper",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Thaw the ribs completely in the refrigerator before cooking. For quicker thawing, keep them in a leakproof bag submerged in cold water, changing the water every 30 minutes; cook immediately afterward. Pat dry and season with black pepper. Preheat the oven to 160°C conventional (140°C fan)."
+    },
+    {
+      "instruction": "Heat neutral oil in a lidded ovenproof pot over medium-high heat. Sear the ribs on all sides for 8–12 minutes in total, working in batches if necessary. Pour off excess rendered fat."
+    },
+    {
+      "instruction": "Mix the soy sauce, stock, grated pear, garlic, ginger, brown sugar, gochujang, rice vinegar and 1 tsp sesame oil. Pour into the pot, scrape up the browned bits and return the ribs. The liquid should reach roughly halfway to two-thirds up the meat; add a splash of water if needed."
+    },
+    {
+      "instruction": "Bring to a gentle simmer, cover tightly and braise in the oven for 2 hours. Turn the ribs once, add the carrots, cover again and cook for a further 45–75 minutes until a fork slides easily into the meat. If still tough, cook in additional 20-minute intervals."
+    },
+    {
+      "instruction": "Transfer the tender ribs and carrots to a plate. Skim excess fat from the braising liquid and simmer uncovered for 8–15 minutes until glossy and thick enough to coat a spoon. Taste before seasoning, because reducing soy sauce concentrates its saltiness."
+    },
+    {
+      "instruction": "While reducing the sauce, cook the rinsed jasmine rice according to its packet directions. Toss the cucumber with the remaining 1 tsp sesame oil."
+    },
+    {
+      "instruction": "Return the ribs to the sauce and baste generously. Serve over the rice with carrots and cucumber, finished with spring onions and sesame seeds."
+    }
+  ]
+}

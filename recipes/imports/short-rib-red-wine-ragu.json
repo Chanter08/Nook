@@ -1,0 +1,149 @@
+{
+  "name": "Red Wine Short Rib Ragù with Paccheri",
+  "description": "Bone-in beef short ribs slowly braised with red wine, tomato and soffritto until the meat falls apart, then shredded into a rich pasta sauce. Serve with paccheri and Parmesan.",
+  "prepTimeMinutes": 25,
+  "cookTimeMinutes": 220,
+  "servings": 2,
+  "mealTypes": [
+    "Dinner"
+  ],
+  "cuisines": [
+    "Italian"
+  ],
+  "ingredients": [
+    {
+      "name": "Bone-in beef short ribs",
+      "quantity": 900,
+      "unit": "g",
+      "notes": "Thick-cut; thawed fully in the fridge"
+    },
+    {
+      "name": "Olive oil",
+      "quantity": 1,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Onion",
+      "quantity": 120,
+      "unit": "g",
+      "notes": "Finely diced"
+    },
+    {
+      "name": "Carrots",
+      "quantity": 100,
+      "unit": "g",
+      "notes": "Finely diced"
+    },
+    {
+      "name": "Celery",
+      "quantity": 80,
+      "unit": "g",
+      "notes": "Finely diced"
+    },
+    {
+      "name": "Garlic",
+      "quantity": 4,
+      "unit": "clove",
+      "notes": "Minced"
+    },
+    {
+      "name": "Tomato paste",
+      "quantity": 2,
+      "unit": "tbsp",
+      "notes": null
+    },
+    {
+      "name": "Dry red wine",
+      "quantity": 200,
+      "unit": "ml",
+      "notes": null
+    },
+    {
+      "name": "Beef stock",
+      "quantity": 250,
+      "unit": "ml",
+      "notes": "Low-salt"
+    },
+    {
+      "name": "Chopped tomatoes",
+      "quantity": 400,
+      "unit": "g",
+      "notes": null
+    },
+    {
+      "name": "Rosemary",
+      "quantity": 1,
+      "unit": "sprig",
+      "notes": "Fresh"
+    },
+    {
+      "name": "Thyme",
+      "quantity": 3,
+      "unit": "sprig",
+      "notes": "Fresh"
+    },
+    {
+      "name": "Bay leaf",
+      "quantity": 1,
+      "unit": "each",
+      "notes": null
+    },
+    {
+      "name": "Paccheri",
+      "quantity": 180,
+      "unit": "g",
+      "notes": "Dry"
+    },
+    {
+      "name": "Parmesan",
+      "quantity": 35,
+      "unit": "g",
+      "notes": "Finely grated, to serve"
+    },
+    {
+      "name": "Unsalted butter",
+      "quantity": 10,
+      "unit": "g",
+      "notes": "Optional, for finishing"
+    },
+    {
+      "name": "Salt",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    },
+    {
+      "name": "Black pepper",
+      "quantity": null,
+      "unit": null,
+      "notes": "To taste"
+    }
+  ],
+  "steps": [
+    {
+      "instruction": "Thaw the short ribs fully in the refrigerator. If thawing faster in a leakproof bag in cold water, change the water every 30 minutes and cook immediately once thawed. Pat dry and season with salt and black pepper. Preheat the oven to 160°C conventional (140°C fan)."
+    },
+    {
+      "instruction": "Heat olive oil in a heavy lidded ovenproof pot. Sear the ribs deeply on all sides for 8–12 minutes, working in batches if needed. Set aside, leaving about 1 tbsp of fat in the pot."
+    },
+    {
+      "instruction": "Reduce heat to medium. Cook the onion, carrots and celery for 8–10 minutes until softened. Add garlic for 30 seconds, then the tomato paste and cook for 2 minutes until slightly darkened."
+    },
+    {
+      "instruction": "Pour in red wine and scrape the base of the pot. Simmer 3–5 minutes to reduce slightly. Add stock, chopped tomatoes, rosemary, thyme and bay leaf, then return the ribs and bring to a gentle simmer."
+    },
+    {
+      "instruction": "Cover tightly and braise for approximately 2 hours 45 minutes to 3 hours 15 minutes, turning the ribs once. Cook longer in 20-minute increments if needed, until the meat readily pulls from the bones."
+    },
+    {
+      "instruction": "Remove ribs, bones and herb stems. Skim excess fat from the sauce. Shred the meat, removing excess visible fat and tough pieces, and return it to the pot. Simmer uncovered for 10–15 minutes until thick enough to cling to pasta. Season to taste."
+    },
+    {
+      "instruction": "Boil the paccheri in salted water until just shy of al dente. Reserve a cup of pasta water and drain. Toss pasta with ragù over low heat for 1–2 minutes; add pasta water a little at a time to loosen and stir through the optional butter."
+    },
+    {
+      "instruction": "Divide between bowls and finish with freshly grated Parmesan and black pepper. Refrigerate any unused sauce promptly once cooled; it also freezes well."
+    }
+  ]
+}
