@@ -44,6 +44,7 @@ public class NookDbContext : DbContext
 
     public DbSet<FitnessProfile> FitnessProfiles => Set<FitnessProfile>();
     public DbSet<FitnessDay> FitnessDays => Set<FitnessDay>();
+    public DbSet<FitnessWorkout> FitnessWorkouts => Set<FitnessWorkout>();
     public DbSet<FitnessShare> FitnessShares => Set<FitnessShare>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -111,6 +112,14 @@ public class NookDbContext : DbContext
             entity.HasKey(x => new { x.UserId, x.Date });
             entity.Property(x => x.Data).IsRequired();
             entity.Property(x => x.Version).IsConcurrencyToken();
+            entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FitnessWorkout>(entity =>
+        {
+            entity.ToTable("FitnessWorkout");
+            entity.HasKey(x => new { x.UserId, x.StartedAt });
+            entity.Property(x => x.Data).IsRequired();
             entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 

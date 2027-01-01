@@ -31,9 +31,15 @@ public sealed class FitnessLog(NookDbContext db)
                    db.FitnessShares.Any(x => x.OwnerId == me.UserId && x.ViewerId == user.Id),
                    db.FitnessShares.Any(x => x.OwnerId == user.Id && x.ViewerId == me.UserId))).ToListAsync(ct);
 
-    /// <summary>Someone else's log, or null unless they share it with this member now.</summary>
-    public async Task<FitnessSnapshot?> GetSharedAsync(CurrentMember me, Guid ownerId, CancellationToken ct = default) =>
-        (await PeopleAsync(me, ct)).Any(x => x.Id == ownerId && x.SharesWithMe) ? await GetAsync(ownerId, ct) : null;
+    /// <summary>Someone else's log without their pain notes, or null unless they share it with this member now.</summary>
+    public async Task<FitnessSnapshot?> GetSharedAsync(CurrentMember me, Guid ownerId, CancellationToken ct = default)
+    {
+        if (!(await PeopleAsync(me, ct)).Any(x => x.Id == ownerId && x.SharesWithMe)) return null;
+        var log = await GetAsync(ownerId, ct);
+        // Pain is health information, so sharing weight and workouts never includes it.
+        foreach (var day in log.Days.Values) day.AsObject().Remove("pain");
+        return log;
+    }
 
     /// <summary>Lets someone in the household read my log, or stops it. False when they are not in it.</summary>
     public async Task<bool> ShareAsync(CurrentMember me, Guid viewerId, bool on, DateTime now, CancellationToken ct = default)
@@ -69,6 +75,34 @@ public sealed class FitnessLog(NookDbContext db)
             row.Version++;
             return data;
         }, ct);
+
+    /// <summary>Workouts from another app, oldest first.</summary>
+    public async Task<List<JsonNode>> WorkoutsAsync(Guid userId, CancellationToken ct = default) =>
+        (await db.FitnessWorkouts.AsNoTracking().Where(x => x.UserId == userId).OrderBy(x => x.StartedAt).Select(x => x.Data).ToListAsync(ct))
+            .ConvertAll(x => JsonNode.Parse(x)!);
+
+    /// <summary>Adds the workouts, replacing any that started at the same minute. All of them, or none and false when one is not allowed.</summary>
+    public async Task<bool> ImportAsync(Guid userId, IReadOnlyList<Workout> workouts, DateTime now, CancellationToken ct = default)
+    {
+        if (workouts.Count is 0 or > WorkoutRules.MaxWorkouts || !workouts.All(x => WorkoutRules.Valid(x, now))) return false;
+        var fresh = workouts.GroupBy(x => WorkoutRules.StartOf(x)!.Value).ToDictionary(x => x.Key, x => WorkoutRules.Write(x.Last()));
+        var (first, last) = (fresh.Keys.Min(), fresh.Keys.Max());
+        var saved = await db.FitnessWorkouts.Where(x => x.UserId == userId && x.StartedAt >= first && x.StartedAt <= last).ToDictionaryAsync(x => x.StartedAt, ct);
+        if (await db.FitnessWorkouts.CountAsync(x => x.UserId == userId, ct) + fresh.Keys.Count(x => !saved.ContainsKey(x)) > WorkoutRules.MaxStored) return false;
+        foreach (var (start, data) in fresh)
+        {
+            if (!saved.TryGetValue(start, out var row)) db.FitnessWorkouts.Add(row = new FitnessWorkout { UserId = userId, StartedAt = start });
+            (row.Data, row.ImportedAtUtc) = (data, now);
+        }
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task RemoveWorkoutsAsync(Guid userId, CancellationToken ct = default)
+    {
+        db.FitnessWorkouts.RemoveRange(await db.FitnessWorkouts.Where(x => x.UserId == userId).ToListAsync(ct));
+        await db.SaveChangesAsync(ct);
+    }
 
     // Two devices can save the same day at once. The later one reads the day again and adds its own fields.
     private async Task<JsonNode?> SaveAsync(Func<Task<string?>> change, CancellationToken ct)

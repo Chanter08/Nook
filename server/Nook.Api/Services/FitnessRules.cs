@@ -72,6 +72,7 @@ public static partial class FitnessRules
             ["s", "ex", var id, "r"] => Id().IsMatch(id) && (clear || Whole(v, 0, 600)),
             ["s", "ex", var id, "ok"] => Id().IsMatch(id) && (clear || Flag(v)),
             ["foods", var id] => Id().IsMatch(id) && (clear || Food(v)),
+            ["pain", var area] => Id().IsMatch(area) && (clear || Pain(v)),
             _ => false
         };
     }
@@ -114,6 +115,17 @@ public static partial class FitnessRules
         v.ValueKind == JsonValueKind.Object && v.EnumerateObject().All(x => names.Contains(x.Name));
     private static bool List(JsonElement v, int max, Func<JsonElement, bool> valid) =>
         v.ValueKind == JsonValueKind.Array && v.GetArrayLength() <= max && v.EnumerateArray().All(valid);
+    /// <summary>One sore area: how bad, how it feels, warning signs, a note and the mark on the drawing. 0 means it has gone.</summary>
+    private static bool Pain(JsonElement v)
+    {
+        if (!Only(v, "v", "t", "o", "w", "c", "n", "x", "y", "b") || !v.TryGetProperty("v", out var level) || !Whole(level, 0, 10)) return false;
+        bool Optional(string name, Func<JsonElement, bool> valid) => !v.TryGetProperty(name, out var value) || valid(value);
+        return Optional("t", x => OneOf(x, "sharp", "ache", "burn", "tight", "throb", "tingle"))
+            && Optional("o", x => OneOf(x, "training", "injury", "slow", "unsure"))
+            && Optional("w", x => List(x, 12, id => id.ValueKind == JsonValueKind.String && Id().IsMatch(id.GetString()!)))
+            && Optional("c", Flag) && Optional("b", Flag) && Optional("n", _ => Text(v, "n", 300))
+            && Optional("x", x => Whole(x, 0, 200)) && Optional("y", y => Whole(y, 0, 440));
+    }
     private static bool Food(JsonElement v) => Only(v, "n", "k", "p") && Text(v, "n", 120) &&
         v.TryGetProperty("k", out var k) && Number(k, 0, 5000) && v.TryGetProperty("p", out var p) && Number(p, 0, 400);
 }

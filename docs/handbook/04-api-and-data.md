@@ -11,7 +11,7 @@ The routes below are declared in the corresponding *Endpoints.cs file in server/
 | /health | GET |
 | /api/auth | GET /status; POST /login, /logout, /setup, /code, /join, /password |
 | /api/members | GET /; PUT /me; DELETE /:id, /devices/:id. Owners: POST /invites, /:id/reset; PUT /household, /:id/role; DELETE /invites/:id |
-| /api/fitness | GET /, /people, /shared/:ownerId; PATCH /profile, /days/:date; PUT and DELETE /shares/:viewerId. Always the signed-in person's own log, except /shared. 403 with `needsMember` without a personal login |
+| /api/fitness | GET /, /people, /shared/:ownerId; PATCH /profile, /days/:date; PUT and DELETE /shares/:viewerId; GET, PUT and DELETE /workouts for workouts imported from another app. Always the signed-in person's own log, except /shared. 403 with `needsMember` without a personal login |
 | /api/calendar | GET /upcoming |
 | /api/chores | GET /; POST /; PUT /:id; PATCH /:id/complete, /:id/restore; DELETE /:id |
 | /api/recipes | GET /, /options, /:id; POST /; PUT /:id, /:id/categories; DELETE /:id (archives) |
@@ -62,6 +62,7 @@ erDiagram
   Household ||--o{ HouseholdInvite : offers
   HouseholdMember ||--o| FitnessProfile : plans
   HouseholdMember ||--o{ FitnessDay : logs
+  HouseholdMember ||--o{ FitnessWorkout : imported
   HouseholdMember ||--o{ FitnessShare : shares
 ```
 
@@ -79,7 +80,7 @@ This is a conceptual subset of the relationships, not a complete physical ERD. F
 | Utilities | UtilityReading | Decimal reading precision; calculation is client-side |
 | Notifications | PushSubscription, PushDelivery | Unique endpoint and subscription/event key |
 | Members | Household, AppUser, HouseholdMember, UserSession, HouseholdInvite | Unique username; only hashes of passwords, session tokens and codes are stored |
-| Fitness | FitnessProfile, FitnessDay, FitnessShare | One JSON document per person, and per person and day; Version guards concurrent changes; deleted with the member |
+| Fitness | FitnessProfile, FitnessDay, FitnessWorkout, FitnessShare | One JSON document per person, per person and day, and per imported workout; Version guards concurrent changes; deleted with the member |
 | Chores | Chore | Completion/due date index; RecurrenceDay keeps a monthly chore on its original day after short months |
 | Plants | Plant tables in garden migrations | Endpoint SQL and migrations are authoritative |
 

@@ -116,7 +116,7 @@ public class FitnessLogTests
         }
         static CurrentMember Me(Guid id, int home, string role) => new(id, Guid.NewGuid(), home, "", "", role, false);
         CurrentMember alex = Me(Alex, 1, HouseholdMember.Member), sam = Me(Sam, 1, HouseholdMember.Owner), stranger = Me(eve, 2, HouseholdMember.Owner);
-        await store.Run(x => x.ChangeDayAsync(Alex, Day, Set("""{"w":90}"""), Now));
+        await store.Run(x => x.ChangeDayAsync(Alex, Day, Set("""{"w":90,"pain.calf-l":{"v":3}}"""), Now));
 
         // Owning the household does not open anyone's log.
         Assert.Null(await store.Run(x => x.GetSharedAsync(sam, Alex)));
@@ -124,7 +124,9 @@ public class FitnessLogTests
         Assert.False(await store.Run(x => x.ShareAsync(alex, Alex, true, Now)));
         Assert.True(await store.Run(x => x.ShareAsync(alex, Sam, true, Now)));
         Assert.True(await store.Run(x => x.ShareAsync(alex, Sam, true, Now)));
-        Assert.Single((await store.Run(x => x.GetSharedAsync(sam, Alex)))!.Days);
+        // Pain notes stay with their owner.
+        Assert.Equal("""{"w":90}""", Assert.Single((await store.Run(x => x.GetSharedAsync(sam, Alex)))!.Days).Value.ToJsonString());
+        Assert.Contains("calf-l", (await store.Run(x => x.GetAsync(Alex))).Days.Single().Value.ToJsonString());
         // Sharing goes one way.
         Assert.Null(await store.Run(x => x.GetSharedAsync(alex, Sam)));
         Assert.Null(await store.Run(x => x.GetSharedAsync(stranger, Alex)));
@@ -161,8 +163,27 @@ public class FitnessLogTests
     [InlineData("""{"foods.a":{"n":"Rice","k":1,"p":1,"x":1}}""")]
     [InlineData("""{"foods.a":[]}""")]
     [InlineData("""{"height":180}""")]
+    [InlineData("""{"pain.calf-l":{"v":11}}""")]
+    [InlineData("""{"pain.calf-l":{"v":2.5}}""")]
+    [InlineData("""{"pain.calf-l":{"t":"ache"}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"t":"odd"}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"w":["bad id"]}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"w":[1]}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"n":" "}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"x":201}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"extra":1}}""")]
+    [InlineData("""{"pain.calf-l":4}""")]
+    [InlineData("""{"pain.calf l":{"v":3}}""")]
     [InlineData("{}")]
     public void UnknownFieldsAndImpossibleValuesAreRefused(string json) => Assert.False(DayAllows(json));
+
+    [Fact]
+    public void PainIsSavedPerAreaAndCanBeMarkedAsGone()
+    {
+        Assert.True(DayAllows("""{"pain.calf-l":{"v":3,"t":"ache","o":"training","w":["clot"],"c":false,"n":"After hills","x":82,"y":350,"b":true},"pain.neck":{"v":0}}"""));
+        Assert.True(DayAllows("""{"pain.neck":null}"""));
+        Assert.False(DayAllows("""{"pain.neck":{"v":3,"n":"NOTE"}}""".Replace("NOTE", new string('x', 301))));
+    }
 
     [Fact]
     public void ProfileFieldsAreChecked()
@@ -182,5 +203,44 @@ public class FitnessLogTests
         Assert.True(FitnessRules.ValidDate(Day.AddDays(1), Day));
         Assert.False(FitnessRules.ValidDate(Day.AddDays(2), Day));
         Assert.False(FitnessRules.ValidDate(default, Day));
+    }
+
+    private static Workout Gym(string start, decimal kg = 60) =>
+        new(start, 50, "Push", [new("Bench Press (Barbell)", [new("warmup", 20, 10, null, null, null), new(null, kg, 8, null, null, 8.5m)])]);
+
+    [Fact]
+    public async Task ImportingTheSameWorkoutsAgainReplacesThem()
+    {
+        await using var store = await Store.CreateAsync();
+        Assert.True(await store.Run(x => x.ImportAsync(Alex, [Gym("2026-10-05T18:30"), Gym("2026-10-07T18:30")], Now)));
+        Assert.True(await store.Run(x => x.ImportAsync(Alex, [Gym("2026-10-07T18:30", 65), Gym("2026-10-09T18:30")], Now)));
+        var saved = await store.Run(x => x.WorkoutsAsync(Alex));
+        Assert.Equal(["2026-10-05T18:30", "2026-10-07T18:30", "2026-10-09T18:30"], saved.Select(x => (string)x["start"]!));
+        Assert.Equal(65, (decimal)saved[1]["exercises"]![0]!["sets"]![1]!["kg"]!);
+    }
+
+    [Fact]
+    public async Task ImportedWorkoutsBelongToOnePersonAndGoWithTheirLogin()
+    {
+        await using var store = await Store.CreateAsync();
+        await store.Run(x => x.ImportAsync(Alex, [Gym("2026-10-05T18:30")], Now));
+        await store.Run(x => x.ImportAsync(Sam, [Gym("2026-10-05T18:30")], Now));
+        await store.Run(async x => { await x.RemoveWorkoutsAsync(Alex); return true; });
+        Assert.Empty(await store.Run(x => x.WorkoutsAsync(Alex)));
+        Assert.Single(await store.Run(x => x.WorkoutsAsync(Sam)));
+        await using var db = store.Open();
+        db.AppUsers.Remove(await db.AppUsers.SingleAsync(x => x.Id == Sam));
+        await db.SaveChangesAsync();
+        Assert.Empty(db.FitnessWorkouts);
+    }
+
+    [Fact]
+    public async Task OneImpossibleWorkoutStopsTheWholeImport()
+    {
+        await using var store = await Store.CreateAsync();
+        foreach (var bad in new[] { Gym("yesterday"), Gym("2031-01-01T10:00"), Gym("2026-10-06T18:30", -5), Gym("2026-10-06T18:30") with { Exercises = [] },
+            Gym("2026-10-06T18:30") with { Exercises = [new("", [new(null, 1, 1, null, null, null)])] }, null! })
+            Assert.False(await store.Run(x => x.ImportAsync(Alex, [Gym("2026-10-05T18:30"), bad], Now)));
+        Assert.Empty(await store.Run(x => x.WorkoutsAsync(Alex)));
     }
 }

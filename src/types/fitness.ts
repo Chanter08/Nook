@@ -15,11 +15,24 @@ export interface FitnessProfile {
   bench?: number;
   habits: Habit[]; foods: Food[];
 }
+export type PainFeel = "sharp" | "ache" | "burn" | "tight" | "throb" | "tingle";
+export type PainStart = "training" | "injury" | "slow" | "unsure";
+/** One sore area on one day. Never part of a shared log. */
+export interface Pain {
+  /** 1 to 10, or 0 once it has gone. */
+  v: number; t?: PainFeel; o?: PainStart;
+  /** Warning signs that were ticked, and whether a doctor or physio has since looked at it. */
+  w?: string[]; c?: boolean; n?: string;
+  /** Where the mark sits on the drawing, and b when that is the back view. */
+  x?: number; y?: number; b?: boolean;
+}
 export interface FitnessDay {
   w?: number; waist?: number; steps?: number;
   h?: Record<string, boolean>;
   s?: { t?: SessionId; done?: boolean; knee?: KneeState; min?: number; km?: number; ex?: Record<string, Lift> };
   foods?: Record<string, Food>;
+  /** By area, such as "knee-l". */
+  pain?: Record<string, Pain>;
 }
 export type FitnessDays = Record<string, FitnessDay>;
 export interface FitnessLog { profile: FitnessProfile; days: FitnessDays; today: string }
