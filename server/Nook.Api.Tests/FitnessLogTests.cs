@@ -116,7 +116,7 @@ public class FitnessLogTests
         }
         static CurrentMember Me(Guid id, int home, string role) => new(id, Guid.NewGuid(), home, "", "", role, false);
         CurrentMember alex = Me(Alex, 1, HouseholdMember.Member), sam = Me(Sam, 1, HouseholdMember.Owner), stranger = Me(eve, 2, HouseholdMember.Owner);
-        await store.Run(x => x.ChangeDayAsync(Alex, Day, Set("""{"w":90}"""), Now));
+        await store.Run(x => x.ChangeDayAsync(Alex, Day, Set("""{"w":90,"pain.calf-l":{"v":3}}"""), Now));
 
         // Owning the household does not open anyone's log.
         Assert.Null(await store.Run(x => x.GetSharedAsync(sam, Alex)));
@@ -124,7 +124,9 @@ public class FitnessLogTests
         Assert.False(await store.Run(x => x.ShareAsync(alex, Alex, true, Now)));
         Assert.True(await store.Run(x => x.ShareAsync(alex, Sam, true, Now)));
         Assert.True(await store.Run(x => x.ShareAsync(alex, Sam, true, Now)));
-        Assert.Single((await store.Run(x => x.GetSharedAsync(sam, Alex)))!.Days);
+        // Pain notes stay with their owner.
+        Assert.Equal("""{"w":90}""", Assert.Single((await store.Run(x => x.GetSharedAsync(sam, Alex)))!.Days).Value.ToJsonString());
+        Assert.Contains("calf-l", (await store.Run(x => x.GetAsync(Alex))).Days.Single().Value.ToJsonString());
         // Sharing goes one way.
         Assert.Null(await store.Run(x => x.GetSharedAsync(alex, Sam)));
         Assert.Null(await store.Run(x => x.GetSharedAsync(stranger, Alex)));
@@ -161,8 +163,27 @@ public class FitnessLogTests
     [InlineData("""{"foods.a":{"n":"Rice","k":1,"p":1,"x":1}}""")]
     [InlineData("""{"foods.a":[]}""")]
     [InlineData("""{"height":180}""")]
+    [InlineData("""{"pain.calf-l":{"v":11}}""")]
+    [InlineData("""{"pain.calf-l":{"v":2.5}}""")]
+    [InlineData("""{"pain.calf-l":{"t":"ache"}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"t":"odd"}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"w":["bad id"]}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"w":[1]}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"n":" "}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"x":201}}""")]
+    [InlineData("""{"pain.calf-l":{"v":3,"extra":1}}""")]
+    [InlineData("""{"pain.calf-l":4}""")]
+    [InlineData("""{"pain.calf l":{"v":3}}""")]
     [InlineData("{}")]
     public void UnknownFieldsAndImpossibleValuesAreRefused(string json) => Assert.False(DayAllows(json));
+
+    [Fact]
+    public void PainIsSavedPerAreaAndCanBeMarkedAsGone()
+    {
+        Assert.True(DayAllows("""{"pain.calf-l":{"v":3,"t":"ache","o":"training","w":["clot"],"c":false,"n":"After hills","x":82,"y":350,"b":true},"pain.neck":{"v":0}}"""));
+        Assert.True(DayAllows("""{"pain.neck":null}"""));
+        Assert.False(DayAllows("""{"pain.neck":{"v":3,"n":"NOTE"}}""".Replace("NOTE", new string('x', 301))));
+    }
 
     [Fact]
     public void ProfileFieldsAreChecked()

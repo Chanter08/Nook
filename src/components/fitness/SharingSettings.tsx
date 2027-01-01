@@ -14,7 +14,7 @@ export default function SharingSettings({ people, onChange }: { people: FitnessP
   }
   return <section className="nook-card p-4 sm:p-5">
     <h2 className="text-lg font-semibold">Who can see this</h2>
-    <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Only you, unless you switch someone on. They can then see your weight, food, workouts and targets, but can't change anything.</p>
+    <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Only you, unless you switch someone on. They can then see your weight, food, workouts and targets, but can't change anything. Pain notes are never shared.</p>
     {people === null ? <p className="mt-3 text-sm">Connect to Nook to see or change this.</p>
       : people.length === 0 ? <p className="mt-3 text-sm">Nobody else is in your household yet. <Link to="/household" className="font-medium text-emerald-800 underline underline-offset-4 dark:text-emerald-300">Invite someone</Link></p>
       : <ul className="mt-2 divide-y divide-line">{people.map(person => <li key={person.id}><label className="flex min-h-12 items-center justify-between gap-4 text-[15px]"><span className="min-w-0 break-words">{person.name}</span>

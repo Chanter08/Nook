@@ -62,7 +62,7 @@ export default function ProgressView({ log, change }: { log: FitnessLog; change?
         {advice.change && <button type="button" onClick={() => change("profile", { adj: (profile.adj ?? 0) + advice.change!, adjDate: today })} className="nook-primary min-h-11 rounded-full px-5 text-sm font-medium">{advice.change < 0 ? "Cut" : "Add"} {Math.abs(advice.change)} kcal a day</button>}
         <button type="button" onClick={() => void copy("week", weekSummary(log))} className={(advice.change ? "nook-fill" : "nook-primary") + " flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium"}>{copied === "week" ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}Copy my week</button>
       </div>
-      <p role="status" className={"mt-2 text-sm " + quiet}>{copied === "week" ? "Copied. Paste it to your trainer and say “check in”." : copied === "csv" ? "Copied. Paste it into a spreadsheet." : copied === "failed" ? "The browser blocked copying." : "Copies your last 7 days as text for a check-in."}</p></>}
+      <p role="status" className={"mt-2 text-sm " + quiet}>{copied === "week" ? "Copied. Paste it to your trainer and say “check in”." : copied === "csv" ? "Copied. Paste it into a spreadsheet." : copied === "failed" ? "The browser blocked copying." : "Copies your last 7 days as text for a check-in, with any pain you logged."}</p></>}
     </section>
 
     <section className="nook-card p-4 sm:p-5">

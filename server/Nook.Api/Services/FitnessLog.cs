@@ -31,9 +31,15 @@ public sealed class FitnessLog(NookDbContext db)
                    db.FitnessShares.Any(x => x.OwnerId == me.UserId && x.ViewerId == user.Id),
                    db.FitnessShares.Any(x => x.OwnerId == user.Id && x.ViewerId == me.UserId))).ToListAsync(ct);
 
-    /// <summary>Someone else's log, or null unless they share it with this member now.</summary>
-    public async Task<FitnessSnapshot?> GetSharedAsync(CurrentMember me, Guid ownerId, CancellationToken ct = default) =>
-        (await PeopleAsync(me, ct)).Any(x => x.Id == ownerId && x.SharesWithMe) ? await GetAsync(ownerId, ct) : null;
+    /// <summary>Someone else's log without their pain notes, or null unless they share it with this member now.</summary>
+    public async Task<FitnessSnapshot?> GetSharedAsync(CurrentMember me, Guid ownerId, CancellationToken ct = default)
+    {
+        if (!(await PeopleAsync(me, ct)).Any(x => x.Id == ownerId && x.SharesWithMe)) return null;
+        var log = await GetAsync(ownerId, ct);
+        // Pain is health information, so sharing weight and workouts never includes it.
+        foreach (var day in log.Days.Values) day.AsObject().Remove("pain");
+        return log;
+    }
 
     /// <summary>Lets someone in the household read my log, or stops it. False when they are not in it.</summary>
     public async Task<bool> ShareAsync(CurrentMember me, Guid viewerId, bool on, DateTime now, CancellationToken ct = default)
