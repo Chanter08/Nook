@@ -34,7 +34,7 @@ export default function PlanView({ log, day, change, changeMany, people, onPeopl
   const build: [string, string][] = [["Energy at complete rest", whole(goal.rest) + " kcal"], ["With daily life and training", whole(goal.total) + " kcal"], [`Deficit, ${Math.round(profile.pace * 100)}%`, "−" + whole(goal.total * profile.pace) + " kcal"]];
   const total = sampleDay.reduce((sum, meal) => ({ k: sum.k + meal.k, p: sum.p + meal.p }), { k: 0, p: 0 }), gap = goal.kcal - total.k;
 
-  return <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+  return <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
     <section className={card}>
       <h2 className={title}>Daily targets</h2>
       <dl className="mt-3 grid grid-cols-2 gap-4">{[[whole(goal.kcal), "kcal"], [goal.protein + " g", "protein, the one to hit"], [goal.carbs + " g", "carbs, flexible"], [goal.fat + " g", "fat, flexible"]].map(([value, name]) => <div key={name} className="flex flex-col-reverse justify-end"><dt className={"text-[13px] " + quiet}>{name}</dt><dd className="text-2xl font-semibold tabular-nums">{value}</dd></div>)}</dl>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import MoreOptions from "@/components/ui/MoreOptions";
 import { generateWeeklyPlan, saveWeeklyPlan, type WeeklyPlanOptions, type WeeklyPlanSlot, type WeeklyPlanDraft } from "@/api/mealPlan";
@@ -20,11 +19,10 @@ function addDays(date: string, days: number) {
 const dateLabel = (date: string) => new Date(date + "T12:00:00").toLocaleDateString("en-GB", {weekday:"short",day:"numeric",month:"short"});
 const optionalNumber = (value: string) => value === "" ? null : Number(value);
 
-export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
-  events: CalendarEvent[]; startDate: Date; onSaved: (start: string) => Promise<void>;
+export default function AutoWeeklyPlanner({ open, events, startDate, onSaved }: {
+  open: boolean;  events: CalendarEvent[]; startDate: Date; onSaved: (start: string) => Promise<void>;
 }) {
   const today = localDate();
-  const [open,setOpen] = useState(false);
   const [start,setStart] = useState(() => localDate(startDate) <= today ? addDays(today,1) : localDate(startDate));
   const [mealTypes,setMealTypes] = useState<string[]>(["Dinner"]);
   const [skipDates,setSkipDates] = useState<string[]>([]);
@@ -92,9 +90,9 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
     } catch(e){setError(e instanceof Error?e.message:"Couldn't save the week.");}
     finally{setBusy(false);}
   }
-  return <section className="nook-card mb-3 px-4 py-1.5">
-    <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} className="flex min-h-11 w-full items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300"><Sparkles size={20}/> Auto-plan a week</button>
-    {success&&<p role="status" className="mt-2 text-sm text-emerald-700 dark:text-emerald-300">{success}</p>}
+  if(!open&&!success)return null;
+  return <section aria-label="Auto-plan a week" className="nook-card mb-3 px-4 py-3">
+    {success&&<p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{success}</p>}
     {open&&<form onSubmit={e=>{e.preventDefault();void generate();}} className="space-y-4 pb-3 pt-1">
       <p className="text-sm text-stone-500 dark:text-stone-400">Drafts meals from what you already have. You review them before anything is saved.</p>
       <fieldset disabled={busy} className="space-y-4">

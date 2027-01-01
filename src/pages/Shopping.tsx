@@ -1,7 +1,7 @@
-import PageHeader from "@/components/PageHeader";
+import SectionHeader from "@/components/SectionHeader";
 import { formatDayTime } from "@/lib/dates";
 import { useMemo, useState } from "react";
-import { CheckCircle2, Plus, Trash2, RefreshCw } from "lucide-react";
+import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 import AddShoppingItemModal from "@/components/shopping/AddShoppingItemModal";
 import ShoppingTabs from "@/components/shopping/ShoppingTabs";
 import ShoppingItemRow from "@/components/shopping/ShoppingItemRow";
@@ -78,12 +78,10 @@ function ShoppingPage() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl lg:max-w-none px-4 pb-28 pt-6 sm:px-6 lg:px-8 sm:pt-10">
-      <PageHeader title="Shopping"
-        actions={<>
-          <button type="button" aria-label="Refresh shopping list" title="Refresh shopping list" onClick={() => void refresh()} className="nook-header-action"><RefreshCw size={19} /></button>
+      <SectionHeader title="Shopping"
+        actions={
           <button type="button" aria-label="Add item" title="Add item" disabled={offline || pendingCount > 0} onClick={() => setAddItemOpen(true)} className="nook-header-action nook-primary disabled:opacity-40"><Plus size={22} /></button>
-        </>} />
-      <ShoppingTabs current="list" />
+        }><ShoppingTabs current="list" /></SectionHeader>
 
       {shoppingList && (offline || pendingCount > 0) && (
         <div role="status" className="mb-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">

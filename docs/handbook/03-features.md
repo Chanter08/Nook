@@ -12,11 +12,13 @@ Five tabs, in components/BottomNavigation.tsx: Home, Meals, Shopping, Fitness an
 - **House** (`/house`, pages/House.tsx) lists Chores (`/us`), Calendar (`/plans`), Maintenance, Finances, Utilities, Smart Home and Plants. The short notes beside the rows come from lib/houseStatus.ts.
 - **Settings** (`/settings`, the cog on Home and House) holds the household and account, dark mode and notifications. Old links to `/us#notifications` are sent there.
 
+On a tab with sections, components/SectionHeader.tsx puts the section switch and at most two actions in one row. The title is only read out, because the tab bar already shows it. Keep it to three sections, and add no second row of navigation under it.
+
 Two rules keep screens short. Deleting lives inside Edit or More, never beside the main action. Settings that most people leave alone are folded under More options (components/ui/MoreOptions.tsx), which opens itself if a field inside is invalid.
 
 ## Home and plans
 
-Home answers three questions: what's next to eat, what needs doing today, and what the next few days look like. Chores, bills and maintenance can be ticked off in the Today list (lib/todayItems.ts decides what is late, due or coming up); bills and one-off chores can be undone. A planned meal stays on Home until it is marked as cooked, or three hours after its usual time. The full weekly planner is under Meals → Meal plan (`/meals?view=week`, components/meals/WeekPlan.tsx), next to Recipes and Discover. Plans is a planning screen; the calendar also incorporates local waste schedule logic and duty markers used in meal planning. Begin with pages/Home.tsx, pages/Plans.tsx, components/home, lib/homeDashboard.ts, lib/wasteSchedule.ts and hooks/useMealPlan.ts. Backend: MealPlanEndpoints, CalendarEndpoints, CalendarService.
+Home answers three questions: what's next to eat, what needs doing today, and what the next few days look like. Chores, bills and maintenance can be ticked off in the Today list (lib/todayItems.ts decides what is late, due or coming up); bills and one-off chores can be undone. A planned meal stays on Home until it is marked as cooked, or three hours after its usual time. The full weekly planner is under Meals → Meal plan (`/meals?view=week`, components/meals/WeekPlan.tsx), next to Recipes. Discover opens from Recipes. Plans is a planning screen; the calendar also incorporates local waste schedule logic and duty markers used in meal planning. Begin with pages/Home.tsx, pages/Plans.tsx, components/home, lib/homeDashboard.ts, lib/wasteSchedule.ts and hooks/useMealPlan.ts. Backend: MealPlanEndpoints, CalendarEndpoints, CalendarService.
 
 ## Household and members
 
@@ -31,7 +33,7 @@ UI: pages/Members.tsx, components/AuthGate.tsx, components/auth, api/auth.ts, ap
 
 ## Fitness (/fitness)
 
-A private training log per person: habits, weigh-ins, food, gym sessions, runs and progress, aimed at losing fat while keeping muscle. Four views: Today, Training, Progress and Plan. It needs a personal login; on the shared password or an open install the page explains how to set one up.
+A private training log per person: habits, weigh-ins, food, gym sessions, runs and progress, aimed at losing fat while keeping muscle. Three sections: Today, Training and Progress. Targets, habits, sharing and imports are in Plan, behind the sliders button (`/fitness?view=plan`). It needs a personal login; on the shared password or an open install the page explains how to set one up.
 
 - **Privacy:** a log belongs to one login. The API only reads and writes the log of the signed-in person, and household owners get no exception. In Fitness → Plan, each person can switch on sharing for another member. Sharing is one way, read only, and stops when it is switched off.
 - **Week plan:** your own gym sessions, runs and rest days appear beside the meals in Home → next days and Meals → Meal plan. Other people do not see them there. A planned meal with nutrition can be logged as one serving.

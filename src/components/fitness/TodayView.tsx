@@ -15,7 +15,7 @@ export default function TodayView({ log, day, onDay, change, onPain }: FitnessVi
     move: session === "rest" && day < log.profile.startDate ? "Starts " + showDay(log.profile.startDate) : sessions[session].name,
   };
   return <>
-    <DayPicker day={day} today={log.today} onChange={onDay} />
+    <DayPicker day={day} today={log.today} note={day < log.profile.startDate ? "Starts " + showDay(log.profile.startDate, { day: "numeric", month: "short" }) : sessions[session].name} onChange={onDay} />
     <section className="nook-card p-4 sm:p-5">
       <h3 className="text-lg font-semibold">Morning numbers</h3>
       <div key={day} className="mt-3 grid grid-cols-3 gap-2.5">

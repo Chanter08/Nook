@@ -47,7 +47,7 @@ export default function ProgressView({ log, change }: { log: FitnessLog; change?
     [profile.goal + " kg on plan", showDay(planDate(plan.length - 1), { month: "short", year: "numeric" })],
   ];
 
-  return <div className="mt-5 grid grid-cols-1 gap-4">
+  return <div className="grid grid-cols-1 gap-4">
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Barbell start={profile.start} goal={profile.goal} now={weight ?? profile.start} />
       <section className="nook-card flex flex-col p-4 sm:p-5">
