@@ -1,4 +1,5 @@
 import { apiRequest, isPackagedApp, saveSession } from "@/api/client";
+import { forgetFitness } from "@/lib/offlineFitness";
 
 /** open: no sign-in. password: one shared password. members: everyone has their own login. */
 export type AuthMode = "open" | "password" | "members";
@@ -11,6 +12,8 @@ async function startSession(path: string, body: object) {
     method: "POST", body: JSON.stringify({ ...body, wantToken: isPackagedApp }),
   });
   saveSession(token);
+  // The private fitness log on this device belongs to whoever was signed in before.
+  forgetFitness();
 }
 
 export const signIn = (password: string, username?: string) => startSession("/api/auth/login", { username, password });
@@ -30,4 +33,5 @@ export const changePassword = (currentPassword: string, newPassword: string) => 
 export async function signOut() {
   await apiRequest<void>("/api/auth/logout", { method: "POST" });
   saveSession(null);
+  forgetFitness();
 }

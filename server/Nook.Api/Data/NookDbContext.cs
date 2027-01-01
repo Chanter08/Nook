@@ -42,6 +42,10 @@ public class NookDbContext : DbContext
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<HouseholdInvite> HouseholdInvites => Set<HouseholdInvite>();
 
+    public DbSet<FitnessProfile> FitnessProfiles => Set<FitnessProfile>();
+    public DbSet<FitnessDay> FitnessDays => Set<FitnessDay>();
+    public DbSet<FitnessShare> FitnessShares => Set<FitnessShare>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Household>(entity =>
@@ -89,6 +93,35 @@ public class NookDbContext : DbContext
             entity.HasIndex(x => x.ResetUserId);
             entity.HasOne<Household>().WithMany().HasForeignKey(x => x.HouseholdId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ResetUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Removing a login also removes its private fitness log.
+        modelBuilder.Entity<FitnessProfile>(entity =>
+        {
+            entity.ToTable("FitnessProfile");
+            entity.HasKey(x => x.UserId);
+            entity.Property(x => x.UserId).ValueGeneratedNever();
+            entity.Property(x => x.Data).IsRequired();
+            entity.Property(x => x.Version).IsConcurrencyToken();
+            entity.HasOne<AppUser>().WithOne().HasForeignKey<FitnessProfile>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<FitnessDay>(entity =>
+        {
+            entity.ToTable("FitnessDay");
+            entity.HasKey(x => new { x.UserId, x.Date });
+            entity.Property(x => x.Data).IsRequired();
+            entity.Property(x => x.Version).IsConcurrencyToken();
+            entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FitnessShare>(entity =>
+        {
+            entity.ToTable("FitnessShare");
+            entity.HasKey(x => new { x.OwnerId, x.ViewerId });
+            entity.HasIndex(x => x.ViewerId);
+            entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+            // SQL Server allows only one cascade here. HouseholdMembers removes these when the viewer goes.
+            entity.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ViewerId).OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<MaintenanceTask>(entity =>

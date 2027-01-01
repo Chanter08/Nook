@@ -30,6 +30,7 @@ builder.Services.AddScoped<RecurringExpenseService>();
 builder.Services.AddHostedService<RecurringExpenseWorker>();
 builder.Services.AddHostedService<PushReminderWorker>();
 builder.Services.AddScoped<ShoppingService>();
+builder.Services.AddScoped<FitnessLog>();
 builder.Services.AddScoped<CalendarService>();
 builder.Services.AddScoped<PantryService>();
 builder.Services.AddScoped<RecipeCookingService>();
@@ -242,6 +243,7 @@ app.MapCookingEndpoints();
 app.MapPlantEndpoints();
 app.MapHouseholdEndpoints();
 app.MapSmartHomeEndpoints();
+app.MapFitnessEndpoints();
 
 app.MapGet("/health", async (NookDbContext db, HttpContext context, CancellationToken ct) =>
 {

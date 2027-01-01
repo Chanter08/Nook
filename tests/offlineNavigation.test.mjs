@@ -9,7 +9,7 @@ function navigation(fetch, cached = { body: "old shell" }) {
     self: { __NOOK_SHELL: { version: "test", assets: ["/index.html"] }, location: { origin: "https://nook.test" },
       addEventListener: (name, handler) => { handlers[name] = handler; } },
     caches: { open: async () => ({ match: async () => cached }) },
-    fetch, URL
+    fetch, URL, setTimeout: run => setTimeout(run, 20)
   };
   vm.runInNewContext(readFileSync(new URL("../public/push-sw.js", import.meta.url), "utf8"), context);
   return request => {
@@ -33,4 +33,9 @@ test("offline and server error fall back to coherent cached shell", async () => 
 });
 test("API requests bypass the service worker cache", () => {
   assert.equal(navigation(async()=>{throw Error("should not intercept")})({...request,url:"https://nook.test/api/smart-home/devices"}),undefined);
+});
+test("a server that never answers opens the saved app instead of hanging", async () => {
+  const cached = {body:"old shell"};
+  const handle = navigation(() => new Promise(() => {}), cached);
+  assert.equal(await handle(request),cached);
 });

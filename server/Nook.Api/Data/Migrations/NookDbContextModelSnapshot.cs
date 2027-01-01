@@ -139,6 +139,37 @@ namespace Nook.Api.Data.Migrations
                     b.ToTable("HouseholdMember", (string)null);
                 });
 
+            modelBuilder.Entity("Nook.Api.Models.FitnessProfile", b =>
+                {
+                    b.Property<Guid>("UserId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Data").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.Property<int>("Version").IsConcurrencyToken().HasColumnType("int");
+                    b.HasKey("UserId");
+                    b.ToTable("FitnessProfile", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.FitnessDay", b =>
+                {
+                    b.Property<Guid>("UserId").HasColumnType("uniqueidentifier");
+                    b.Property<DateOnly>("Date").HasColumnType("date");
+                    b.Property<string>("Data").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.Property<int>("Version").IsConcurrencyToken().HasColumnType("int");
+                    b.HasKey("UserId", "Date");
+                    b.ToTable("FitnessDay", (string)null);
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.FitnessShare", b =>
+                {
+                    b.Property<Guid>("OwnerId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("ViewerId").HasColumnType("uniqueidentifier");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("OwnerId", "ViewerId");
+                    b.HasIndex("ViewerId");
+                    b.ToTable("FitnessShare", (string)null);
+                });
+
             modelBuilder.Entity("Nook.Api.Models.UserSession", b =>
                 {
                     b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
@@ -777,6 +808,38 @@ namespace Nook.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.FitnessProfile", b =>
+                {
+                    b.HasOne("Nook.Api.Models.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("Nook.Api.Models.FitnessProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.FitnessDay", b =>
+                {
+                    b.HasOne("Nook.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.FitnessShare", b =>
+                {
+                    b.HasOne("Nook.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                    b.HasOne("Nook.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ViewerId")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 
