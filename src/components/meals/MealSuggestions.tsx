@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import MoreOptions from "@/components/ui/MoreOptions";
 import { formatDay } from "@/lib/dates";
 import { apiRequest, assetUrl } from "@/api/client";
 import type { CreateRecipePayload } from "@/api/recipes";
@@ -109,14 +110,19 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
         <Sparkles size={19} /> Discover & suggest recipes
       </button>}
       {open && <div className="mt-3 space-y-3">
-        <p className="text-sm text-stone-500 dark:text-stone-400">Search by dish or ingredient, or let Nook suggest meals from your pantry for {target === today ? "today" : formatDay(target)}. Stock is not deducted.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Leave the search empty for ideas from your pantry for {target === today ? "today" : formatDay(target)}.</p>
         <div className="flex flex-wrap gap-2">
           {[false, true].map(online => <button key={String(online)} type="button" disabled={loading}
             aria-pressed={external === online} onClick={() => { setExternal(online); setResults(null); setError(""); }}
-            className={`min-h-10 rounded-full px-4 text-sm font-medium ${external === online ? "bg-emerald-900 text-white" : "bg-fill"}`}>
-            {online ? "Discover online recipes" : "My Nook recipes"}
+            className={`min-h-11 rounded-full px-4 text-sm font-medium ${external === online ? "bg-emerald-900 text-white" : "bg-fill"}`}>
+            {online ? "Online" : "My recipes"}
           </button>)}
         </div>
+        <label className="block text-sm">Dish or ingredient
+          <input type="search" maxLength={200} disabled={loading} value={query} onChange={e => setQuery(e.target.value)}
+            placeholder="Chicken, pasta, curry…" className="nook-field mt-1 w-full rounded-xl p-2" />
+        </label>
+        <MoreOptions>
         {external && <div className="space-y-2">
           <label className="block text-sm">Recipe sources
             <select disabled={loading} value={source} onChange={e=>{setSource(e.target.value);if(e.target.value==="publishers")setMode("discover");setResults(null);setError("");}} className="nook-field mt-1 block w-full rounded-xl p-2">
@@ -126,10 +132,6 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
           <p className="text-xs text-stone-500 dark:text-stone-400">Searches cached catalogues and recent publisher feed titles. Pantry details and search text stay on your server. Some sources provide links rather than full recipes; no general web scraping or AI-generated images.</p>
           {source==="publishers"&&<p className="text-xs text-stone-500 dark:text-stone-400">Recent posts have no ingredient data or meal-type metadata. Browse without pantry restrictions; open the original page for the recipe.</p>}
         </div>}
-        <label className="block text-sm">Dish or ingredient (optional)
-          <input type="search" maxLength={200} disabled={loading} value={query} onChange={e => setQuery(e.target.value)}
-            placeholder="Chicken, pasta, curry…" className="nook-field mt-1 w-full rounded-xl p-2" />
-        </label>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-sm">Prioritise
             <select disabled={loading} value={mode} onChange={e => { setMode(e.target.value); if(source==="publishers"&&e.target.value!=="discover")setSource("all"); setResults(null); }}
@@ -159,6 +161,7 @@ export default function MealSuggestions({ date, mealType, onSelect, selectedIds 
             <span className="block text-xs text-stone-500 dark:text-stone-400">Show recipes using some of your pantry even if they exceed your missing ingredient limit. Strict matches come first; near matches are labelled.</span>
           </span>
         </label>}
+        </MoreOptions>
         <button type="button" disabled={loading || target < today || (!!visibleResults && !hasMore)} onClick={() => void find(!!visibleResults)}
           className="nook-primary min-h-11 rounded-full px-5 text-sm font-semibold disabled:opacity-50">
           {loading ? "Finding meals…" : visibleResults ? hasMore ? "Find more recipes" : "All matches shown" : "Find recipes"}

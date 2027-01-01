@@ -16,7 +16,7 @@ export default function SmartHomePage() {
   const count = devices.length + televisions.length + syncBoxes.length;
 
   return <main className="mx-auto min-h-dvh w-full px-4 pb-32 pt-6 sm:px-6 lg:px-8">
-    <PageHeader title="Smart Home" back={{ label: "Home", to: "/" }}
+    <PageHeader title="Smart Home" back={{ label: "House", to: "/house" }}
       subtitle={snapshot && count > 0 && !error ? describeSmartHome(snapshot) : "Powered by Home Assistant"}
       actions={<button type="button" className="nook-header-action" aria-label="Refresh devices" onClick={() => void refresh()}><RefreshCw size={19} /></button>} />
     {loading && <p role="status" className="text-sm">Connecting to Home Assistant…</p>}

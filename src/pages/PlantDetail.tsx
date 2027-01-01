@@ -1,9 +1,9 @@
 import { formatDay, formatDayTime } from "@/lib/dates";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, Camera, CloudRain, Droplets, Leaf, Plus } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import PlantGrowingConditions from "@/components/PlantGrowingConditions";
-import { addPlantCareEvent, addPlantObservation, analyzePlantPhoto, getPlant, getPlantAdvice, updatePlant } from "@/api/plants";
+import { addPlantCareEvent, addPlantObservation, analyzePlantPhoto, deletePlant, getPlant, getPlantAdvice, updatePlant } from "@/api/plants";
 import { assetUrl } from "@/api/client";
 import type { PlantAnalysis, PlantCareAdvice, PlantDetailResponse, PlantPayload } from "@/types/plant";
 
@@ -12,6 +12,7 @@ const careTypes = ["Watered", "Fed", "Pruned", "Repotted", "Treated", "Moved", "
 export default function PlantDetailPage() {
   const { id } = useParams();
   const plantId = Number(id);
+  const navigate = useNavigate();
   const [data, setData] = useState<PlantDetailResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
@@ -121,6 +122,13 @@ export default function PlantDetailPage() {
     }
   }
 
+  async function remove() {
+    if (!data || !window.confirm(`Remove ${data.plant.name} and its history?`)) return;
+    setSavingProfile(true);
+    try { await deletePlant(plantId); navigate("/plants", { replace: true }); }
+    catch (e) { setError(e instanceof Error ? e.message : "Couldn't remove the plant."); setSavingProfile(false); setEditingProfile(false); }
+  }
+
   async function saveCare(event: React.FormEvent) {
     event.preventDefault(); setSaving(true);
     try { await addPlantCareEvent(plantId, { eventType: careType, notes: careNotes.trim() || null }); setCareNotes(""); await refresh(); await refreshAdvice(); }
@@ -145,7 +153,7 @@ export default function PlantDetailPage() {
       </header>
 
       <button type="button" onClick={openProfileEditor} className="nook-fill mt-3 min-h-11 rounded-full px-4 text-sm font-medium text-emerald-800 dark:text-emerald-300">
-        Edit plant profile & growing conditions
+        Edit plant
       </button>
       {error && <div className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{error}</div>}
 
@@ -170,6 +178,7 @@ export default function PlantDetailPage() {
             </div>
             <PlantGrowingConditions value={profileForm} onChange={(patch) => setProfileForm((current) => current ? { ...current, ...patch } : null)} disabled={savingProfile} />
             <div className="mt-5 flex justify-end gap-2">
+              <button type="button" disabled={savingProfile} onClick={() => void remove()} className="mr-auto min-h-11 px-2 text-sm font-medium text-red-700 disabled:opacity-40 dark:text-red-300">Delete plant</button>
               <button type="button" disabled={savingProfile} onClick={() => setEditingProfile(false)} className="rounded-full px-4 py-2.5 text-sm">Cancel</button>
               <button disabled={savingProfile} className="rounded-full bg-emerald-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-40 dark:bg-emerald-700">{savingProfile ? "Saving..." : "Save changes"}</button>
             </div>

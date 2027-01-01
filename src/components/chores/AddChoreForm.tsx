@@ -6,9 +6,10 @@ interface AddChoreFormProps {
   members?: string[];
   onSubmit: (payload: SaveChorePayload) => Promise<void>;
   onCancel: () => void;
+  onDelete?: () => void;
 }
 
-function AddChoreForm({ chore, members = [], onSubmit, onCancel }: AddChoreFormProps) {
+function AddChoreForm({ chore, members = [], onSubmit, onCancel, onDelete }: AddChoreFormProps) {
   const [title, setTitle] = useState(chore?.title ?? "");
   const [assignedTo, setAssignedTo] = useState(chore?.assignedTo ?? "");
   const [dueDate, setDueDate] = useState(chore?.dueDate ?? "");
@@ -47,6 +48,7 @@ function AddChoreForm({ chore, members = [], onSubmit, onCancel }: AddChoreFormP
       </div>
 
       <div className="mt-4 flex justify-end gap-2">
+        {onDelete && <button type="button" onClick={onDelete} disabled={saving} className="mr-auto min-h-11 rounded-full px-3 text-sm font-medium text-red-700 disabled:opacity-50 dark:text-red-300">Delete</button>}
         <button type="button" onClick={onCancel} disabled={saving} className="rounded-full px-4 py-2.5 text-sm font-medium text-stone-600 transition hover:bg-fill disabled:opacity-50 dark:text-stone-300">Cancel</button>
         <button type="submit" disabled={!title.trim() || saving} className="rounded-full bg-emerald-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-700 dark:hover:bg-emerald-600">{chore ? (saving ? "Saving..." : "Save changes") : (saving ? "Adding..." : "Add chore")}</button>
       </div>

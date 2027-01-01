@@ -14,11 +14,11 @@ export default function NotificationSettings(){
  })();return()=>{active=false;};},[]);
  async function run(work:()=>Promise<void>){setBusy(true);setStatus("");try{await work();}catch(e){setStatus(e instanceof Error?e.message:"Something went wrong.");}finally{setBusy(false);}}
  async function save(next:PushPreferences){await run(async()=>{setPrefs(await updatePushPreferences(next));setStatus("Preferences saved.");});}
- return <section id="notifications" className="nook-card scroll-mt-6 mt-10 rounded-3xl p-5">
+ return <section id="notifications" className="nook-card scroll-mt-6 rounded-3xl p-5">
   <div className="flex items-center gap-2"><Bell size={20}/><h2 className="text-xl font-semibold">Notifications</h2></div>
-  <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Enable on each device. Reminders arrive at the selected hour in Malta time. On iPhone, launch Nook from its Home Screen icon.</p>
+  <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Turn on for each device. On iPhone, open Nook from its Home Screen icon first.</p>
   {!supported&&<p className="mt-3 text-sm text-amber-700">Web Push is unavailable in this browser.</p>}
-  {!prefs?<button type="button" disabled={!supported||busy} onClick={()=>void run(async()=>{setPrefs(await enablePush());setStatus("Notifications enabled.");})} className="mt-4 rounded-full bg-emerald-900 px-4 py-2 text-sm text-white disabled:opacity-50">Enable notifications</button>:
+  {!prefs?<button type="button" disabled={!supported||busy} onClick={()=>void run(async()=>{setPrefs(await enablePush());setStatus("Notifications enabled.");})} className="mt-4 rounded-full bg-emerald-900 min-h-11 px-5 text-sm font-medium text-white disabled:opacity-50">Enable notifications</button>:
    <div className="mt-5 space-y-4">
     {categories.map(([key,label])=><label key={key} className="flex items-center justify-between gap-4 text-sm"><span>{label}</span>
       <input type="checkbox" disabled={busy} checked={prefs[key]} onChange={e=>void save({...prefs,[key]:e.target.checked})} className="nook-switch"/></label>)}

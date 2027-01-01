@@ -249,6 +249,9 @@ main :is(.nook-card, .nook-panel, .fixed, dialog, [role="dialog"]) { --nook-fill
   fieldset { min-width: 0; }
   button:not(:disabled) { cursor: pointer; }
   button, a { -webkit-tap-highlight-color: transparent; }
+  button, a, summary, label { touch-action: manipulation; }
+  button, summary { -webkit-user-select: none; user-select: none; }
+  summary:focus-visible { outline: 2px solid var(--nook-tint); outline-offset: 2px; border-radius: .5rem; }
 }
 
 @layer components {
@@ -310,6 +313,7 @@ main :is(.nook-card, .nook-panel, .fixed, dialog, [role="dialog"]) { --nook-fill
     .nook-primary:hover:not(:disabled) { background: var(--color-emerald-800); }
   }
   :is(button, .nook-fill, .nook-primary, .nook-header-action):active:not(:disabled) { opacity: .6; }
+  .nook-row:active { background: var(--nook-fill); }
 }
 
 @media (prefers-reduced-transparency: reduce) {

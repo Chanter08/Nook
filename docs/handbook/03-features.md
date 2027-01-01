@@ -4,13 +4,23 @@
 
 Paths below are relative to the repository. Backend short names are under server/Nook.Api; UI paths are under src. This is a navigational index, not a claim that every line of every feature was independently executed.
 
+## Navigation
+
+Five tabs, in components/BottomNavigation.tsx: Home, Meals, Shopping, Fitness and House. Each tab lists the pages reached through it, so it stays lit on them. A new area normally becomes a row on House, not a new tab.
+
+- **Shopping** switches between To buy (`/shopping`) and Pantry (`/pantry`), see components/shopping/ShoppingTabs.tsx.
+- **House** (`/house`, pages/House.tsx) lists Chores (`/us`), Calendar (`/plans`), Maintenance, Finances, Utilities, Smart Home and Plants. The short notes beside the rows come from lib/houseStatus.ts.
+- **Settings** (`/settings`, the cog on Home and House) holds the household and account, dark mode and notifications. Old links to `/us#notifications` are sent there.
+
+Two rules keep screens short. Deleting lives inside Edit or More, never beside the main action. Settings that most people leave alone are folded under More options (components/ui/MoreOptions.tsx), which opens itself if a field inside is invalid.
+
 ## Home and plans
 
 Home answers three questions: what's next to eat, what needs doing today, and what the next few days look like. Chores, bills and maintenance can be ticked off in the Today list (lib/todayItems.ts decides what is late, due or coming up); bills and one-off chores can be undone. A planned meal stays on Home until it is marked as cooked, or three hours after its usual time. The full weekly planner is under Meals → Meal plan (`/meals?view=week`, components/meals/WeekPlan.tsx), next to Recipes and Discover. Plans is a planning screen; the calendar also incorporates local waste schedule logic and duty markers used in meal planning. Begin with pages/Home.tsx, pages/Plans.tsx, components/home, lib/homeDashboard.ts, lib/wasteSchedule.ts and hooks/useMealPlan.ts. Backend: MealPlanEndpoints, CalendarEndpoints, CalendarService.
 
 ## Household and members
 
-One server holds one household. **Us → Set up your household** creates it: the first person becomes the owner, all existing data stays, and from then on everyone needs their own login. Until someone does this, Nook works as before (open, or with the shared NOOK_PASSWORD).
+One server holds one household. **Settings → Set up your household** creates it: the first person becomes the owner, all existing data stays, and from then on everyone needs their own login. Until someone does this, Nook works as before (open, or with the shared NOOK_PASSWORD).
 
 - **Adding someone:** an owner presses *Invite someone* and sends the link, or reads out the code. It works once, for 7 days. The new person opens it and chooses a name, username and password. Nook sends no e-mail.
 - **Forgotten password:** an owner creates a reset code for that person (24 hours). For an owner without another owner, see [operations](05-operations.md).

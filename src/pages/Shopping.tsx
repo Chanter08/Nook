@@ -3,6 +3,7 @@ import { formatDayTime } from "@/lib/dates";
 import { useMemo, useState } from "react";
 import { CheckCircle2, Plus, Trash2, RefreshCw } from "lucide-react";
 import AddShoppingItemModal from "@/components/shopping/AddShoppingItemModal";
+import ShoppingTabs from "@/components/shopping/ShoppingTabs";
 import ShoppingItemRow from "@/components/shopping/ShoppingItemRow";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import type { ShoppingListItem } from "@/types/shopping";
@@ -78,11 +79,11 @@ function ShoppingPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl lg:max-w-none px-4 pb-28 pt-6 sm:px-6 lg:px-8 sm:pt-10">
       <PageHeader title="Shopping"
-        subtitle={!loading && !error && shoppingList ? shoppingList.itemCount === 0 ? "Nothing left to buy" : `${shoppingList.itemCount} ${shoppingList.itemCount === 1 ? "item" : "items"} left` : undefined}
         actions={<>
           <button type="button" aria-label="Refresh shopping list" title="Refresh shopping list" onClick={() => void refresh()} className="nook-header-action"><RefreshCw size={19} /></button>
           <button type="button" aria-label="Add item" title="Add item" disabled={offline || pendingCount > 0} onClick={() => setAddItemOpen(true)} className="nook-header-action nook-primary disabled:opacity-40"><Plus size={22} /></button>
         </>} />
+      <ShoppingTabs current="list" />
 
       {shoppingList && (offline || pendingCount > 0) && (
         <div role="status" className="mb-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
@@ -128,18 +129,6 @@ function ShoppingPage() {
       {!loading && !error && shoppingList && (
         <>
           <section>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
-                To buy
-              </h2>
-
-              {shoppingList.itemCount > 0 && (
-                <span className="rounded-full bg-fill px-3 py-1 text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {shoppingList.itemCount}
-                </span>
-              )}
-            </div>
-
             {shoppingList.items.length === 0 ? (
               <div className="rounded-3xl bg-emerald-50 px-6 py-10 text-center dark:bg-emerald-400/[0.15] dark:ring-1 dark:ring-emerald-400/10">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-400">
@@ -193,16 +182,13 @@ function ShoppingPage() {
                   <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
                     Completed
                   </h2>
-                  <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                    Tap undo if you checked something by mistake.
-                  </p>
                 </div>
 
                 <button
                   type="button"
                   disabled={clearingCompleted || offline || pendingCount > 0}
                   onClick={() => void clearCompleted()}
-                  className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-400/10"
+                  className="flex items-center gap-1.5 min-h-11 rounded-full px-3 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-400/10"
                 >
                   <Trash2 size={14} />
                   {clearingCompleted ? "Clearing..." : "Clear"}

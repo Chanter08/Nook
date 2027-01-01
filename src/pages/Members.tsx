@@ -32,7 +32,7 @@ export default function MembersPage() {
   useEffect(() => { void load(); }, [load]);
 
   return <main className="mx-auto min-h-dvh w-full max-w-3xl px-4 pb-28 pt-6 sm:px-6 sm:pt-10">
-    <PageHeader title={home?.householdName ?? "Household"} back={{ label: "Us", to: "/us" }} />
+    <PageHeader title={home?.householdName ?? "Household"} back={{ label: "Settings", to: "/settings" }} />
     {error && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">{error} <button type="button" onClick={() => void load()} className="underline">Try again</button></p>}
     {!home && !needsSetup && !error && <p role="status" className="mt-6 text-sm text-stone-500 dark:text-stone-400">Loading household…</p>}
     {needsSetup && <Setup />}
