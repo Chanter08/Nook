@@ -13,17 +13,18 @@ Changes made for Nook: the two positions of each exercise are placed side by sid
 | `ab-wheel` | `dist/svg/0286-*.svg` |
 | `arnold-press` | `src/images-web/arnold-press-*.png` |
 | `back-extension` | `dist/svg/0103-*.svg` |
-| `bench` | `dist/svg/0055-*.svg` |
 | `bench-dip` | `dist/svg/0162-*.svg` |
 | `bench-press-barbell` | `dist/svg/0042-*.svg` |
 | `bench-press-close-grip` | `dist/svg/0049-*.svg` |
 | `bench-press-smith` | `dist/svg/0078-*.svg` |
+| `bench` | `dist/svg/0055-*.svg` |
 | `bent-over-row-barbell` | `dist/svg/0026-*.svg` |
 | `bicep-curl-barbell` | `dist/svg/0211-*.svg` |
 | `bicep-curl-cable` | `dist/svg/0212-*.svg` |
 | `bicep-curl-dumbbell` | `dist/svg/0224-*.svg` |
 | `bicep-curl-machine` | `dist/svg/0236-*.svg` |
 | `bicycle-crunch` | `dist/svg/0284-*.svg` |
+| `box-squat-barbell` | `dist/svg/0133-*.svg` |
 | `cable-crunch` | `dist/svg/0288-*.svg` |
 | `cable-fly` | `dist/svg/0048-*.svg` |
 | `calf` | `dist/svg/0282-*.svg` |
@@ -33,6 +34,7 @@ Changes made for Nook: the two positions of each exercise are placed side by sid
 | `chest-press-machine` | `dist/svg/0066-*.svg` |
 | `chin-up` | `src/images-web/chin-ups-*.png` |
 | `concentration-curl` | `dist/svg/0220-*.svg` |
+| `cross-body-hammer-curl` | `dist/svg/0221-*.svg` |
 | `crunch` | `dist/svg/0291-*.svg` |
 | `curl` | `dist/svg/0119-*.svg` |
 | `deadlift-barbell` | `dist/svg/0099-*.svg` |
@@ -41,6 +43,8 @@ Changes made for Nook: the two positions of each exercise are placed side by sid
 | `decline-bench-machine` | `dist/svg/0085-*.svg` |
 | `decline-push-up` | `dist/svg/0075-*.svg` |
 | `dumbbell-row` | `dist/svg/0024-*.svg` |
+| `front-raise-barbell` | `src/images-web/front-barbell-raises-*.png` |
+| `front-raise-cable` | `dist/svg/0008-*.svg` |
 | `front-raise-dumbbell` | `src/images-web/front-raises-*.png` |
 | `front-squat` | `dist/svg/0138-*.svg` |
 | `glute-bridge` | `dist/svg/0109-*.svg` |
@@ -67,15 +71,16 @@ Changes made for Nook: the two positions of each exercise are placed side by sid
 | `preacher-curl-barbell` | `dist/svg/0239-*.svg` |
 | `preacher-curl-dumbbell` | `dist/svg/0237-*.svg` |
 | `press` | `src/images-web/leg-press-*.png` |
-| `pull` | `dist/svg/0098-*.svg` |
 | `pull-up` | `dist/svg/0087-*.svg` |
+| `pull` | `dist/svg/0098-*.svg` |
 | `pullover-dumbbell` | `dist/svg/0046-*.svg` |
 | `push-up` | `dist/svg/0077-*.svg` |
-| `rdl` | `dist/svg/0107-*.svg` |
 | `rdl-barbell` | `dist/svg/0118-*.svg` |
+| `rdl` | `dist/svg/0107-*.svg` |
 | `rear-delt-cable` | `dist/svg/0035-*.svg` |
 | `rear-delt-dumbbell` | `dist/svg/0023-*.svg` |
 | `reverse-crunch` | `dist/svg/0287-*.svg` |
+| `reverse-curl-dumbbell` | `dist/svg/0257-*.svg` |
 | `row` | `dist/svg/0025-*.svg` |
 | `seated-calf-raise` | `dist/svg/0279-*.svg` |
 | `seated-dip-machine` | `dist/svg/0171-*.svg` |
@@ -86,24 +91,30 @@ Changes made for Nook: the two positions of each exercise are placed side by sid
 | `side-plank` | `dist/svg/0113-*.svg` |
 | `skullcrusher-barbell` | `dist/svg/0183-*.svg` |
 | `skullcrusher-dumbbell` | `dist/svg/0181-*.svg` |
-| `squat` | `dist/svg/0136-*.svg` |
+| `spider-curl-dumbbell` | `dist/svg/0245-*.svg` |
 | `squat-barbell` | `dist/svg/0122-*.svg` |
 | `squat-dumbbell` | `dist/svg/0130-*.svg` |
 | `squat-smith` | `dist/svg/0124-*.svg` |
+| `squat` | `dist/svg/0136-*.svg` |
 | `standing-leg-curl` | `dist/svg/0120-*.svg` |
 | `step` | `dist/svg/0137-*.svg` |
 | `straight-arm-pulldown` | `dist/svg/0092-*.svg` |
 | `superman` | `dist/svg/0105-*.svg` |
 | `t-bar-row` | `dist/svg/0029-*.svg` |
 | `triceps-dip` | `dist/svg/0172-*.svg` |
+| `triceps-extension-barbell` | `dist/svg/0201-*.svg` |
 | `triceps-extension-dumbbell` | `dist/svg/0198-*.svg` |
 | `triceps-extension-machine` | `dist/svg/0210-*.svg` |
+| `triceps-extension-single` | `src/images-web/standing-one-arm-triceps-extension-with-dumbbell-*.png` |
 | `triceps-kickback` | `dist/svg/0204-*.svg` |
+| `triceps-press-seated` | `dist/svg/0194-*.svg` |
+| `triceps-pushdown-single` | `dist/svg/0166-*.svg` |
 | `triceps-pushdown` | `dist/svg/0205-*.svg` |
 | `triceps-rope-pushdown` | `dist/svg/0206-*.svg` |
 | `upright-row-barbell` | `dist/svg/0014-*.svg` |
 | `upright-row-cable` | `dist/svg/0015-*.svg` |
 | `upright-row-dumbbell` | `dist/svg/0016-*.svg` |
+| `zottman-curl` | `dist/svg/0251-*.svg` |
 
 ## Made for Nook
 

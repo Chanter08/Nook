@@ -816,6 +816,223 @@ export const exerciseGuides: Record<string, ExerciseGuide> = {
     feel: "Hands, upper back and stomach.", avoid: ["Leaning to one side.", "Rushing the turn."],
     knee: { text: "Walk in a straight line. To turn around, put the weights down first or take small steps in a wide curve." },
   },
+
+  // ---------- More from Hevy's list ----------
+  "floor-press-barbell": {
+    setup: "Lie on the floor under a bar set low in a rack, knees bent. Hold it a little wider than your shoulders.",
+    steps: ["Pull your shoulder blades back and lift the bar out over your chest.", "Lower for two seconds until your upper arms touch the floor.", "Pause without relaxing, then press up."],
+    feel: "Chest and triceps.", avoid: ["Bouncing your elbows off the floor.", "Lifting without safety arms or a spotter."],
+  },
+  "floor-press-dumbbell": {
+    setup: "Lie on the floor with your knees bent and a dumbbell in each hand over your chest.",
+    steps: ["Lower for two seconds until your upper arms touch the floor.", "Keep your elbows at about 45 degrees to your body.", "Pause, then press up until your arms are straight."],
+    feel: "Chest and triceps.", avoid: ["Bouncing your elbows off the floor.", "Flaring your elbows straight out."],
+  },
+  "svend-press": {
+    setup: "Stand tall and press a light plate between your palms in front of your chest.",
+    steps: ["Squeeze the plate hard the whole time.", "Push it straight forward until your arms are straight.", "Bring it back to your chest for two seconds."],
+    feel: "Inner part of the chest.", avoid: ["Letting the squeeze go.", "Shrugging your shoulders."],
+  },
+  "lat-pulldown-single": {
+    setup: "Attach one handle to the high pulley. Set the thigh pad so it holds your legs down and take the handle with a straight arm.",
+    steps: ["Sit tall and pull your shoulder down.", "Pull your elbow towards your hip.", "Pause, then let it up for two seconds. Finish one side, then switch."],
+    feel: "Side of the back.", avoid: ["Leaning to the side to help.", "Shrugging at the top."],
+  },
+  "cable-row-single": {
+    setup: "Attach one handle to the low pulley. Sit tall with your knees slightly bent and your arm straight.",
+    steps: ["Pull your shoulder blade back first.", "Pull your elbow back past your side.", "Pause, then go back for two seconds. Finish one side, then switch."],
+    feel: "Middle and side of the back.", avoid: ["Turning your upper body to help.", "Rocking back."],
+    knee: { text: "Keep the knees softly bent. Use the seat, not a split stance on your feet." },
+  },
+  "meadows-row": {
+    setup: "Put one end of a bar in a corner or holder. Stand side-on to the loaded end, bend forward with a flat back and rest your free forearm on your front thigh.",
+    steps: ["Hold the end of the bar with one hand.", "Pull your elbow up and back.", "Pause, then lower for two seconds. Finish one side, then switch."],
+    feel: "Side of the back and back of the shoulder.", avoid: ["Turning your body to lift.", "Rounding your back."],
+    knee: { text: "You lean on a bent front knee for the whole set. Use the chest-supported row instead.", instead: "crow" },
+  },
+  "landmine-row": {
+    setup: "Put one end of a bar in a corner or holder. Stand over it, knees slightly bent, and hold the loaded end with a handle or both hands.",
+    steps: ["Push your hips back until your upper body is close to flat.", "Pull the bar towards your stomach.", "Pause, then lower for two seconds."],
+    feel: "Middle of the back.", avoid: ["Rounding your back.", "Standing up a little more with each rep."],
+    knee: { text: "You hold a bent position for the whole set. A row with your chest on a pad is easier on the knee.", instead: "crow" },
+  },
+  "pullover-machine": {
+    setup: "Set the seat so your shoulders line up with the machine's turning points. Put your elbows on the pads or hold the bar.",
+    steps: ["Start with your arms up until you feel a stretch.", "Push down in an arc with your elbows until the bar reaches your stomach.", "Pause, then go back for three seconds."],
+    feel: "Sides of the back.", avoid: ["Pushing with your hands.", "Arching your lower back."],
+  },
+  "front-raise-plate": {
+    setup: "Stand tall and hold a light plate by its sides in front of your thighs.",
+    steps: ["Lift it straight in front of you to shoulder height.", "Pause for one second.", "Lower for two to three seconds."],
+    feel: "Front of the shoulders.", avoid: ["Leaning back to swing it up."],
+  },
+  "front-raise-barbell": {
+    setup: "Stand tall with a light bar in front of your thighs, palms facing you.",
+    steps: ["Lift the bar in front of you to shoulder height with nearly straight arms.", "Pause for one second.", "Lower for two to three seconds."],
+    feel: "Front of the shoulders.", avoid: ["Leaning back to swing it up.", "Shrugging."],
+  },
+  "front-raise-cable": {
+    setup: "Attach a handle to the low pulley. Stand with your back to it and the handle beside your thigh.",
+    steps: ["Lift your arm in front of you to shoulder height.", "Pause for one second.", "Lower for two to three seconds. Finish one side, then switch."],
+    feel: "Front of the shoulder.", avoid: ["Leaning forward to pull.", "Lifting above shoulder height."],
+  },
+  "push-press": {
+    setup: "Hold the bar at your collarbone, hands just outside your shoulders, feet hip width apart.",
+    steps: ["Bend your knees a little.", "Straighten your legs fast and use that push to press the bar overhead.", "Lower it to your collarbone under control."],
+    feel: "Shoulders, triceps and legs.", avoid: ["Turning the small dip into a squat.", "Leaning back."],
+    knee: { text: "The fast push and the catch load the knee suddenly. Press from a seat instead.", skip: true, instead: "ohp" },
+  },
+  "landmine-press": {
+    setup: "Put one end of a bar in a corner or holder. Stand facing it and hold the other end at your shoulder with one hand.",
+    steps: ["Tighten your stomach.", "Press the bar up and forward until your arm is straight.", "Lower for two seconds to your shoulder. Finish one side, then switch."],
+    feel: "Front of the shoulder and upper chest.", avoid: ["Twisting your body to push.", "Arching your back."],
+    knee: { text: "Stand with your feet side by side. Do not turn your hips as you press." },
+  },
+  "cross-body-hammer-curl": {
+    setup: "Stand with a dumbbell in each hand, palms facing your sides.",
+    steps: ["Curl one dumbbell across your body towards the opposite shoulder.", "Keep your palm facing you.", "Lower for two to three seconds, then switch arms."],
+    feel: "Outside of the upper arm and the forearm.", avoid: ["Swinging your body.", "Lifting your elbow away from your side."],
+    labels: ["One arm", "Then the other"],
+  },
+  "curl-21s": {
+    setup: "Stand and hold a light bar at shoulder width, palms facing forward. Use about half of your normal curl weight.",
+    steps: ["Do 7 reps from the bottom to halfway up.", "Do 7 reps from halfway to the top.", "Do 7 full reps. That is one set of 21."],
+    feel: "Front of the upper arms, strongly.", avoid: ["Starting too heavy.", "Swinging your back near the end."],
+    art: "bicep-curl-barbell", drawing: "Drawn as a full curl. The first 14 reps cover only half of it.",
+  },
+  "reverse-curl-barbell": {
+    setup: "Stand and hold a light bar at shoulder width with your palms facing your thighs.",
+    steps: ["Keep your elbows at your sides and your wrists straight.", "Curl the bar up to your chest.", "Lower for two to three seconds."],
+    feel: "Top of the forearms and the outside of the upper arms.", avoid: ["Letting your wrists bend back.", "Swinging."],
+  },
+  "reverse-curl-dumbbell": {
+    setup: "Stand with a light dumbbell in each hand, palms facing your thighs.",
+    steps: ["Keep your elbows at your sides and your wrists straight.", "Curl the weights up with your palms facing down.", "Lower for two to three seconds."],
+    feel: "Top of the forearms and the outside of the upper arms.", avoid: ["Letting your wrists bend.", "Swinging."],
+  },
+  "zottman-curl": {
+    setup: "Stand with a light dumbbell in each hand, palms facing forward.",
+    steps: ["Curl the weights to your shoulders.", "Turn your palms to face down at the top.", "Lower for three seconds with your palms down, then turn them back."],
+    feel: "Front of the upper arms on the way up, forearms on the way down.", avoid: ["Using your normal curl weight.", "Rushing the way down."],
+  },
+  "spider-curl-dumbbell": {
+    setup: "Lie with your chest on a steep incline bench and let your arms hang straight down, palms facing forward.",
+    steps: ["Keep your upper arms still and hanging.", "Curl the weights up.", "Squeeze, then lower for three seconds."],
+    feel: "Front of the upper arms.", avoid: ["Swinging your upper arms.", "Lifting your chest off the pad."],
+    drawing: "Drawn with a barbell on a curl bench. Dumbbells on an incline bench work the same way.",
+  },
+  "triceps-press-seated": {
+    setup: "Sit tall with back support. Hold one dumbbell with both hands over your head, arms straight.",
+    steps: ["Keep your upper arms close to your head.", "Lower the dumbbell behind your head for three seconds.", "Straighten your arms again."],
+    feel: "Back of the upper arms, with a stretch.", avoid: ["Arching your lower back.", "Letting your elbows spread wide."],
+    labels: ["Lowered", "Arms straight"],
+  },
+  "triceps-press-wide-elbow": {
+    setup: "Lie on a flat bench with light dumbbells over your chest, palms facing your feet.",
+    steps: ["Point your elbows out to the sides.", "Bend them and lower the dumbbells to the middle of your chest.", "Straighten your arms again."],
+    feel: "Back of the upper arms.", avoid: ["Going heavy, which strains the elbows.", "Dropping the weights onto your chest."],
+  },
+  "triceps-pushdown-single": {
+    setup: "Attach one handle to the high pulley. Stand close with your elbow at your side.",
+    steps: ["Push down until your arm is straight.", "Squeeze for one second.", "Let it up for two seconds without moving your elbow. Finish one side, then switch."],
+    feel: "Back of the upper arm.", avoid: ["Leaning to the side.", "Letting your elbow move forward."],
+  },
+  "triceps-extension-single": {
+    setup: "Stand or sit tall with one light dumbbell held straight over your shoulder.",
+    steps: ["Keep your upper arm close to your head.", "Lower the dumbbell behind your head for three seconds.", "Straighten your arm again. Finish one side, then switch."],
+    feel: "Back of the upper arm, with a stretch.", avoid: ["Arching your lower back.", "Letting your elbow drift outwards."],
+    labels: ["Lowered", "Arm straight"],
+  },
+  "triceps-kickback-cable": {
+    setup: "Set the pulley low. Face it, lean forward with a flat back and hold the cable with your upper arm level with your body.",
+    steps: ["Straighten your arm behind you.", "Squeeze for one second.", "Bend your elbow again for two seconds. Finish one side, then switch."],
+    feel: "Back of the upper arm.", avoid: ["Swinging your upper arm.", "Standing up as you push."],
+  },
+  "triceps-extension-barbell": {
+    setup: "Stand or sit tall with a light bar over your head, hands a little closer than your shoulders.",
+    steps: ["Keep your upper arms close to your head.", "Lower the bar behind your head for three seconds.", "Straighten your arms again."],
+    feel: "Back of the upper arms, with a stretch.", avoid: ["Arching your lower back.", "Letting your elbows spread wide."],
+    labels: ["Lowered", "Arms straight"],
+  },
+  "squat-machine": {
+    setup: "Stand with your shoulders under the pads and your feet shoulder width apart, toes slightly out.",
+    steps: ["Release the safety handles.", "Lower for two seconds, knees in line with your toes.", "Push through your whole foot back up, without locking your knees."],
+    feel: "Front of the thighs and glutes.", avoid: ["Letting your knees cave in.", "Lifting your heels."],
+    knee: { text: shorter + " Set the machine's stop at that depth if it has one." },
+  },
+  "belt-squat": {
+    setup: "Put the belt around your hips and clip it to the machine. Stand with your feet shoulder width apart and hold the rail.",
+    steps: ["Release the safety handle.", "Push your hips back and lower for two seconds.", "Push the floor away and stand up."],
+    feel: "Front of the thighs and glutes.", avoid: ["Letting the belt pull you forward.", "Letting your knees cave in."],
+    knee: { text: shorter + " Keep hold of the rail the whole time." },
+  },
+  "box-squat-barbell": {
+    setup: "Put a box or bench behind you, about knee height, inside a rack with the safety arms set. Rest the bar on your upper back, not your neck.",
+    steps: ["Push your hips back and lower for two seconds.", "Sit lightly on the box and stay tight.", "Push the floor away and stand up."],
+    feel: "Glutes, and front and back of the thighs.", avoid: ["Dropping onto the box.", "Rocking back and forth to stand up."],
+    knee: { text: "Use a higher box. Get used to the goblet version first, which is easier to stop safely.", instead: "squat" },
+  },
+  "leg-press-single": {
+    setup: "Sit as for a normal leg press, with one foot in the middle of the plate and the other on the floor. Use less than half of your normal weight.",
+    steps: ["Release the safety handles.", "Lower for two seconds, knee in line with your toes.", "Push back without locking your knee. Finish one leg, then switch."],
+    feel: "Front of the thigh and glute.", avoid: ["Letting your knee fall inwards.", "Lifting one hip off the pad."],
+    knee: { text: shorter + " Start with the good leg and let the other one set the weight for both." },
+    art: "press", drawing: "Drawn with both legs. Use one.",
+  },
+  "rdl-single": {
+    setup: "Stand on one leg with that knee slightly bent and a light dumbbell in your hand. Stand next to something you can hold.",
+    steps: ["Push your hips back and let the other leg rise behind you.", "Keep your hips level and your back flat.", "Stop when your hamstring stretches, then stand up. Finish one leg, then switch."],
+    feel: "Back of the thigh and glute of the standing leg.", avoid: ["Opening your hips to the side.", "Rounding your back."],
+    knee: { text: "Balancing on one leg can twist an unsteady knee. Do it with both feet on the floor until a physio clears this.", skip: true, instead: "rdl" },
+  },
+  "hip-thrust-single": {
+    setup: "Sit with your upper back against a bench and one foot flat on the floor. Hold the other leg up.",
+    steps: ["Push through your heel and lift your hips.", "Keep your hips level until your body is flat from shoulders to knee.", "Squeeze for one second, then lower. Finish one leg, then switch."],
+    feel: "Glute of the working leg.", avoid: ["Letting one hip drop.", "Arching your lower back."],
+    knee: { text: "All the load goes through one knee. Do it with both feet first.", instead: "hip" },
+  },
+  "pull-through": {
+    setup: "Attach a rope to the low pulley. Stand with your back to it, reach between your legs for the rope and step forward.",
+    steps: ["Bend your knees slightly and push your hips back, back flat.", "Push your hips forward and stand tall.", "Squeeze your glutes for one second."],
+    feel: "Glutes and back of the thighs.", avoid: ["Pulling with your arms.", "Leaning back at the top."],
+    knee: { text: "Usually kind to the knee, because the knee barely moves. Step over the cable slowly." },
+  },
+  "glute-ham-raise": {
+    setup: "Set the machine so your knees are just behind the pad and your feet are held between the rollers. Start with your upper body upright.",
+    steps: ["Keep a straight line from knees to head.", "Lower yourself forward for three seconds.", "Pull yourself back up with the back of your thighs. Use your hands if you need to."],
+    feel: "Back of the thighs, very strongly.", avoid: ["Bending at the hips.", "Dropping the last part."],
+    knee: { text: "This is a very heavy load around the knee. Use the seated hamstring curl until a physio clears it.", skip: true, instead: "curl" },
+  },
+  "wall-sit": {
+    setup: "Lean your back flat against a wall with your feet hip width apart, a step away from it.",
+    steps: ["Slide down until your thighs are as low as is comfortable, at most level.", "Keep your knees above your ankles.", "Hold and breathe, then slide back up."],
+    feel: "Front of the thighs.", avoid: ["Pushing your hands on your thighs.", "Letting your knees fall inwards."],
+    knee: { text: "Stay higher up the wall, with your knees bent only a little. It builds the thigh without moving the knee." },
+  },
+  "bird-dog": {
+    setup: "Kneel on a mat with your hands under your shoulders and your knees under your hips.",
+    steps: ["Tighten your stomach.", "Stretch one arm forward and the opposite leg back.", "Hold for two seconds, come back, then switch sides."],
+    feel: "Stomach, lower back and glutes.", avoid: ["Letting your back sag.", "Turning your hips."],
+    knee: { text: "Put a thick pad under your knees. If kneeling still hurts, lie on your back and do the dead bug.", instead: "dead-bug" },
+  },
+  "mountain-climber": {
+    setup: "Start at the top of a push-up with your hands under your shoulders.",
+    steps: ["Pull one knee towards your chest.", "Step it back and bring the other knee in.", "Keep your hips level and your stomach tight."],
+    feel: "Front of the stomach and the hips.", avoid: ["Bouncing your hips up and down.", "Letting your lower back sag."],
+    knee: { text: "Quick switching means landing on a bent knee. Hold a plank instead.", skip: true, instead: "plank" },
+  },
+  "torso-rotation": {
+    setup: "Sit in the machine with your hips and legs held still. Set a small turning range to start.",
+    steps: ["Tighten your stomach.", "Turn your upper body slowly to one side.", "Pause, then come back for two seconds. Finish one side, then switch."],
+    feel: "Sides of the stomach.", avoid: ["Jerking into the turn.", "Setting the range too wide."],
+    knee: { text: "Only your upper body should turn. If your legs are not held still, do the Pallof press instead.", instead: "pallof" },
+  },
+  "cable-twist": {
+    setup: "Set a cable above shoulder height. Stand side-on and hold the handle with both hands, arms nearly straight.",
+    steps: ["Tighten your stomach.", "Pull the handle down and across your body to the opposite hip.", "Come back for two seconds. Finish one side, then switch."],
+    feel: "Sides of the stomach.", avoid: ["Pulling only with your arms.", "Rounding your back."],
+    knee: { text: "Turning on a planted foot is what makes a torn ACL give way. Do the Pallof press, which resists the turn.", skip: true, instead: "pallof" },
+  },
 };
 
 /** The plan's own wording for its lifts, so the guide has the same title as the row you tapped. */

@@ -29,6 +29,7 @@ function Guide({ id, knee, onOpen }: { id: string; knee: boolean; onOpen: (id: s
       {guide.drawing && <figcaption className={"mt-2 text-sm " + quiet}>{guide.drawing}</figcaption>}
     </figure>}
     <h3 className={heading}>Set up</h3><p className="mt-1">{guide.setup}</p>
+    {exercise?.pair && <p className={"mt-1 text-[15px] " + quiet}>Log the weight of one dumbbell, not both.</p>}
     <h3 className={heading}>Do it</h3>
     <ol className="mt-1 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-emerald-800 dark:marker:text-emerald-300">{guide.steps.map(step => <li key={step} className="pl-1">{step}</li>)}</ol>
     <h3 className={heading}>Where you feel it</h3><p className="mt-1">{guide.feel}</p>
