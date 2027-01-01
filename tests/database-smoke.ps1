@@ -144,7 +144,7 @@ try {
 
     $samId = (Api GET '/api/fitness').user; Assert ($status -eq 200) 'a member has a fitness log'
     Api PATCH '/api/fitness/profile' @{ user = $samId; set = @{ height = 180; start = 95; goal = 85; startDate = '2027-01-04' } } | Out-Null; Assert ($status -eq 200) 'fitness plan is saved'
-    Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 94.5; 's.ex.press.kg' = 50 } } | Out-Null; Assert ($status -eq 200) 'a fitness day is saved'
+    Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 94.5; 's.ex.press.kg' = 50; 'pain.calf-l' = @{ v = 3 } } } | Out-Null; Assert ($status -eq 200) 'a fitness day is saved'
     Assert ((Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ 's.ex.press.r' = 10 } }).s.ex.press.kg -eq 50) 'later changes are added to the day'
     Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 5 } } | Out-Null; Assert ($status -eq 400) 'impossible values are refused'
 
@@ -155,7 +155,9 @@ try {
     $script:session = $member
     Api PUT "/api/fitness/shares/$($home1.me)" | Out-Null; Assert ($status -eq 204) 'a member shares their log'
     $script:session = $owner
-    Assert ((Api GET "/api/fitness/shared/$samId").days.$today.w -eq 94.5) 'and only then the other person can read it'
+    $shared = (Api GET "/api/fitness/shared/$samId").days.$today
+    Assert ($shared.w -eq 94.5) 'and only then the other person can read it'
+    Assert ($null -eq $shared.pain) 'pain notes are not part of a shared log'
     Api PUT "/api/fitness/shares/$samId" | Out-Null; Assert ($status -eq 204) 'sharing back works too'
     Assert ($home1.members.Count -eq 2 -and $home1.members[0].role -eq 'Owner') 'owner sees both members'
     Api DELETE "/api/members/$($home1.me)" | Out-Null; Assert ($status -eq 409) 'the last owner stays'

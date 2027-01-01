@@ -1,4 +1,5 @@
 import type { FitnessDay, FitnessLog, FitnessProfile, Food, Habit, SessionId } from "@/types/fitness";
+import { areaName, describePain, isArea } from "./pain.ts";
 import { bikeMinutes, defaultHabits, exercises, phases, runKm, sessions, weekSchedule } from "./fitnessPlan.ts";
 
 // ---------- Dates: local calendar days as "2027-01-04" ----------
@@ -179,6 +180,7 @@ export function describeDay(log: FitnessLog, key: string) {
   return [day.w && day.w + " kg", day.waist && `waist ${day.waist} cm`, day.steps !== undefined && whole(day.steps) + " steps",
     day.foods && Object.keys(day.foods).length > 0 && `${whole(food.k)} kcal and ${whole(food.p)} g protein`, `habits ${score.done}/${score.of}`,
     session !== "rest" && `${sessions[session].name} ${s?.done ? "done" : "not finished"}`, s?.min && `${s.min} min`, s?.km && `${s.km} km`, s?.knee && kneeText[s.knee],
+    ...Object.entries(day.pain ?? {}).filter(([id]) => isArea(id)).map(([id, pain]) => pain.v ? `${areaName(id).toLowerCase()} pain ${describePain(pain)}${pain.n ? ` (“${pain.n}”)` : ""}` : `${areaName(id).toLowerCase()} pain gone`),
     ...(sessions[session].lifts ?? []).filter(id => s?.ex?.[id]?.r || s?.ex?.[id]?.kg).map(id => `${exercises[id].name} ${showLift(id, s!.ex![id])}`)].filter(part => typeof part === "string");
 }
 /** The last 7 days as plain text, to paste into a check-in. */

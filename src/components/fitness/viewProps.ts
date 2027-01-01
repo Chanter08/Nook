@@ -5,3 +5,5 @@ export interface FitnessViewProps {
   /** doc is "profile" or a day. */
   change: (doc: string, changes: FitnessChanges) => void;
 }
+/** Opens the body, or one area that already hurts. */
+export type OpenPain = (area?: string) => void;

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getFitnessPeople } from "@/api/fitness";
 import PageHeader from "@/components/PageHeader";
+import PainView from "@/components/fitness/PainView";
 import PlanView from "@/components/fitness/PlanView";
 import ProgressView from "@/components/fitness/ProgressView";
 import SetupForm from "@/components/fitness/SetupForm";
@@ -17,6 +18,7 @@ const views = [["today", "Today"], ["training", "Training"], ["progress", "Progr
 
 export default function FitnessPage() {
   const [params, setParams] = useSearchParams();
+  const pain = params.get("view") === "pain", onPain = (from: "today" | "training", area?: string) => setParams({ view: "pain", from, ...(area ? { area } : {}) });
   const view = views.find(([key]) => key === params.get("view"))?.[0] ?? "today";
   const { status, log, today, offline, pendingCount, error, change, changeMany, refresh } = useFitness();
   // Empty means today, so a page left open overnight moves on by itself.
@@ -44,11 +46,12 @@ export default function FitnessPage() {
         className={"min-h-11 max-w-full truncate rounded-full px-5 text-sm font-medium " + ((other?.id ?? null) === person.id ? "nook-primary" : "nook-fill")}>{person.name}</button>)}</div>}
     {status === "ready" && other && <SharedLog key={other.id} person={other} today={today} />}
     {status === "ready" && !other && !log && <SetupForm changeMany={changeMany} />}
-    {status === "ready" && !other && log && <>
+    {status === "ready" && !other && log && pain && <PainView log={log} change={change} area={params.get("area")} back={params.get("from") === "training" ? "training" : "today"} />}
+    {status === "ready" && !other && log && !pain && <>
       <div role="group" aria-label="Fitness view" className="nook-segmented sm:max-w-md">
         {views.map(([key, label]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => setParams(key === "today" ? {} : { view: key }, { replace: true })}>{label}</button>)}
       </div>
-      {view === "today" ? <TodayView log={log} day={day} onDay={onDay} change={change} /> : view === "training" ? <TrainingView log={log} day={day} onDay={onDay} change={change} />
+      {view === "today" ? <TodayView log={log} day={day} onDay={onDay} change={change} onPain={area => onPain("today", area)} /> : view === "training" ? <TrainingView log={log} day={day} onDay={onDay} change={change} onPain={area => onPain("training", area)} />
         : view === "progress" ? <ProgressView log={log} change={change} /> : <PlanView log={log} day={today} onDay={onDay} change={change} changeMany={changeMany} people={people} onPeople={setPeople} />}
     </>}
   </main>;

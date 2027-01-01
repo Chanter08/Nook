@@ -1,15 +1,16 @@
 import { Check } from "lucide-react";
 import DayPicker from "@/components/fitness/DayPicker";
 import NumberField from "@/components/fitness/NumberField";
+import PainNotice from "@/components/fitness/PainNotice";
 import { cardioGoal, dayOf, liftAdvice, phaseOf, sessionOn, showDay, showPace, weekNumber } from "@/lib/fitness";
 import { exercises, phases, sessionIds, sessions, weekSchedule } from "@/lib/fitnessPlan";
 import type { KneeState } from "@/types/fitness";
-import type { FitnessViewProps } from "@/components/fitness/viewProps";
+import type { FitnessViewProps, OpenPain } from "@/components/fitness/viewProps";
 
 const kneeChoices: [KneeState, string][] = [["ok", "Fine"], ["sore", "Sore, 4+ out of 10"], ["bad", "Swollen or gave way"]];
 const pill = (on: boolean) => "min-h-11 rounded-full px-4 text-sm font-medium " + (on ? "nook-primary" : "nook-fill");
 
-export default function TrainingView({ log, day, onDay, change }: FitnessViewProps) {
+export default function TrainingView({ log, day, onDay, change, onPain }: FitnessViewProps & { onPain: OpenPain }) {
   const id = sessionOn(log, day), session = sessions[id], data = dayOf(log, day).s ?? {}, knee = log.profile.knee === true;
   const started = day >= log.profile.startDate, week = Math.max(1, weekNumber(log, day)), phase = phaseOf(week), cardio = session.cardio ? cardioGoal(log, id, week) : null;
   // Every entry also fixes the session on that day, so a later change to the schedule cannot rewrite it.
@@ -27,6 +28,7 @@ export default function TrainingView({ log, day, onDay, change }: FitnessViewPro
           {sessionIds.map(x => <button key={x} type="button" aria-pressed={x === id} onClick={() => change(day, { "s.t": x, "s.done": null, "h.move": null })} className={pill(x === id)}>{sessions[x].name}</button>)}
         </div>
 
+        {id !== "rest" && <PainNotice log={log} day={day} parts={session.lifts ?? [id]} onPain={onPain} />}
         {session.lifts && <>
           <p className="mt-4 text-[15px]"><span className="font-semibold">Week {week}, {phase.name.toLowerCase()}.</span> {phase.tip}</p>
           <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Warm up with 5 minutes on the bike, then one light set of each lift. Rest 90 seconds between sets. Log your working weight and the reps of your weakest set.</p>

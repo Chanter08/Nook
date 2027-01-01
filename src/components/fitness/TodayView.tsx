@@ -2,11 +2,12 @@ import { Check } from "lucide-react";
 import DayPicker from "@/components/fitness/DayPicker";
 import FoodLog from "@/components/fitness/FoodLog";
 import NumberField from "@/components/fitness/NumberField";
+import PainToday from "@/components/fitness/PainToday";
 import { activeHabits, addDays, dayDate, dayOf, goodDayRun, habitScore, habitState, mondayOf, sessionOn, showDay, stepGoal, targets, whole } from "@/lib/fitness";
 import { sessions } from "@/lib/fitnessPlan";
-import type { FitnessViewProps } from "@/components/fitness/viewProps";
+import type { FitnessViewProps, OpenPain } from "@/components/fitness/viewProps";
 
-export default function TodayView({ log, day, onDay, change }: FitnessViewProps) {
+export default function TodayView({ log, day, onDay, change, onPain }: FitnessViewProps & { onPain: OpenPain }) {
   const data = dayOf(log, day), goal = targets(log), session = sessionOn(log, day), score = habitScore(log, day), run = goodDayRun(log);
   const week = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(day), i));
   const hints: Record<string, string> = {
@@ -25,6 +26,7 @@ export default function TodayView({ log, day, onDay, change }: FitnessViewProps)
       </div>
       <p className="mt-2.5 text-[13px] text-stone-500 dark:text-stone-400">Weigh after the toilet, before breakfast. Waist once a week, at the navel.</p>
     </section>
+    {day === log.today && <PainToday log={log} onPain={onPain} />}
 
     <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
       <section className="nook-card p-4 sm:p-5">
