@@ -160,6 +160,16 @@ namespace Nook.Api.Data.Migrations
                     b.ToTable("FitnessDay", (string)null);
                 });
 
+            modelBuilder.Entity("Nook.Api.Models.FitnessWorkout", b =>
+                {
+                    b.Property<Guid>("UserId").HasColumnType("uniqueidentifier");
+                    b.Property<DateTime>("StartedAt").HasColumnType("datetime2");
+                    b.Property<string>("Data").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<DateTime>("ImportedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("UserId", "StartedAt");
+                    b.ToTable("FitnessWorkout", (string)null);
+                });
+
             modelBuilder.Entity("Nook.Api.Models.FitnessShare", b =>
                 {
                     b.Property<Guid>("OwnerId").HasColumnType("uniqueidentifier");
@@ -821,6 +831,15 @@ namespace Nook.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Nook.Api.Models.FitnessDay", b =>
+                {
+                    b.HasOne("Nook.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nook.Api.Models.FitnessWorkout", b =>
                 {
                     b.HasOne("Nook.Api.Models.AppUser", null)
                         .WithMany()

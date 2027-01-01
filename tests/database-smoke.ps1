@@ -147,8 +147,13 @@ try {
     Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 94.5; 's.ex.press.kg' = 50; 'pain.calf-l' = @{ v = 3 } } } | Out-Null; Assert ($status -eq 200) 'a fitness day is saved'
     Assert ((Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ 's.ex.press.r' = 10 } }).s.ex.press.kg -eq 50) 'later changes are added to the day'
     Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 5 } } | Out-Null; Assert ($status -eq 400) 'impossible values are refused'
+    $gym = @(@{ start = '2026-10-05T18:30'; title = 'Push'; exercises = @(@{ name = 'Bench Press (Dumbbell)'; sets = @(@{ kg = 20; reps = 10 }) }) })
+    foreach ($round in 1..2) { Api PUT '/api/fitness/workouts' @{ user = $samId; workouts = $gym } | Out-Null; Assert ($status -eq 204) 'workouts are imported' }
+    Assert (@((Api GET '/api/fitness/workouts').workouts).Count -eq 1) 'importing twice keeps one copy'
 
     $script:session = $owner
+    Assert (@((Api GET '/api/fitness/workouts').workouts).Count -eq 0) 'the owner does not get them'
+    Api DELETE "/api/fitness/workouts?user=$samId" | Out-Null; Assert ($status -eq 409) 'and cannot remove them'
     $home1 = Api GET '/api/members'; $sam = @($home1.members | Where-Object username -eq 'sam')[0].id
     Api GET "/api/fitness/shared/$samId" | Out-Null; Assert ($status -eq 404) 'the owner cannot open a private fitness log'
     Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 90 } } | Out-Null; Assert ($status -eq 409) 'nobody can write to another log'

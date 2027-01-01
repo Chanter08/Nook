@@ -204,4 +204,43 @@ public class FitnessLogTests
         Assert.False(FitnessRules.ValidDate(Day.AddDays(2), Day));
         Assert.False(FitnessRules.ValidDate(default, Day));
     }
+
+    private static Workout Gym(string start, decimal kg = 60) =>
+        new(start, 50, "Push", [new("Bench Press (Barbell)", [new("warmup", 20, 10, null, null, null), new(null, kg, 8, null, null, 8.5m)])]);
+
+    [Fact]
+    public async Task ImportingTheSameWorkoutsAgainReplacesThem()
+    {
+        await using var store = await Store.CreateAsync();
+        Assert.True(await store.Run(x => x.ImportAsync(Alex, [Gym("2026-10-05T18:30"), Gym("2026-10-07T18:30")], Now)));
+        Assert.True(await store.Run(x => x.ImportAsync(Alex, [Gym("2026-10-07T18:30", 65), Gym("2026-10-09T18:30")], Now)));
+        var saved = await store.Run(x => x.WorkoutsAsync(Alex));
+        Assert.Equal(["2026-10-05T18:30", "2026-10-07T18:30", "2026-10-09T18:30"], saved.Select(x => (string)x["start"]!));
+        Assert.Equal(65, (decimal)saved[1]["exercises"]![0]!["sets"]![1]!["kg"]!);
+    }
+
+    [Fact]
+    public async Task ImportedWorkoutsBelongToOnePersonAndGoWithTheirLogin()
+    {
+        await using var store = await Store.CreateAsync();
+        await store.Run(x => x.ImportAsync(Alex, [Gym("2026-10-05T18:30")], Now));
+        await store.Run(x => x.ImportAsync(Sam, [Gym("2026-10-05T18:30")], Now));
+        await store.Run(async x => { await x.RemoveWorkoutsAsync(Alex); return true; });
+        Assert.Empty(await store.Run(x => x.WorkoutsAsync(Alex)));
+        Assert.Single(await store.Run(x => x.WorkoutsAsync(Sam)));
+        await using var db = store.Open();
+        db.AppUsers.Remove(await db.AppUsers.SingleAsync(x => x.Id == Sam));
+        await db.SaveChangesAsync();
+        Assert.Empty(db.FitnessWorkouts);
+    }
+
+    [Fact]
+    public async Task OneImpossibleWorkoutStopsTheWholeImport()
+    {
+        await using var store = await Store.CreateAsync();
+        foreach (var bad in new[] { Gym("yesterday"), Gym("2031-01-01T10:00"), Gym("2026-10-06T18:30", -5), Gym("2026-10-06T18:30") with { Exercises = [] },
+            Gym("2026-10-06T18:30") with { Exercises = [new("", [new(null, 1, 1, null, null, null)])] }, null! })
+            Assert.False(await store.Run(x => x.ImportAsync(Alex, [Gym("2026-10-05T18:30"), bad], Now)));
+        Assert.Empty(await store.Run(x => x.WorkoutsAsync(Alex)));
+    }
 }
