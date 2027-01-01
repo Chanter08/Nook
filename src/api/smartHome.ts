@@ -34,9 +34,9 @@ export const sendSyncBoxCommand=(id:string,command:SyncBoxCommand)=>
     method:"POST",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
   });
 export type TelevisionCommand = {action:"button"|"source"|"android_button";value:string}|{action:"turn_on"|"turn_off"}|{action:"volume";volume:number};
-export const sendTelevisionCommand=(id:string,command:TelevisionCommand)=>
+export const sendTelevisionCommand=(id:string,command:TelevisionCommand,signal?:AbortSignal)=>
   apiRequest<void>("/api/smart-home/televisions/"+encodeURIComponent(id)+"/command",{
-    method:"POST",headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
+    method:"POST",signal,headers:{"X-Nook-Smart-Home":"1"},body:JSON.stringify(command)
   });
 export type ClimateCommand = {action:"hvac_mode"|"fan_mode"|"swing_mode"|"swing_horizontal_mode"|"airflow_vertical"|"airflow_horizontal";mode:string} | {action:"temperature";temperature:number};
 export const getSmartHome = (signal?:AbortSignal) => apiRequest<SmartHomeSnapshot>("/api/smart-home/devices",{cache:"no-store",signal});
