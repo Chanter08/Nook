@@ -1,11 +1,16 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Check, Copy } from "lucide-react";
+import { getWorkouts } from "@/api/workouts";
 import Barbell from "@/components/fitness/Barbell";
+import StrengthProfile from "@/components/fitness/StrengthProfile";
 import WeightChart from "@/components/fitness/WeightChart";
 import { copyText } from "@/lib/copyText";
 import { activeHabits, addDays, average, checkIn, currentWeight, habitState, logAsCsv, oneDecimal, planLine, sessionOn, showDay, showLift, showPace, weekSummary, weighDays } from "@/lib/fitness";
 import { exercises } from "@/lib/fitnessPlan";
+import { strengthProfile } from "@/lib/strengthProfile";
 import type { FitnessLog } from "@/types/fitness";
+import type { Workout } from "@/types/workouts";
 import type { FitnessViewProps } from "@/components/fitness/viewProps";
 
 const quiet = "text-stone-500 dark:text-stone-400";
@@ -14,6 +19,14 @@ const headCell = "py-2 pr-3 text-left text-[13px] font-medium text-stone-500 dar
 /** Without change it is someone else's shared log: the same numbers, nothing to press. */
 export default function ProgressView({ log, change }: { log: FitnessLog; change?: FitnessViewProps["change"] }) {
   const [range, setRange] = useState<"12" | "all">("12"), [copied, setCopied] = useState("");
+  const own = change !== undefined, [imported, setImported] = useState<Workout[] | "failed" | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (own) getWorkouts().then(list => { if (active) setImported(list); }).catch(() => { if (active) setImported("failed"); });
+    return () => { active = false; };
+  }, [own]);
+  // Only with an imported history. Before that the plain table of Nook's own lifts says enough.
+  const strength = useMemo(() => Array.isArray(imported) && imported.length ? strengthProfile(log, imported) : null, [log, imported]);
   const { profile, days, today } = log, weight = currentWeight(log), now = average(log, today), before = average(log, addDays(today, -7)), advice = checkIn(log);
   const plan = planLine(profile), keys = Object.keys(days).sort(), weighed = weighDays(log), waist = keys.filter(key => days[key].waist).at(-1);
   const planDate = (index: number) => addDays(profile.startDate, Math.max(0, index) * 7);
@@ -65,15 +78,18 @@ export default function ProgressView({ log, change }: { log: FitnessLog; change?
           <tbody className="divide-y divide-line">{[...weighed].reverse().map(key => <tr key={key}><td className={cell}>{showDay(key, { day: "numeric", month: "short", year: "numeric" })}</td><td className={cell}>{days[key].w} kg</td><td className={cell}>{oneDecimal(average(log, key)!.value)} kg</td></tr>)}</tbody></table></details>}
     </section>
 
+    {strength && <StrengthProfile profile={strength} />}
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
       <section className="nook-card p-4 sm:p-5"><h2 className="text-lg font-semibold">Habits, last 4 weeks</h2>
         <ul className="mt-3 space-y-3 text-[15px]">{habits.map(({ habit, percent }) => <li key={habit.id}><p className="flex justify-between gap-3"><span className="min-w-0 break-words">{habit.n}</span><span className="font-semibold tabular-nums">{percent === null ? "No data" : percent + "%"}</span></p>
           <div aria-hidden="true" className="nook-progress mt-1"><div className="h-full rounded-full bg-emerald-900 dark:bg-emerald-400" style={{ width: (percent ?? 0) + "%" }} /></div></li>)}</ul>
         <p className={"mt-3 text-sm " + quiet}>Counts the days you logged something. Aim for 80%, not 100%.</p></section>
-      <section className="nook-card p-4 sm:p-5"><h2 className="text-lg font-semibold">Strength</h2>
+      {!strength && <section className="nook-card p-4 sm:p-5"><h2 className="text-lg font-semibold">Strength</h2>
         {lifts.length ? <table className="mt-1 w-full text-sm tabular-nums"><thead><tr><th scope="col" className={headCell}>Lift</th><th scope="col" className={headCell}>First</th><th scope="col" className={headCell}>Latest</th></tr></thead>
           <tbody className="divide-y divide-line">{lifts.map(x => <tr key={x.id}><td className={cell}>{exercises[x.id].name}</td><td className={cell}>{showLift(x.id, x.first)}</td><td className={cell + " font-semibold"}>{showLift(x.id, x.last)}</td></tr>)}</tbody></table>
-          : <p className={"mt-1 text-sm " + quiet}>Finish your first gym session and your lifts show here. Strength holding steady while weight drops means you are losing fat, not muscle.</p>}</section>
+          : <p className={"mt-1 text-sm " + quiet}>Finish your first gym session and your lifts show here. Strength holding steady while weight drops means you are losing fat, not muscle.</p>}
+        {own && imported === "failed" && <p className={"mt-2 text-sm " + quiet}>Workouts you brought in from Hevy need a connection to Nook.</p>}
+        {own && Array.isArray(imported) && <p className={"mt-2 text-sm " + quiet}>Used Hevy before? <Link to="/fitness?view=plan" className="font-medium text-emerald-800 underline underline-offset-4 dark:text-emerald-300">Bring your workouts in</Link> to see what you can do and where there is room.</p>}</section>}
       <section className="nook-card p-4 sm:p-5"><h2 className="text-lg font-semibold">Runs</h2>
         {runs.length ? <table className="mt-1 w-full text-sm tabular-nums"><thead><tr><th scope="col" className={headCell}>Date</th><th scope="col" className={headCell}>Distance</th><th scope="col" className={headCell}>Pace per km</th></tr></thead>
           <tbody className="divide-y divide-line">{runs.map(key => { const s = days[key].s!; return <tr key={key}><td className={cell}>{showDay(key, { day: "numeric", month: "short" })}</td><td className={cell}>{s.km} km</td><td className={cell}>{showPace(s.min! / s.km!)}</td></tr>; })}</tbody></table>

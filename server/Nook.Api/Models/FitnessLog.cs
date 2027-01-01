@@ -20,6 +20,17 @@ public class FitnessDay
     public DateTime UpdatedAtUtc { get; set; }
 }
 
+/// <summary>One workout brought in from another app, such as Hevy. Private to that member, and not part of a shared log.</summary>
+public class FitnessWorkout
+{
+    public Guid UserId { get; set; }
+    /// <summary>The local time it started. Importing the same workout again replaces it.</summary>
+    public DateTime StartedAt { get; set; }
+    /// <summary>A small JSON document. WorkoutRules describes it.</summary>
+    public string Data { get; set; } = "{}";
+    public DateTime ImportedAtUtc { get; set; }
+}
+
 /// <summary>The owner lets the viewer read their log. Without this row nobody else can.</summary>
 public class FitnessShare
 {
