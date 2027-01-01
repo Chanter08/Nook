@@ -49,13 +49,13 @@ interface Area {
 }
 const ice = "Use an ice pack wrapped in a towel for up to 20 minutes, every 2 to 3 hours.";
 const lowerBody = ["press", "squat", "rdl", "curl", "hip", "step", "calf", "run", "bike"];
-const pressing = ["bench", "ohp", "incl"], pulling = ["row", "pull", "crow"];
+const pressing = ["bench", "ohp", "incl"], pulling = ["row", "pull", "crow"], arms = ["triceps-pushdown", "hammer-curl-dumbbell"];
 const muscle = (name: string, signs: Sign[], loads: string[]): Area => ({ name, signs, loads, wait: 14, source: sprains, care: ["Ease off whatever set it off, and keep moving gently as long as that doesn’t make it worse.", ice] });
 const legMuscle = (name: string, loads: string[]) => muscle(name, [clotLungs, stretch, crack, cold, clot, noWeight, swollen], loads);
 const armPart = (name: string, loads: string[]): Area => ({ name, loads, wait: 21, source: nhs("conditions/elbow-and-arm-pain/", "elbow and arm pain"),
   signs: [heart, now("shape", "I heard a snap, or it has changed shape"), today("numb", "My arm tingles or feels numb"), today("severe", "It is severe and my arm is hard to move"), today("effort", "My arm hurts with any effort and eases when I rest"), feverish],
   care: ["Use a heat pack or a wrapped ice pack for 10 to 15 minutes every few hours.", "Raise your arm if it is swollen."] });
-const handPart = (name: string): Area => ({ name, wait: 14, source: nhs("symptoms/hand-pain/wrist-pain/", "wrist pain"), loads: [...pressing, ...pulling, "rdl", "squat", "step", "plank", "pallof"],
+const handPart = (name: string): Area => ({ name, wait: 14, source: nhs("symptoms/hand-pain/wrist-pain/", "wrist pain"), loads: [...pressing, ...pulling, ...arms, "rdl", "squat", "step", "plank", "pallof"],
   signs: [today("shape", "It has changed shape or colour, or I heard a snap"), today("numb", "I have lost feeling in part of my hand"), today("grip", "I can’t move it or hold things"), feverish],
   care: ["Rest it when you can, and avoid heavy lifting and tight gripping.", ice, "Keep your hand and wrist moving gently."], check: "You have tingling in your hand, or you have diabetes." });
 const footPart = (name: string): Area => ({ name, wait: 14, source: nhs("symptoms/foot-pain/ankle-pain/", "ankle pain"), loads: ["squat", "step", "calf", "run"],
@@ -76,9 +76,9 @@ export const areas: Record<string, Area> = {
   chest: { name: "Chest", wait: 0, least: "see", loads: [...Object.keys(exercises), "run", "bike"], source: nhs("symptoms/chest-pain/", "chest pain"),
     signs: [now("stays", "It came on suddenly and hasn’t gone away"), now("heart", "It feels tight, heavy, squeezing or burning"), now("spreads", "It spreads to an arm, my neck, jaw, stomach or back"), now("breath", "I am sweating, sick, light-headed or short of breath")],
     care: [] },
-  upperarm: armPart("Upper arm", [...pressing, ...pulling]),
-  elbow: armPart("Elbow", [...pressing, ...pulling, "pallof"]),
-  forearm: armPart("Forearm", [...pulling, "rdl", "pallof"]),
+  upperarm: armPart("Upper arm", [...pressing, ...pulling, ...arms]),
+  elbow: armPart("Elbow", [...pressing, ...pulling, ...arms, "pallof"]),
+  forearm: armPart("Forearm", [...pulling, ...arms, "rdl", "pallof"]),
   wrist: handPart("Wrist"), hand: handPart("Hand"),
   upperback: { name: "Upper back", wait: 7, loads: [...pulling, "rdl", "ohp", "squat"], source: nhs("conditions/back-pain/", "back pain"), signs: spine, injury: "today",
     care: ["Stay active and keep up daily activities. Don’t stay in bed for long.", "Use a wrapped ice pack for pain and swelling, or a wrapped heat pack for stiffness."], check: "It sits between your shoulder blades and isn’t ordinary soreness from training." },

@@ -15,6 +15,8 @@ export const exercises: Record<string, Exercise> = {
   ohp: { name: "Dumbbell shoulder press", reps: [8, 12], step: 2, cue: "Weight per hand. Sit with back support." },
   curl: { name: "Hamstring curl", reps: [10, 15], step: 2.5, leg: true, cue: "The most important lift for a steady knee. Slow on the way back.", swap: "heel slides or glute bridge" },
   pallof: { name: "Pallof press, each side", reps: [10, 12], step: 2.5, cue: "Cable at chest height. Do not let it twist you." },
+  "triceps-pushdown": { name: "Triceps pushdown", reps: [10, 15], step: 2.5, cue: "Elbows pinned to your sides. Straighten fully, two seconds back up." },
+  "hammer-curl-dumbbell": { name: "Dumbbell hammer curl", reps: [10, 12], step: 2, cue: "Weight per hand. Palms face each other, elbows still, no swinging." },
   hip: { name: "Hip thrust", reps: [10, 12], step: 5, leg: true, cue: "Shins vertical at the top, hold for one second.", swap: "bodyweight glute bridge" },
   incl: { name: "Incline dumbbell press", reps: [8, 12], step: 2, cue: "Weight per hand. Bench at about 30 degrees." },
   crow: { name: "Chest-supported row", reps: [10, 12], step: 2, cue: "Chest stays on the pad." },
@@ -23,9 +25,9 @@ export const exercises: Record<string, Exercise> = {
 };
 
 export const sessions: Record<SessionId, { name: string; lifts?: string[]; cardio?: boolean }> = {
-  A: { name: "Gym A", lifts: ["press", "bench", "row", "rdl", "plank"] },
-  B: { name: "Gym B", lifts: ["squat", "pull", "ohp", "curl", "pallof"] },
-  C: { name: "Gym C", lifts: ["hip", "incl", "crow", "step", "curl", "calf"] },
+  A: { name: "Gym A", lifts: ["press", "bench", "row", "rdl", "triceps-pushdown", "plank"] },
+  B: { name: "Gym B", lifts: ["squat", "pull", "ohp", "curl", "hammer-curl-dumbbell", "pallof"] },
+  C: { name: "Gym C", lifts: ["hip", "incl", "crow", "step", "curl", "triceps-pushdown", "calf"] },
   run: { name: "Easy run", cardio: true }, bike: { name: "Easy bike", cardio: true }, rest: { name: "Rest day" },
 };
 export const sessionIds = Object.keys(sessions) as SessionId[];

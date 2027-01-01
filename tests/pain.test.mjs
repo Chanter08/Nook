@@ -66,6 +66,10 @@ test("a session only shows pain that its exercises load, unless it is urgent", (
   assert.deepEqual(painForSession(sore, day, ["bench", "calf"]).map(x => [x.active.id, x.hits]), [["elbow-l", ["bench"]], ["calf-l", ["calf"]]]);
   assert.equal(painForSession(log({ [day]: { "elbow-l": { v: 8 } } }), day, ["run"]).length, 1);
 });
+test("sore arms flag the arm exercises", () => {
+  for (const id of ["upperarm-l", "elbow-l", "forearm-l", "wrist-l"]) for (const part of ["triceps-pushdown", "hammer-curl-dumbbell"]) assert.ok(areas[id.split("-")[0]].loads.includes(part), id);
+  assert.match(advise("elbow-l", { v: 5 }).training, /triceps pushdown/);
+});
 test("the copied week includes pain", () => {
   const text = weekSummary(log({ [day]: { "knee-l": { v: 4, t: "ache", n: "Stairs" }, neck: { v: 0 } } }));
   assert.match(text, /left knee pain 4 out of 10, dull ache \(“Stairs”\), neck pain gone/);

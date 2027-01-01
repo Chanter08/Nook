@@ -109,7 +109,7 @@ export const exerciseCatalogue: CatalogueExercise[] = [
   { id: "bicep-curl-dumbbell", name: "Bicep Curl (Dumbbell)", also: ["Seated Incline Curl (Dumbbell)"], main: ["biceps"], pair: true },
   { id: "bicep-curl-cable", name: "Bicep Curl (Cable)", also: ["Rope Cable Curl"], main: ["biceps"] },
   { id: "bicep-curl-machine", name: "Bicep Curl (Machine)", also: ["Preacher Curl (Machine)"], main: ["biceps"] },
-  { id: "hammer-curl-dumbbell", name: "Hammer Curl (Dumbbell)", main: ["biceps"], pair: true },
+  { id: "hammer-curl-dumbbell", name: "Hammer Curl (Dumbbell)", also: ["Dumbbell hammer curl"], main: ["biceps"], pair: true },
   { id: "hammer-curl-cable", name: "Hammer Curl (Cable)", main: ["biceps"] },
   { id: "preacher-curl-barbell", name: "Preacher Curl (Barbell)", main: ["biceps"] },
   { id: "preacher-curl-dumbbell", name: "Preacher Curl (Dumbbell)", main: ["biceps"] },
