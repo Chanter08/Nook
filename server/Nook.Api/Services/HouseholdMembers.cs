@@ -229,6 +229,7 @@ public sealed class HouseholdMembers(NookDbContext db, HouseholdState state)
             {
                 db.HouseholdInvites.RemoveRange(await db.HouseholdInvites.Where(x => x.ResetUserId == userId).ToListAsync(ct));
                 db.UserSessions.RemoveRange(await db.UserSessions.Where(x => x.UserId == userId).ToListAsync(ct));
+                db.FitnessShares.RemoveRange(await db.FitnessShares.Where(x => x.ViewerId == userId).ToListAsync(ct));
                 db.HouseholdMembers.Remove(member);
                 db.AppUsers.Remove((await db.AppUsers.FirstOrDefaultAsync(x => x.Id == userId, ct))!);
             }

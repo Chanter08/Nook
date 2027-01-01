@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Dumbbell,
   Plus,
   Trash2,
   GripVertical,
@@ -15,6 +16,9 @@ import {
 import { useState } from "react";
 import AutoWeeklyPlanner from "@/components/home/AutoWeeklyPlanner";
 import AddMealPlanModal from "@/components/home/AddMealPlanModal";
+import { useFitness } from "@/hooks/useFitness";
+import { dayOf, sessionOn } from "@/lib/fitness";
+import { sessions } from "@/lib/fitnessPlan";
 import type { WeeklyMealPlanProps } from "@/types/weeklyMealPlan";
 import {
   eventCoversDate,
@@ -65,6 +69,7 @@ function WeeklyMealPlan({
   const [draggedMealId, setDraggedMealId] = useState<number | null>(null);
   const [dropDate, setDropDate] = useState<string | null>(null);
   const todayKey = getDateKey(new Date());
+  const { log: fitness } = useFitness();
 
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(startDate);
@@ -122,6 +127,8 @@ function WeeklyMealPlan({
                   (event) => getMealPlanningEventKind(event) === "leave",
                 ) ??
                 dayEvents[0];
+              const session = fitness ? sessionOn(fitness, dateKey) : "rest";
+              const trained = fitness ? dayOf(fitness, dateKey).s?.done === true : false;
               const planningKind = planningEvent
                 ? getMealPlanningEventKind(planningEvent)
                 : null;
@@ -197,6 +204,12 @@ function WeeklyMealPlan({
                                 ? "Leave"
                                 : "Event"}
                           </span>
+                        )}
+                        {session !== "rest" && (
+                          <Link to={isToday ? "/fitness?view=training" : "/fitness"} className="mt-1 flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-emerald-800 dark:text-emerald-300">
+                            {trained ? <Check size={15} aria-hidden="true" /> : <Dumbbell size={15} aria-hidden="true" />}
+                            {sessions[session].name}{trained && " done"}
+                          </Link>
                         )}
                       </div>
 

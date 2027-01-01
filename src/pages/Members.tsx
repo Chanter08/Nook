@@ -78,7 +78,7 @@ function Details({ home, reload }: { home: HouseholdDetails; reload: () => Promi
     finally { setBusy(false); }
   }
   async function leave(member: Member) {
-    if (!window.confirm("Leave this household? Your login is deleted and this device is signed out. Shared items stay.")) return;
+    if (!window.confirm("Leave this household? Your login and your fitness log are deleted and this device is signed out. Shared items stay.")) return;
     setBusy(true); setError("");
     try { await removeMember(member.id); await signOut().catch(() => {}); window.location.replace("/"); }
     catch (e) { setError(message(e)); setBusy(false); }
@@ -100,7 +100,7 @@ function Details({ home, reload }: { home: HouseholdDetails; reload: () => Promi
               <button type="button" disabled={busy} className={quiet} onClick={() => void run(() => setMemberRole(member.id, member.role === "Owner" ? "Member" : "Owner"))}>
                 {member.role === "Owner" ? "Make a member" : "Make an owner"}</button>
               <button type="button" disabled={busy} className={quiet} onClick={() => void run(async () => setCode({ ...await createResetCode(member.id), resetFor: member.displayName }))}>Forgot password</button>
-              <button type="button" disabled={busy} className={danger} onClick={() => { if (window.confirm(`Remove ${member.displayName}? They are signed out everywhere straight away. Shared items stay.`)) void run(() => removeMember(member.id)); }}>Remove</button>
+              <button type="button" disabled={busy} className={danger} onClick={() => { if (window.confirm(`Remove ${member.displayName}? They are signed out everywhere straight away and their fitness log is deleted. Shared items stay.`)) void run(() => removeMember(member.id)); }}>Remove</button>
             </div>
           </details>}
         </li>)}

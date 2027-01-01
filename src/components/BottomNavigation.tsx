@@ -1,4 +1,4 @@
-import { Home, LayoutGrid, ShoppingCart, Utensils } from "lucide-react";
+import { Dumbbell, Home, LayoutGrid, ShoppingCart, Utensils } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 /** `also` lists the pages that are reached through a tab, so the tab stays lit on them. */
@@ -6,6 +6,7 @@ const tabs = [
   { to: "/", label: "Home", Icon: Home, also: [] },
   { to: "/meals", label: "Meals", Icon: Utensils, also: ["/discover"] },
   { to: "/shopping", label: "Shopping", Icon: ShoppingCart, also: ["/pantry"] },
+  { to: "/fitness", label: "Fitness", Icon: Dumbbell, also: [] },
   { to: "/house", label: "House", Icon: LayoutGrid, also: ["/us", "/plans", "/finances", "/utilities", "/maintenance", "/plants", "/smart-home"] },
 ];
 const within = (path: string, root: string) => path === root || path.startsWith(root + "/");

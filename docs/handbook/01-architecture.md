@@ -97,7 +97,7 @@ This diagram illustrates the responsibilities; inspect the actual hook and servi
 ## Where state lives
 
 - SQL: household records, recipes, meals, pantry, chores, subscriptions and expenses.
-- Browser storage: offline shopping data and some local utility assumptions; not a shared database.
+- Browser storage: offline shopping data, the signed-in person's own fitness log and some local utility assumptions; not a shared database.
 - Application memory: recipe source and weather caches; may be lost on restart.
 - Mounted files: plant photos and smart-home preferences; separate from SQL backups.
 - Home Assistant: physical-device state. A successful command is not proof of actuation.

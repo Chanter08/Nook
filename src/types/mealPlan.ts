@@ -9,5 +9,8 @@ export interface PlannedMeal {
       name: string;
       imageUrl: string | null;
       totalTimeMinutes?: number;
+      /** Per serving, when the recipe has it. */
+      calories?: number | null;
+      proteinGrams?: number | null;
     };
   }

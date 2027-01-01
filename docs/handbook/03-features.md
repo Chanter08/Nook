@@ -6,7 +6,7 @@ Paths below are relative to the repository. Backend short names are under server
 
 ## Navigation
 
-Four tabs, in components/BottomNavigation.tsx: Home, Meals, Shopping and House. Each tab lists the pages reached through it, so it stays lit on them. A new area normally becomes a row on House, not a new tab.
+Five tabs, in components/BottomNavigation.tsx: Home, Meals, Shopping, Fitness and House. Each tab lists the pages reached through it, so it stays lit on them. A new area normally becomes a row on House, not a new tab.
 
 - **Shopping** switches between To buy (`/shopping`) and Pantry (`/pantry`), see components/shopping/ShoppingTabs.tsx.
 - **House** (`/house`, pages/House.tsx) lists Chores (`/us`), Calendar (`/plans`), Maintenance, Finances, Utilities, Smart Home and Plants. The short notes beside the rows come from lib/houseStatus.ts.
@@ -28,6 +28,18 @@ One server holds one household. **Settings → Set up your household** creates i
 - **Removing or leaving** deletes the login, signs out every device and stops its reminders. Shared items stay.
 
 UI: pages/Members.tsx, components/AuthGate.tsx, components/auth, api/auth.ts, api/members.ts. Backend: AuthEndpoints, MemberEndpoints, Services/HouseholdMembers.cs (logins, sessions, codes), Services/HouseholdLogin.cs (request check and the older shared password), Models/Household.cs. Household data is not filtered by household yet; supporting several households on one server would need that on every table.
+
+## Fitness (/fitness)
+
+A private training log per person: habits, weigh-ins, food, gym sessions, runs and progress, aimed at losing fat while keeping muscle. Four views: Today, Training, Progress and Plan. It needs a personal login; on the shared password or an open install the page explains how to set one up.
+
+- **Privacy:** a log belongs to one login. The API only reads and writes the log of the signed-in person, and household owners get no exception. In Fitness → Plan, each person can switch on sharing for another member. Sharing is one way, read only, and stops when it is switched off.
+- **Week plan:** your own gym sessions, runs and rest days appear beside the meals in Home → next days and Meals → Meal plan. Other people do not see them there. A planned meal with nutrition can be logged as one serving.
+- **Offline:** logging is saved on the device first and sent when Nook can be reached. Each change is one field, so two devices can fill in the same day; the last change to the same field wins. Opening Nook without signal needs HTTPS and one earlier visit, and a log shared by someone else needs a connection. Signing out removes the saved copy; only changes that were never sent stay on the device, and they are sent when the same person signs in again. If the server does not answer within 5 seconds, the browser opens the saved app instead of waiting.
+- **Check-in:** Progress → Copy my week copies the last 7 days as text. Plan → Bring in a Plates off log imports an older tracker export.
+- **Leaving:** removing a member, or leaving, deletes that person's log.
+
+UI: pages/Fitness.tsx, components/fitness, hooks/useFitness.ts, api/fitness.ts, lib/fitnessPlan.ts (sessions and exercises), lib/fitness.ts (targets and trends), lib/offlineFitness.ts (queue). Backend: FitnessEndpoints, Services/FitnessLog.cs, Services/FitnessRules.cs (which fields and ranges are accepted), Models/FitnessLog.cs. A new field must be added to FitnessRules or the server refuses it. The targets are general coaching, not medical advice.
 
 ## Recipes
 
