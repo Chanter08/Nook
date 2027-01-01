@@ -168,7 +168,7 @@ test("the next person on the same device never sees or receives the previous log
   online = false; phone.now().change("2027-01-04", { w: 94 }); await settle();
   globalThis.window = phone.window; offline.forgetFitness(); delete globalThis.window;
   assert.equal(Object.keys(phone.now().days).length, 0);
-  assert.equal([...phone.storage.values()].some(value => value.includes("95")), false);
+  assert.equal([...phone.storage.values()].some(value => value.includes('"w":95')), false);
 
   online = true; nook.state.user = "sam"; nook.state.days = {};
   const sam = device({ get: nook.get, patch: nook.patch, storage: phone.storage });

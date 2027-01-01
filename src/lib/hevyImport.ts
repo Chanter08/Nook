@@ -1,4 +1,5 @@
 import type { Workout, WorkoutSet } from "@/types/workouts";
+import { exerciseByName } from "./exerciseCatalogue.ts";
 
 /** Rows of a CSV file. Quoted cells may hold commas, quotes and line breaks. */
 export function parseCsv(text: string): string[][] {
@@ -57,6 +58,8 @@ export function readHevy(csv: string, today: string): { workouts: Workout[]; ski
       kind: kinds[(row[at.kind] ?? "").trim().toLowerCase()], reps: amount(row[at.reps], 10_000, 1, 0), seconds: amount(row[at.seconds], 86_400, 1, 0), rpe: amount(row[at.rpe], 10),
       kg: at.kg >= 0 ? amount(row[at.kg], 1000) : amount(row[at.lbs], 1000, .45359237), km: at.km >= 0 ? amount(row[at.km], 1000, 1, 3) : amount(row[at.miles], 1000, 1.609344, 3),
     }).filter(([, value]) => value !== undefined)) as WorkoutSet;
+    // Some machines show metres, which then end up in the kilometres column. Nobody moves at over 100 km/h.
+    if (set.km && set.seconds && set.km / set.seconds > 100 / 3600) set.km = Number((set.km / 1000).toFixed(3));
     if (!start || start < "2000" || start.slice(0, 10) > today || !name || !(set.reps || set.seconds || set.km)) { skipped++; continue; }
     let workout = found.get(start);
     if (!workout) {
@@ -69,4 +72,16 @@ export function readHevy(csv: string, today: string): { workouts: Workout[]; ski
   }
   if (!found.size) throw new Error(rows.length ? "No workouts could be read from that file. Set Hevy to English, export again, and choose the new file without opening it in a spreadsheet first." : "That file has no workouts in it.");
   return { workouts: [...found.values()].sort((a, b) => a.start.localeCompare(b.start)), skipped };
+}
+
+/** Nook counts one dumbbell. This is for someone who typed in the weight of both together. */
+export const halveDumbbells = (workouts: Workout[]): Workout[] => workouts.map(workout => ({ ...workout, exercises: workout.exercises.map(exercise => exerciseByName(exercise.name)?.pair
+  ? { ...exercise, sets: exercise.sets.map(set => set.kg ? { ...set, kg: Number((set.kg / 2).toFixed(2)) } : set) } : exercise) }));
+/** The heaviest recent set with two dumbbells, to show what the choice means. */
+export function dumbbellExample(workouts: Workout[]) {
+  for (const { exercises } of [...workouts].reverse()) for (const { name, sets } of exercises) {
+    const kg = exerciseByName(name)?.pair ? Math.max(...sets.map(set => set.kg ?? 0)) : 0;
+    if (kg) return { name, kg };
+  }
+  return null;
 }

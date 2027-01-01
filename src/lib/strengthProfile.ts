@@ -16,7 +16,7 @@ export interface Level {
   state: "best" | "below" | "flat" | "steady";
 }
 /** What stands out. Ids and muscles are there so a later version can adjust the next session from them. */
-export interface Finding { kind: "break" | "below" | "flat" | "muscles" | "hamstrings" | "fine"; title: string; text: string; /** One for each exercise. */ lines?: string[]; exercises?: string[]; muscles?: Muscle[] }
+export interface Finding { kind: "break" | "rhythm" | "below" | "flat" | "muscles" | "hamstrings" | "fine"; title: string; text: string; /** One for each exercise. */ lines?: string[]; exercises?: string[]; muscles?: Muscle[] }
 export interface StrengthProfile {
   workouts: number; first: string; last: string; perWeek: number;
   levels: Level[]; findings: Finding[];
@@ -115,20 +115,25 @@ export function strengthProfile(log: FitnessLog, imported: Workout[]): StrengthP
   const findings: Finding[] = [], away = daysBetween(log.today, last);
   if (away >= 21) findings.push({ kind: "break", title: `Your last workout was ${Math.round(away / 7)} weeks ago`,
     text: "These numbers show where you were, not where to start. Begin lighter, leave 3 or 4 reps in every set, and build back over a few weeks." });
+  const perWeek = lately.length / weeks, seldom = workouts.length >= 8 && perWeek < 1.5;
+  if (seldom) findings.push({ kind: "rhythm", title: `You trained ${lately.length} ${lately.length === 1 ? "time" : "times"} in your last ${Math.round(weeks)} weeks of training`,
+    text: "Training more regularly will do more than any change of exercise or weight. Two or three sessions a week is enough." });
   // An old leg record is no target for a knee that is being protected.
   const upper = levels.filter(x => x.kind !== "distance" && x.sessions >= 4 && !(knee && x.main.some(muscle => legs.has(muscle))));
-  const below = upper.filter(x => x.state === "below").slice(0, 3), flat = upper.filter(x => x.state === "flat").slice(0, 3);
+  // A drop of over 40% is more likely another gym's machine, or a typing mistake, than lost strength.
+  const below = upper.filter(x => x.state === "below" && x.recent.score > x.best.score * .6).slice(0, 3), flat = upper.filter(x => x.state === "flat").slice(0, 3);
   if (below.length) findings.push({ kind: "below", title: "You have lifted more before", exercises: below.map(x => x.key),
     lines: below.map(x => `${x.name}: ${showSet(x.kind, x.recent.set)} lately, ${showSet(x.kind, x.best.set)} in ${showDay(x.best.date, { month: "short", year: "numeric" })}`), text: "Strength you had before usually comes back faster than new strength." });
   if (flat.length) findings.push({ kind: "flat", title: `No progress lately on ${list(flat.map(x => x.name.toLowerCase()))}`, exercises: flat.map(x => x.key),
     text: "The last six weeks were no better than the twelve before. While losing weight, holding steady is a good result. To move on, add a rep or a few seconds first, and weight after that." });
-  const few = sets?.filter(x => x.perWeek < fewSets && !(knee && x.muscle === "quads")).sort((a, b) => a.perWeek - b.perWeek).slice(0, 4) ?? [];
-  if (few.length) findings.push({ kind: "muscles", title: `${few.length === 1 ? "This gets" : "These get"} little work: ${list(few.map(x => muscles[x.muscle].toLowerCase()))}`, muscles: few.map(x => x.muscle),
-    text: `Under ${fewSets} hard sets a week in your last ${Math.round(weeks) === 1 ? "week" : Math.round(weeks) + " weeks"} of training. Around 10 a week is a common aim for building muscle.` });
+  // With few workouts every muscle gets little work, so then only name the ones that got none.
+  const few = sets?.filter(x => (seldom ? x.perWeek === 0 : x.perWeek < fewSets) && !(knee && x.muscle === "quads")).sort((a, b) => a.perWeek - b.perWeek).slice(0, 4) ?? [];
+  if (few.length) findings.push({ kind: "muscles", title: `${few.length === 1 ? "This got" : "These got"} ${seldom ? "no" : "little"} work: ${list(few.map(x => muscles[x.muscle].toLowerCase()))}`, muscles: few.map(x => x.muscle),
+    text: `${seldom ? "Nothing" : `Under ${fewSets} hard sets a week`} in your last ${Math.round(weeks) === 1 ? "week" : Math.round(weeks) + " weeks"} of training. Around 10 hard sets a week is a common aim for building muscle.` });
   if (knee && setsFor("quads") > setsFor("hamstrings")) findings.push({ kind: "hamstrings", title: "Your hamstrings get less work than your quads", muscles: ["hamstrings"],
     text: `${oneDecimal(setsFor("hamstrings"))} against ${oneDecimal(setsFor("quads"))} hard sets a week. Strong hamstrings help steady the knee, so keep the curls and hip hinges in every week.` });
   if (!findings.some(x => x.kind !== "break")) findings.push({ kind: "fine", title: "Nothing stands out", text: workouts.length < 8 ? "There are only a few workouts to go on so far." : "No lift is far below its best, and every muscle gets regular work." });
 
-  return { workouts: workouts.length, first, last, perWeek: lately.length / weeks, levels, findings, sets, unknown: [...unknown] };
+  return { workouts: workouts.length, first, last, perWeek, levels, findings, sets, unknown: [...unknown] };
 }
 export const periodText = (profile: StrengthProfile) => profile.first === profile.last ? day(profile.first) : `${day(profile.first)} to ${day(profile.last)}`;

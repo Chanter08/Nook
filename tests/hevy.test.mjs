@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hevyTime, parseCsv, readHevy } from "../src/lib/hevyImport.ts";
+import { dumbbellExample, halveDumbbells, hevyTime, parseCsv, readHevy } from "../src/lib/hevyImport.ts";
 import { showSet, strengthProfile } from "../src/lib/strengthProfile.ts";
 import { addDays } from "../src/lib/fitness.ts";
 
@@ -64,7 +64,7 @@ test("no progress is only called out after enough sessions", () => {
   assert.equal(strengthProfile(log(), weekly("Bench Press (Barbell)", Array.from({ length: 14 }, (_, i) => ({ kg: 50 + i, reps: 8 })))).levels[0].state, "best");
 });
 test("with a knee to protect, old leg numbers are not a goal and hamstrings come first", () => {
-  const legs = weekly("Squat (Barbell)", [{ kg: 140, reps: 5 }, ...Array.from({ length: 8 }, () => ({ kg: 80, reps: 5 }))]);
+  const legs = weekly("Squat (Barbell)", [{ kg: 100, reps: 5 }, ...Array.from({ length: 8 }, () => ({ kg: 80, reps: 5 }))]);
   assert.ok(kinds(strengthProfile(log(), legs)).includes("below"));
   const profile = strengthProfile(log({ knee: true }), legs);
   assert.ok(!kinds(profile).includes("below"));
@@ -99,4 +99,22 @@ test("lifts logged in Nook join the same exercise, unless that day was also impo
   assert.equal(profile.workouts, 3);
   assert.deepEqual([profile.levels[0].id, profile.levels[0].sessions, profile.levels[0].recent.set.kg], ["bench", 2, 30]);
   assert.equal(strengthProfile(log({}, days), [old, { ...old, start: today + "T18:00" }]).levels[0].recent.set.kg, 26);
+});
+
+test("metres typed in as kilometres are put right", () => {
+  const km = (...args) => readHevy(file(row("Rowing Machine", ...args)), "2026-12-01").workouts[0].exercises[0].sets[0].km;
+  assert.equal(km({ km: 800, seconds: 200 }), .8);
+  assert.equal(km({ km: 30, seconds: 3600 }), 30);
+});
+test("dumbbells logged together are halved, single weights and barbells are not", () => {
+  const sets = [{ kg: 45, reps: 8 }, { reps: 8 }], both = [{ start: "2026-10-05T18:30", exercises: ["Bench Press (Dumbbell)", "Dumbbell Row", "Bench Press (Barbell)"].map(name => ({ name, sets })) }];
+  assert.deepEqual(halveDumbbells(both)[0].exercises.map(x => x.sets[0].kg), [22.5, 45, 45]);
+  assert.deepEqual(dumbbellExample(both), { name: "Bench Press (Dumbbell)", kg: 45 });
+});
+test("training seldom is named before anything else, and another gym's machine is not lost strength", () => {
+  const seldom = Array.from({ length: 10 }, (_, i) => ({ start: addDays(today, -14 * (9 - i)) + "T18:00", exercises: [{ name: "Chest Fly (Machine)", sets: [{ kg: i < 6 ? 100 : 40, reps: 10 }] }] }));
+  const profile = strengthProfile(log(), seldom);
+  assert.deepEqual(kinds(profile), ["rhythm", "muscles"]);
+  assert.match(profile.findings[0].title, /4 times in your last 8 weeks/);
+  assert.ok(!profile.findings[1].muscles.includes("chest"));
 });

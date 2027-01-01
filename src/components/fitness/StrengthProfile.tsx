@@ -19,7 +19,7 @@ export default function StrengthProfile({ profile }: { profile: Profile }) {
   return <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
     <section className="nook-card p-4 sm:p-5">
       <h2 className="text-lg font-semibold">What you can do</h2>
-      <p className={"mt-1 text-sm " + quiet}>{profile.workouts.toLocaleString("en-GB")} {profile.workouts === 1 ? "workout" : "workouts"}, {periodText(profile)}. Each number is your best set in the last six weeks you trained that exercise. Max is an estimate for a single rep.</p>
+      <p className={"mt-1 text-sm " + quiet}>{profile.workouts.toLocaleString("en-GB")} {profile.workouts === 1 ? "workout" : "workouts"}, {periodText(profile)}. Each number is your best set in the last six weeks you trained that exercise. Max is an estimate for a single rep. Machines differ between gyms, so compare those numbers loosely.</p>
       {levels.length ? <ul className="mt-2 divide-y divide-line text-[15px]">{levels.slice(0, shown).map(level => <LevelRow key={level.key} level={level} />)}</ul> : <p className="mt-3 text-[15px]">Do an exercise twice and it shows here.</p>}
       {levels.length > shown && <details><summary className={more}>{levels.length - shown} more {levels.length - shown === 1 ? "exercise" : "exercises"}</summary>
         <ul className="divide-y divide-line text-[15px]">{levels.slice(shown).map(level => <LevelRow key={level.key} level={level} />)}</ul></details>}
