@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ImportHevy from "@/components/fitness/ImportHevy";
 import ImportLog from "@/components/fitness/ImportLog";
 import SharingSettings from "@/components/fitness/SharingSettings";
 import NumberField from "@/components/fitness/NumberField";
@@ -89,6 +90,6 @@ export default function PlanView({ log, day, change, changeMany, people, onPeopl
       <h2 className={title + " mt-5"}>Check with a doctor first if</h2><p className="mt-1">You get chest pain, dizziness or unusual breathlessness, have high blood pressure or a heart condition, take diabetes or blood pressure medication, are pregnant, or have had an eating disorder. This plan is general coaching, not medical care.</p>
     </section>
     <SharingSettings people={people} onChange={onPeople} />
-    <div><ImportLog changeMany={changeMany} /></div>
+    <div className="grid gap-4"><ImportHevy /><ImportLog changeMany={changeMany} /></div>
   </div>;
 }
