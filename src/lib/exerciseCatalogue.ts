@@ -63,6 +63,8 @@ export const exerciseCatalogue: CatalogueExercise[] = [
   { id: "inverted-row", name: "Inverted Row", main: ["back"], helps: ["biceps", "core"], log: "body" },
   { id: "back-extension", name: "Back Extension (Hyperextension)", also: ["Back Extension", "Back Extension (Weighted Hyperextension)"], main: ["back"], helps: ["glutes", "hamstrings"], log: "body" },
   { id: "back-extension-machine", name: "Back Extension (Machine)", main: ["back"], helps: ["glutes"] },
+  { id: "superman", name: "Superman", main: ["back"], helps: ["glutes"], log: "body" },
+  { id: "pullover-dumbbell", name: "Pullover (Dumbbell)", main: ["back"], helps: ["chest"] },
   { id: "rack-pull", name: "Rack Pull", main: ["back"], helps: ["glutes", "hamstrings"] },
   { id: "shrug-dumbbell", name: "Shrug (Dumbbell)", main: ["back"] },
   { id: "shrug-barbell", name: "Shrug (Barbell)", main: ["back"] },
@@ -83,6 +85,8 @@ export const exerciseCatalogue: CatalogueExercise[] = [
   { id: "rear-delt-cable", name: "Rear Delt Reverse Fly (Cable)", main: ["shoulders"], helps: ["back"] },
   { id: "face-pull", name: "Face Pull", also: ["Face Pull (Cable)"], main: ["shoulders"], helps: ["back"] },
   { id: "upright-row-barbell", name: "Upright Row (Barbell)", main: ["shoulders"], helps: ["back", "biceps"] },
+  { id: "upright-row-dumbbell", name: "Upright Row (Dumbbell)", main: ["shoulders"], helps: ["back", "biceps"] },
+  { id: "upright-row-cable", name: "Upright Row (Cable)", main: ["shoulders"], helps: ["back", "biceps"] },
   { id: "pike-push-up", name: "Pike Pushup", main: ["shoulders"], helps: ["triceps"], log: "body" },
 
   // Arms
@@ -105,12 +109,14 @@ export const exerciseCatalogue: CatalogueExercise[] = [
   { id: "triceps-kickback", name: "Triceps Kickback (Dumbbell)", main: ["triceps"] },
   { id: "triceps-dip", name: "Triceps Dip", also: ["Triceps Dip (Weighted)"], main: ["triceps"], helps: ["chest", "shoulders"], log: "body" },
   { id: "triceps-dip-assisted", name: "Triceps Dip (Assisted)", main: ["triceps"], helps: ["chest", "shoulders"], log: "assisted" },
+  { id: "bench-dip", name: "Bench Dip", main: ["triceps"], helps: ["chest", "shoulders"], log: "body" },
   { id: "seated-dip-machine", name: "Seated Dip Machine", main: ["triceps"], helps: ["chest"] },
 
   // Legs
   { id: "squat-barbell", name: "Squat (Barbell)", also: ["Full Squat"], main: ["quads", "glutes"], helps: ["hamstrings", "core"] },
   { id: "front-squat", name: "Front Squat", also: ["Front Squat (Barbell)"], main: ["quads"], helps: ["glutes", "core"] },
   { id: "squat-smith", name: "Squat (Smith Machine)", main: ["quads", "glutes"], helps: ["hamstrings"] },
+  { id: "squat-dumbbell", name: "Squat (Dumbbell)", main: ["quads", "glutes"], helps: ["hamstrings"] },
   { id: "squat", name: "Goblet Squat", also: ["Goblet squat to a box", "Kettlebell Goblet Squat", "Box Squat (Dumbbell)"], main: ["quads", "glutes"], helps: ["core"] },
   { id: "squat-bodyweight", name: "Squat (Bodyweight)", main: ["quads", "glutes"], log: "body" },
   { id: "hack-squat", name: "Hack Squat (Machine)", also: ["Hack Squat"], main: ["quads"], helps: ["glutes"] },
@@ -153,6 +159,8 @@ export const exerciseCatalogue: CatalogueExercise[] = [
   { id: "crunch", name: "Crunch", also: ["Decline Crunch", "Sit Up"], main: ["core"], log: "body" },
   { id: "crunch-machine", name: "Crunch (Machine)", main: ["core"] },
   { id: "cable-crunch", name: "Cable Crunch", main: ["core"] },
+  { id: "reverse-crunch", name: "Reverse Crunch", main: ["core"], log: "body" },
+  { id: "bicycle-crunch", name: "Bicycle Crunch", main: ["core"], log: "body" },
   { id: "hanging-knee-raise", name: "Hanging Knee Raise", also: ["Knee Raise Parallel Bars"], main: ["core"], log: "body" },
   { id: "hanging-leg-raise", name: "Hanging Leg Raise", also: ["Leg Raise Parallel Bars"], main: ["core"], log: "body" },
   { id: "russian-twist", name: "Russian Twist (Bodyweight)", main: ["core"], log: "body" },
