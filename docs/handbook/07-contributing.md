@@ -53,6 +53,7 @@ For a TV volume slider that jumps backwards, observe timing of PUT/POST response
 | Recurring expenses | RecurringExpenseTests |
 | Smart home | SmartHomeTests, TelevisionRemoteTests, SyncBoxTests, HdmiInputPreferencesTests, ClimateReloadTests |
 | Controls and frontend math | fanControls, airflowControls, temperatureDial, tvSources, meterPercent, utilityForecast .test.mjs |
+| Fitness | FitnessLogTests, fitness.test.mjs, database-smoke.ps1 (privacy and sharing) |
 | Offline and health | offlineNavigation.test.mjs, serverHealth.test.mjs |
 | Deployment config | deploy-compose.tests.ps1 |
 

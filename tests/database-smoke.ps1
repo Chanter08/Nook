@@ -72,6 +72,7 @@ try {
     Start-Nook $limited
     $script:session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
     Api GET '/api/recipes' | Out-Null; Assert ($status -eq 401) 'household data needs the password'
+    Api GET '/api/fitness' | Out-Null; Assert ($status -eq 401) 'fitness needs sign-in'
     Api POST '/api/auth/login' @{ password = 'ci-household' } | Out-Null; Assert ($status -eq 200) 'login succeeds'
     $recipes = Api GET '/api/recipes'; Assert ($status -eq 200 -and $recipes.Count -gt 20) 'seeded recipes load'
     Api GET '/api/unknown' | Out-Null; Assert ($status -eq 404) 'unknown API address returns 404'
@@ -115,6 +116,8 @@ try {
         Api GET $path | Out-Null; Assert ($status -eq 200) "GET $path"
     }
 
+    Api GET '/api/fitness' | Out-Null; Assert ($status -eq 403) 'fitness needs a personal login, not the shared password'
+
     # Household: the owner sets it up, invites someone, and removes them again.
     function New-Session { New-Object Microsoft.PowerShell.Commands.WebRequestSession }
     $setup = @{ householdName = 'CI home'; displayName = 'Owner'; username = 'Owner'; password = 'owner password' }
@@ -139,8 +142,21 @@ try {
     $device = @{ 'X-Push-Token' = $push.token }; $deviceUrl = "http://127.0.0.1:5099/api/push/subscriptions/$($push.id)"
     Invoke-RestMethod $deviceUrl -Headers $device -SkipHttpErrorCheck -StatusCodeVariable found | Out-Null; Assert ($found -eq 200) 'reminder device exists'
 
+    $samId = (Api GET '/api/fitness').user; Assert ($status -eq 200) 'a member has a fitness log'
+    Api PATCH '/api/fitness/profile' @{ user = $samId; set = @{ height = 180; start = 95; goal = 85; startDate = '2027-01-04' } } | Out-Null; Assert ($status -eq 200) 'fitness plan is saved'
+    Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 94.5; 's.ex.press.kg' = 50 } } | Out-Null; Assert ($status -eq 200) 'a fitness day is saved'
+    Assert ((Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ 's.ex.press.r' = 10 } }).s.ex.press.kg -eq 50) 'later changes are added to the day'
+    Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 5 } } | Out-Null; Assert ($status -eq 400) 'impossible values are refused'
+
     $script:session = $owner
     $home1 = Api GET '/api/members'; $sam = @($home1.members | Where-Object username -eq 'sam')[0].id
+    Api GET "/api/fitness/shared/$samId" | Out-Null; Assert ($status -eq 404) 'the owner cannot open a private fitness log'
+    Api PATCH "/api/fitness/days/$today" @{ user = $samId; set = @{ w = 90 } } | Out-Null; Assert ($status -eq 409) 'nobody can write to another log'
+    $script:session = $member
+    Api PUT "/api/fitness/shares/$($home1.me)" | Out-Null; Assert ($status -eq 204) 'a member shares their log'
+    $script:session = $owner
+    Assert ((Api GET "/api/fitness/shared/$samId").days.$today.w -eq 94.5) 'and only then the other person can read it'
+    Api PUT "/api/fitness/shares/$samId" | Out-Null; Assert ($status -eq 204) 'sharing back works too'
     Assert ($home1.members.Count -eq 2 -and $home1.members[0].role -eq 'Owner') 'owner sees both members'
     Api DELETE "/api/members/$($home1.me)" | Out-Null; Assert ($status -eq 409) 'the last owner stays'
     Api DELETE "/api/members/$sam" | Out-Null; Assert ($status -eq 204) 'owner removes the member'

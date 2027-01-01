@@ -30,7 +30,10 @@ self.addEventListener("fetch", event => {
      // shell. Keep this worker's original cached HTML/assets together for
      // offline use; do not overwrite them with a newer build's HTML.
      try {
-       const response = await fetch(event.request, { cache: "no-cache" });
+       // Away from home the server often does not answer at all, which can take
+       // minutes to fail. Open the saved app after a few seconds instead.
+       const response = await Promise.race([fetch(event.request, { cache: "no-cache" }),
+         new Promise((_, reject) => setTimeout(() => reject(new Error("Nook did not answer in time.")), 5000))]);
        if (response.status < 500) return response;
        return await cache.match("/index.html") || response;
      } catch (error) {

@@ -23,6 +23,7 @@ const DiscoverRecipePage = lazy(() => import("@/pages/DiscoverRecipe"));
 const UsPage = lazy(() => import("@/pages/Us"));
 const HouseholdPage = lazy(() => import("@/pages/Household"));
 const MembersPage = lazy(() => import("@/pages/Members"));
+const FitnessPage = lazy(() => import("@/pages/Fitness"));
 const NotFoundPage = lazy(() => import("@/pages/NotFound"));
 
 function Screens() {
@@ -46,6 +47,7 @@ function Screens() {
           <Route path="/discover/:externalId" element={<DiscoverRecipePage />} />
           <Route path="/us" element={<UsPage />} />
           <Route path="/household" element={<MembersPage />} />
+          <Route path="/fitness" element={<FitnessPage />} />
           <Route path="/maintenance" element={<HouseholdPage section="maintenance" />} />
           <Route path="/finances" element={<HouseholdPage section="finances" />} />
           <Route path="/utilities" element={<HouseholdPage section="utilities" />} />

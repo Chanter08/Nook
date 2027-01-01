@@ -1,4 +1,4 @@
-import { CalendarDays, Home, Package, ShoppingCart, Sprout, Utensils } from "lucide-react";
+import { CalendarDays, Dumbbell, Home, Package, ShoppingCart, Sprout, Utensils } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 const tabs = [
@@ -6,6 +6,7 @@ const tabs = [
   { to: "/meals", label: "Meals", Icon: Utensils },
   { to: "/plans", label: "Plans", Icon: CalendarDays },
   { to: "/shopping", label: "Shopping", Icon: ShoppingCart },
+  { to: "/fitness", label: "Fitness", Icon: Dumbbell },
   { to: "/pantry", label: "Pantry", Icon: Package },
   { to: "/plants", label: "Plants", Icon: Sprout },
 ];
