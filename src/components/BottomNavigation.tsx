@@ -14,7 +14,7 @@ const within = (path: string, root: string) => path === root || path.startsWith(
 /** A bar across the bottom on phones, and a floating bar in the middle on wider screens. */
 export default function BottomNavigation() {
   const { pathname } = useLocation();
-  return <nav aria-label="Main" className="nook-tabbar fixed inset-x-0 bottom-0 z-50 flex border-t border-line px-1 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] pt-1.5 sm:inset-x-auto sm:bottom-5 sm:left-1/2 sm:-translate-x-1/2 sm:rounded-full sm:border-0 sm:p-1.5 sm:shadow-[0_8px_32px_rgb(0_0_0/.16),0_0_0_.5px_var(--nook-line)]">
+  return <nav aria-label="Main" className="nook-tabbar fixed inset-x-0 bottom-0 z-50 flex border-t border-line px-1 pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.5rem))] pt-1 sm:inset-x-auto sm:bottom-5 sm:left-1/2 sm:-translate-x-1/2 sm:rounded-full sm:border-0 sm:p-1.5 sm:shadow-[0_8px_32px_rgb(0_0_0/.16),0_0_0_.5px_var(--nook-line)]">
     {tabs.map(({ to, label, Icon, also }) => {
       const active = to === "/" ? pathname === "/" : [to, ...also].some(root => within(pathname, root));
       return <Link key={to} to={to} aria-current={pathname === to ? "page" : active ? "true" : undefined} className={

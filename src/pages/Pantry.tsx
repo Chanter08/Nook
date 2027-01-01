@@ -1,5 +1,5 @@
 import ShoppingTabs from "@/components/shopping/ShoppingTabs";
-import PageHeader from "@/components/PageHeader";
+import SectionHeader from "@/components/SectionHeader";
 import { formatDay } from "@/lib/dates";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -8,6 +8,7 @@ import {
   Pencil,
   Plus,
   Search,
+  SlidersHorizontal,
   ShoppingCart } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getExpenses } from "@/api/household";
@@ -97,6 +98,7 @@ function PantryPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [stockFilter, setStockFilter] = useState<"all" | "low" | "expiring">("all");
   const [location, setLocation] =
     useState<PantryStorageLocation | "All">("All");
@@ -280,12 +282,10 @@ function PantryPage() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-6 sm:px-6 lg:px-8 sm:pt-10">
-      <PageHeader title="Shopping" actions={<>
-        <button type="button" onClick={() => { setReceiptExpenseLink(null); setReceiptOpen(true); }} className="nook-fill flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-emerald-800 dark:text-emerald-300"><Camera size={18} aria-hidden="true" /><span>Scan<span className="sr-only sm:not-sr-only"> receipt</span></span></button>
+      <SectionHeader title="Pantry" actions={<>
+        <button type="button" onClick={() => { setReceiptExpenseLink(null); setReceiptOpen(true); }} className="nook-fill flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-sm font-medium text-emerald-800 dark:text-emerald-300 sm:px-4"><Camera size={20} aria-hidden="true" /><span className="sr-only sm:not-sr-only">Scan receipt</span></button>
         <button type="button" aria-label="Add item" title="Add item" onClick={openAdd} className="nook-header-action nook-primary"><Plus size={22} /></button>
-      </>} />
-
-      <ShoppingTabs current="pantry" />
+      </>}><ShoppingTabs current="pantry" /></SectionHeader>
 
       {(actionError || status) && (
         <div
@@ -301,7 +301,7 @@ function PantryPage() {
       )}
 
       <section className="mb-5 space-y-2">
-        <div className="relative">
+        <div className="flex items-center gap-2"><div className="relative min-w-0 flex-1">
           <Search
             size={18}
             className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-500"
@@ -313,8 +313,11 @@ function PantryPage() {
             className="nook-field h-12 w-full rounded-2xl pl-11 pr-4"
           />
         </div>
+          <button type="button" aria-label="Filters" aria-expanded={filtersOpen} aria-controls="pantry-filters" onClick={() => setFiltersOpen(!filtersOpen)}
+            className={"nook-header-action sm:hidden" + (stockFilter !== "all" || location !== "All" ? " nook-primary" : "")}><SlidersHorizontal size={20} /></button>
+        </div>
 
-        <div role="group" aria-label="Filter pantry" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
+        <div id="pantry-filters" role="group" aria-label="Filter pantry" className={(filtersOpen ? "flex" : "hidden sm:flex") + " -mx-4 items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0"}>
           <select aria-label="Filter by place" value={location} onChange={(event) => setLocation(event.target.value as PantryStorageLocation | "All")}
             className={`h-11 shrink-0 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-emerald-600 ${location === "All" ? "bg-fill text-stone-800 dark:text-stone-200" : "bg-emerald-900 text-white"}`}>
             {locations.map((value) => <option key={value} value={value}>{value === "All" ? "Everywhere" : value}</option>)}

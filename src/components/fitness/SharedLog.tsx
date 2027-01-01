@@ -16,7 +16,7 @@ export default function SharedLog({ person, today }: { person: FitnessPerson; to
     }).catch(() => { if (active) setNote(`Couldn't load this log. ${person.name} may have stopped sharing it, or Nook can't be reached.`); });
     return () => { active = false; };
   }, [person.id, person.name, today]);
-  if (!log) return <p role="status" className="mt-5 text-sm text-stone-500 dark:text-stone-400">{note}</p>;
+  if (!log) return <p role="status" className="text-sm text-stone-500 dark:text-stone-400">{note}</p>;
   return <>
     <ProgressView log={log} />
     <section className="nook-card mt-4 p-4 sm:p-5"><h2 className="text-lg font-semibold">Last 7 days</h2>

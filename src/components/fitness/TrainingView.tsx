@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { BookOpen, Check } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { BookOpen, Check, ChevronDown } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import DayPicker from "@/components/fitness/DayPicker";
 import NumberField from "@/components/fitness/NumberField";
@@ -23,6 +23,7 @@ export default function TrainingView({ log, day, onDay, change, onPain }: Fitnes
 
   // The open guide is in the address, so the phone's back button closes it instead of leaving the workout.
   const [params] = useSearchParams(), location = useLocation(), navigate = useNavigate(), shown = params.get("guide");
+  const [choosing, setChoosing] = useState(false);
   const trail = (location.state as { guides?: string[] } | null)?.guides ?? [];
   const showGuide = (next: string) => navigate({ search: new URLSearchParams({ view: "training", guide: next }).toString() }, { state: { guides: [...trail, next] } });
   const closeGuides = () => trail.length ? navigate(-trail.length) : navigate({ search: "?view=training" }, { replace: true });
@@ -32,13 +33,14 @@ export default function TrainingView({ log, day, onDay, change, onPain }: Fitnes
     <DayPicker day={day} today={log.today} onChange={onDay} />
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
       <section className="nook-card p-4 sm:p-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-lg font-semibold">{session.name}</h3>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-1"><h3 className="text-lg font-semibold">{session.name}</h3>
+            <button type="button" aria-expanded={choosing} aria-label="Change session" onClick={() => setChoosing(!choosing)} className="inline-flex min-h-11 items-center gap-0.5 px-2 text-sm font-medium text-emerald-800 dark:text-emerald-300">Change<ChevronDown size={16} aria-hidden="true" className={choosing ? "rotate-180" : ""} /></button></div>
           <p className="shrink-0 text-sm text-stone-500 dark:text-stone-400">{session.lifts ? `${session.lifts.filter(x => data.ex?.[x]?.ok).length} of ${session.lifts.length} done` : started ? `Week ${week}, ${phase.name.toLowerCase()}` : ""}</p>
         </div>
-        <div role="group" aria-label="Choose the session" className="mt-3 flex flex-wrap gap-2">
-          {sessionIds.map(x => <button key={x} type="button" aria-pressed={x === id} onClick={() => change(day, { "s.t": x, "s.done": null, "h.move": null })} className={pill(x === id)}>{sessions[x].name}</button>)}
-        </div>
+        {choosing && <div role="group" aria-label="Choose the session" className="mt-2 flex flex-wrap gap-2">
+          {sessionIds.map(x => <button key={x} type="button" aria-pressed={x === id} onClick={() => { setChoosing(false); change(day, { "s.t": x, "s.done": null, "h.move": null }); }} className={pill(x === id)}>{sessions[x].name}</button>)}
+        </div>}
 
         {id !== "rest" && <PainNotice log={log} day={day} parts={session.lifts ?? [id]} onPain={onPain} />}
         {session.lifts && <>

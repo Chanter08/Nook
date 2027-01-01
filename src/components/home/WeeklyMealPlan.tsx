@@ -50,6 +50,7 @@ function sortMeals(meals: PlannedMeal[]) {
 }
 
 function WeeklyMealPlan({
+  planning,
   startDate,
   onWeekChange,
   onAutoSaved,
@@ -78,16 +79,16 @@ function WeeklyMealPlan({
   });
 
   return (
-    <section id="meal-plan" className="mt-5 min-w-0 scroll-mt-6">
+    <section id="meal-plan" className="min-w-0 scroll-mt-6">
       <div className="mb-3 flex items-center gap-1">
-        <button type="button" aria-label="Previous week" disabled={getDateKey(startDate)<=todayKey} onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()-7);const today=new Date();today.setHours(0,0,0,0);onWeekChange(d<today?today:d);}} className="nook-header-action disabled:opacity-40"><ChevronLeft size={21} /></button>
+        <button type="button" aria-label="Previous week" disabled={getDateKey(startDate)<=todayKey} onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()-7);const today=new Date();today.setHours(0,0,0,0);onWeekChange(d<today?today:d);}} className="nook-header-action disabled:invisible"><ChevronLeft size={21} /></button>
         <h2 className="min-w-0 flex-1 text-center text-[17px] font-semibold sm:flex-none sm:px-3">
           {days[0].toLocaleDateString("en-GB", {day:"numeric",month:"short"})} – {days[6].toLocaleDateString("en-GB", {day:"numeric",month:"short"})}
         </h2>
         {getDateKey(startDate)!==todayKey&&<button type="button" onClick={()=>{const d=new Date();d.setHours(0,0,0,0);onWeekChange(d);}} className="nook-fill min-h-11 rounded-full px-4 text-sm font-medium">Today</button>}
         <button type="button" aria-label="Next week" onClick={()=>{const d=new Date(startDate);d.setDate(d.getDate()+7);onWeekChange(d);}} className="nook-header-action"><ChevronRight size={21} /></button>
       </div>
-      <AutoWeeklyPlanner events={events} startDate={startDate} onSaved={onAutoSaved}/>
+      <AutoWeeklyPlanner open={planning} events={events} startDate={startDate} onSaved={onAutoSaved}/>
 
       {moveError && (
         <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{moveError}</p>
