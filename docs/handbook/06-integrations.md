@@ -59,7 +59,7 @@ Android native sender uses Firebase Admin credentials from application default c
 
 ## Security model and limitations
 
-Set up a household (Us → Set up your household) to give everyone their own login. Passwords are stored with the ASP.NET Core password hasher. Each signed-in device has its own session, kept in an HttpOnly cookie (the Capacitor app keeps a token) and renewed with use; it ends after 180 days without use, on sign-out, or when the person is removed. Changing a password signs out the other devices. Sign-in, codes and password changes share a limit of 10 attempts a minute.
+Set up a household (Settings → Set up your household) to give everyone their own login. Passwords are stored with the ASP.NET Core password hasher. Each signed-in device has its own session, kept in an HttpOnly cookie (the Capacitor app keeps a token) and renewed with use; it ends after 180 days without use, on sign-out, or when the person is removed. Changing a password signs out the other devices. Sign-in, codes and password changes share a limit of 10 attempts a minute.
 
 Before a household exists, NOOK_PASSWORD in .env can require one shared password; it is then also needed to set up the household, and is ignored afterwards. Without it the API is open to everyone who can reach it, so set up the household soon: whoever does it first becomes the owner.
 

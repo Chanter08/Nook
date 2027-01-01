@@ -105,7 +105,7 @@ Check the actual file exists and copy it to a protected separate device. Encrypt
 
 ## An owner is locked out
 
-Another owner can create a reset code under Us → household → Manage → Forgot password. If there is no other owner, run on the home server:
+Another owner can create a reset code under Settings → Household and account → Manage → Forgot password. If there is no other owner, run on the home server:
 
 ```powershell
 docker exec nook dotnet Nook.Api.dll --reset-password <username>

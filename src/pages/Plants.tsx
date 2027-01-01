@@ -1,10 +1,10 @@
 import PageHeader from "@/components/PageHeader";
 import { formatDay } from "@/lib/dates";
 import { useEffect, useState } from "react";
-import { Camera, ClipboardList, CloudRain, Leaf, Plus, Sprout, SunMedium, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Camera, ChevronDown, ClipboardList, CloudRain, Leaf, Plus, Sprout, SunMedium } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import PlantGrowingConditions from "@/components/PlantGrowingConditions";
-import { addBulkPlantCareEvent, analyzePlantPhoto, createPlant, deletePlant, getGardenWeather, getPlants } from "@/api/plants";
+import { addBulkPlantCareEvent, analyzePlantPhoto, createPlant, getGardenWeather, getPlants } from "@/api/plants";
 import { assetUrl } from "@/api/client";
 import type { GardenWeatherContext, PlantAnalysis, PlantPayload, PlantSummary } from "@/types/plant";
 
@@ -138,40 +138,29 @@ export default function PlantsPage() {
     }
   }
 
-  async function remove(event: React.MouseEvent, plant: PlantSummary) {
-    event.stopPropagation();
-    if (!confirm(`Remove ${plant.name} and its history?`)) return;
-    try {
-      await deletePlant(plant.id);
-      await refresh();
-    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't remove the plant."); }
-  }
-
   return (
     <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-6 sm:px-6 lg:px-8 sm:pt-10">
-      <PageHeader title="Plants" actions={<>
+      <PageHeader title="Plants" back={{ label: "House", to: "/house" }} actions={<>
         {plants.length > 0 && <button type="button" onClick={openBulkCare} className="nook-fill flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-emerald-800 dark:text-emerald-300"><ClipboardList size={18} />Log care</button>}
         <button type="button" aria-label="Add plant" title="Add plant" onClick={() => { setShowForm(true); setIdentifyImage(null); setIdentification(null); }} className="nook-header-action nook-primary"><Plus size={22} /></button>
       </>} />
 
       {weather && (
-        <section className="mb-6 rounded-3xl bg-sky-50 p-5 dark:bg-sky-400/[0.15]">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">Malta today</p>
-              <p className="mt-1 text-xl font-semibold">{weather.today.temperatureMaxC.toFixed(0)}°C · {weather.today.rainProbabilityPercent.toFixed(0)}% rain</p>
-            </div>
-            {weather.rainNext48HoursMm >= 2 ? <CloudRain className="text-sky-700" size={28}/> : <SunMedium className="text-amber-600" size={28}/>}
+        <details className="nook-card mb-4 px-4 py-1.5">
+          <summary className="flex min-h-11 items-center gap-3 text-sm">
+            {weather.rainNext48HoursMm >= 2 ? <CloudRain aria-hidden="true" className="shrink-0 text-sky-700 dark:text-sky-300" size={21}/> : <SunMedium aria-hidden="true" className="shrink-0 text-amber-600" size={21}/>}
+            <span className="flex-1">{weather.today.temperatureMaxC.toFixed(0)}°C, {weather.today.rainProbabilityPercent.toFixed(0)}% chance of rain</span>
+            <ChevronDown aria-hidden="true" size={18} className="shrink-0 text-stone-400" />
+          </summary>
+          <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="rounded-2xl bg-soft p-3"><p className="text-lg font-semibold">{weather.rainNext48HoursMm.toFixed(1)}</p><p className="text-stone-500">mm next 48h</p></div>
+            <div className="rounded-2xl bg-soft p-3"><p className="text-lg font-semibold">{weather.today.et0Mm.toFixed(1)}</p><p className="text-stone-500">ET₀ mm today</p></div>
+            <div className="rounded-2xl bg-soft p-3"><p className="text-lg font-semibold">{weather.rainPast3DaysMm.toFixed(1)}</p><p className="text-stone-500">mm past 3d</p></div>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-            <div className="rounded-2xl bg-white/70 p-3 dark:bg-white/[0.05]"><p className="text-lg font-semibold">{weather.rainNext48HoursMm.toFixed(1)}</p><p className="text-stone-500">mm next 48h</p></div>
-            <div className="rounded-2xl bg-white/70 p-3 dark:bg-white/[0.05]"><p className="text-lg font-semibold">{weather.today.et0Mm.toFixed(1)}</p><p className="text-stone-500">ET₀ mm today</p></div>
-            <div className="rounded-2xl bg-white/70 p-3 dark:bg-white/[0.05]"><p className="text-lg font-semibold">{weather.rainPast3DaysMm.toFixed(1)}</p><p className="text-stone-500">mm past 3d</p></div>
-          </div>
-          <p className="mt-3 text-xs text-stone-500 dark:text-stone-400">
+          <p className="mb-3 mt-3 text-xs text-stone-500 dark:text-stone-400">
             Compared with {weather.currentMonthBaseline.startYear}–{weather.currentMonthBaseline.endYear}: about {weather.currentMonthBaseline.averageMaxTemperatureC.toFixed(1)}°C average daily high, {weather.currentMonthBaseline.averageDailyRainMm.toFixed(1)} mm rain/day and {weather.currentMonthBaseline.averageDailyEt0Mm.toFixed(1)} mm ET₀/day this month.
           </p>
-        </section>
+        </details>
       )}
 
       {error && <div className="mb-5 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300">{error}</div>}
@@ -186,27 +175,23 @@ export default function PlantsPage() {
         </button>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      {/* One grouped list on phones, photo cards once several fit side by side. */}
+      <ul className="nook-list grid sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
         {plants.map((plant) => (
-          <article key={plant.id} onClick={() => navigate(`/plants/${plant.id}`)} className="nook-card group cursor-pointer overflow-hidden rounded-3xl">
-            {plant.coverImageUrl ? (
-              <img src={assetUrl(plant.coverImageUrl) ?? ""} alt="" className="h-44 w-full object-cover"/>
-            ) : (
-              <div className="flex h-44 items-center justify-center bg-emerald-50 dark:bg-emerald-400/[0.13]"><Leaf size={42} className="text-emerald-700"/></div>
-            )}
-            <div className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div><h2 className="text-lg font-semibold">{plant.name}</h2><p className="text-sm text-stone-500 dark:text-stone-400">{[plant.species, plant.variety].filter(Boolean).join(" · ") || "Species not set"}</p></div>
-                <button type="button" aria-label={`Delete ${plant.name}`} onClick={(e) => void remove(e, plant)} className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 hover:bg-red-50 hover:text-red-600"><Trash2 size={16}/></button>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2 text-xs text-stone-500">
-                {plant.location && <span className="rounded-full bg-fill px-2.5 py-1">{plant.location}</span>}
-                {plant.lastWateredAtUtc && <span className="rounded-full bg-blue-50 px-2.5 py-1 dark:bg-blue-400/10">Watered {formatDay(plant.lastWateredAtUtc)}</span>}
-              </div>
-            </div>
-          </article>
+          <li key={plant.id} className="min-w-0">
+            <Link to={`/plants/${plant.id}`} className="nook-recipe flex min-w-0 items-center gap-3 p-3 sm:h-full sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:p-0">
+              {plant.coverImageUrl
+                ? <img src={assetUrl(plant.coverImageUrl) ?? ""} alt="" className="h-18 w-18 shrink-0 rounded-2xl object-cover sm:h-36 sm:w-full sm:rounded-none"/>
+                : <span className="flex h-18 w-18 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-400/[0.13] sm:h-36 sm:w-full sm:rounded-none"><Leaf size={28} aria-hidden="true" className="text-emerald-700 dark:text-emerald-400"/></span>}
+              <span className="min-w-0 flex-1 sm:p-4">
+                <span className="block break-words text-[15px] font-semibold">{plant.name}</span>
+                <span className="mt-0.5 block break-words text-sm text-stone-600 dark:text-stone-300">{[plant.species, plant.variety].filter(Boolean).join(" · ") || "Species not set"}</span>
+                <span className="mt-0.5 block text-xs text-stone-500 dark:text-stone-400">{[plant.location, plant.lastWateredAtUtc && "Watered " + formatDay(plant.lastWateredAtUtc)].filter(Boolean).join(" · ")}</span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
 
       {showBulkCare && (
         <div className="fixed inset-0 z-[70] flex items-end bg-black/40 p-3 sm:items-center sm:justify-center" onMouseDown={() => { if (!bulkCareSaving) setShowBulkCare(false); }}>

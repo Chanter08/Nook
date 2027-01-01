@@ -9,6 +9,7 @@ import type {
 interface PantryItemModalProps {
   item?: PantryItem | null;
   onClose: () => void;
+  onRemove?: () => void;
   onSubmit: (payload: PantryItemPayload) => Promise<void>;
 }
 
@@ -57,6 +58,7 @@ const measureUnits = ["g", "kg", "ml", "l"];
 function PantryItemModal({
   item,
   onClose,
+  onRemove,
   onSubmit,
 }: PantryItemModalProps) {
   const [name, setName] = useState(item?.name ?? "");
@@ -373,6 +375,7 @@ function PantryItemModal({
             {item ? <Save size={17} /> : <PackagePlus size={17} />}
             {submitting ? "Saving..." : item ? "Save changes" : "Add to pantry"}
           </button>
+          {onRemove && <button type="button" disabled={submitting} onClick={onRemove} className="mt-1 min-h-11 w-full text-sm font-medium text-red-700 disabled:opacity-40 dark:text-red-300">Remove from pantry</button>}
         </div>
       </div>
     </div>

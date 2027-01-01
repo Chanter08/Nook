@@ -1,16 +1,14 @@
+import ShoppingTabs from "@/components/shopping/ShoppingTabs";
 import PageHeader from "@/components/PageHeader";
 import { formatDay } from "@/lib/dates";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle,
   Camera,
-  Clock3,
   Package,
   Pencil,
   Plus,
   Search,
-  ShoppingCart,
-  Trash2 } from "lucide-react";
+  ShoppingCart } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getExpenses } from "@/api/household";
 import PantryItemModal from "@/components/pantry/PantryItemModal";
@@ -189,7 +187,9 @@ function PantryPage() {
   }
 
   async function removeItem(item: PantryItem) {
-    if (!window.confirm(`Remove ${item.name} from the pantry?`)) return;
+    if (deletingIds.includes(item.id) || !window.confirm(`Remove ${item.name} from the pantry?`)) return;
+    setItemModalOpen(false);
+    setEditingItem(null);
 
     try {
       setDeletingIds((current) => [...current, item.id]);
@@ -280,28 +280,12 @@ function PantryPage() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-4xl lg:max-w-none px-4 pb-28 pt-6 sm:px-6 lg:px-8 sm:pt-10">
-      <PageHeader title="Pantry" actions={<>
-        <button type="button" onClick={() => { setReceiptExpenseLink(null); setReceiptOpen(true); }} className="nook-fill flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-emerald-800 dark:text-emerald-300"><Camera size={18} />Scan receipt</button>
+      <PageHeader title="Shopping" actions={<>
+        <button type="button" onClick={() => { setReceiptExpenseLink(null); setReceiptOpen(true); }} className="nook-fill flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-emerald-800 dark:text-emerald-300"><Camera size={18} aria-hidden="true" /><span>Scan<span className="sr-only sm:not-sr-only"> receipt</span></span></button>
         <button type="button" aria-label="Add item" title="Add item" onClick={openAdd} className="nook-header-action nook-primary"><Plus size={22} /></button>
       </>} />
 
-      {pantry && (
-        <section aria-label="Filter pantry by stock status" className="mb-6 grid grid-cols-3 gap-3">
-          {([
-            { value: "all", label: "Tracked", count: pantry.itemCount, Icon: Package, iconColor: "text-stone-500 dark:text-stone-400", selected: "ring-emerald-600 dark:ring-emerald-400" },
-            { value: "low", label: "Low stock", count: pantry.lowStockCount, Icon: AlertTriangle, iconColor: "text-amber-700 dark:text-amber-400", selected: "ring-amber-600 dark:ring-amber-400" },
-            { value: "expiring", label: pantry.expiredCount > 0 ? `Expiring · ${pantry.expiredCount} expired` : "Expiring soon", count: pantry.expiringSoonCount + pantry.expiredCount, Icon: Clock3, iconColor: "text-rose-700 dark:text-rose-400", selected: "ring-rose-600 dark:ring-rose-400" },
-          ] as const).map(({value, label, count, Icon, iconColor, selected}) => (
-            <button key={value} type="button" aria-pressed={stockFilter === value}
-              onClick={() => setStockFilter(current => current === value ? "all" : value)}
-              className={`nook-card min-w-0 rounded-3xl p-4 text-left ring-2 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${stockFilter === value ? selected : "ring-transparent"}`}>
-              <Icon size={20} className={iconColor} aria-hidden="true" />
-              <p className="mt-3 text-[28px] font-bold leading-tight text-stone-900 dark:text-stone-100">{count}</p>
-              <p className="text-xs text-stone-500 dark:text-stone-400">{label}</p>
-            </button>
-          ))}
-        </section>
-      )}
+      <ShoppingTabs current="pantry" />
 
       {(actionError || status) && (
         <div
@@ -316,7 +300,7 @@ function PantryPage() {
         </div>
       )}
 
-      <section className="mb-6 space-y-3">
+      <section className="mb-5 space-y-2">
         <div className="relative">
           <Search
             size={18}
@@ -330,32 +314,29 @@ function PantryPage() {
           />
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {locations.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={location === value}
-              onClick={() => setLocation(value)}
-              className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-medium transition ${
-                location === value
-                  ? "bg-emerald-900 text-white dark:bg-emerald-700"
-                  : "bg-fill text-stone-600 dark:text-stone-300"
-              }`}
-            >
-              {value}
+        <div role="group" aria-label="Filter pantry" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
+          <select aria-label="Filter by place" value={location} onChange={(event) => setLocation(event.target.value as PantryStorageLocation | "All")}
+            className={`h-11 shrink-0 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-emerald-600 ${location === "All" ? "bg-fill text-stone-800 dark:text-stone-200" : "bg-emerald-900 text-white"}`}>
+            {locations.map((value) => <option key={value} value={value}>{value === "All" ? "Everywhere" : value}</option>)}
+          </select>
+          {pantry && ([
+            { value: "all", label: "All", count: pantry.itemCount },
+            { value: "low", label: "Low stock", count: pantry.lowStockCount },
+            { value: "expiring", label: "Expiring", count: pantry.expiringSoonCount + pantry.expiredCount },
+          ] as const).map(({ value, label, count }) => (
+            <button key={value} type="button" aria-pressed={stockFilter === value} onClick={() => setStockFilter(value)}
+              className={`inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${stockFilter === value ? "bg-emerald-900 text-white" : "bg-fill text-stone-800 dark:text-stone-200"}`}>
+              {label}<span className={`text-xs tabular-nums ${stockFilter === value ? "text-white" : "text-stone-500 dark:text-stone-400"}`}>{count}</span>
             </button>
           ))}
         </div>
       </section>
 
-      {!loading && !loadError && pantry && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-stone-500 dark:text-stone-400">
-          <p role="status">Showing {filteredItems.length} of {pantry.itemCount} items{stockFilter === "low" ? " · Low stock" : stockFilter === "expiring" ? " · Expiring or expired" : ""}</p>
-          {(stockFilter !== "all" || location !== "All" || query.trim()) && (
-            <button type="button" onClick={() => {setStockFilter("all");setLocation("All");setQuery("");}}
-              className="font-medium text-emerald-800 underline underline-offset-2 dark:text-emerald-300">Clear filters</button>
-          )}
+      {!loading && !loadError && pantry && (stockFilter !== "all" || location !== "All" || query.trim() !== "") && (
+        <div className="mb-3 flex items-center justify-between gap-2 px-1 text-sm text-stone-500 dark:text-stone-400">
+          <p role="status">{filteredItems.length} of {pantry.itemCount} items</p>
+          <button type="button" onClick={() => {setStockFilter("all");setLocation("All");setQuery("");}}
+            className="min-h-11 font-medium text-emerald-800 dark:text-emerald-300">Clear filters</button>
         </div>
       )}
 
@@ -490,15 +471,6 @@ function PantryPage() {
                         >
                           <Pencil size={16} />
                         </button>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${item.name}`}
-                          disabled={deletingIds.includes(item.id)}
-                          onClick={() => void removeItem(item)}
-                          className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 dark:text-stone-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-400/10 dark:hover:text-red-400"
-                        >
-                          <Trash2 size={16} />
-                        </button>
                       </div>
                     </article>
                   ))}
@@ -517,6 +489,7 @@ function PantryPage() {
             setEditingItem(null);
           }}
           onSubmit={saveItem}
+          onRemove={editingItem ? () => void removeItem(editingItem) : undefined}
         />
       )}
 

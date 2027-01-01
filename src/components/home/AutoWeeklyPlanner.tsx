@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import MoreOptions from "@/components/ui/MoreOptions";
 import { generateWeeklyPlan, saveWeeklyPlan, type WeeklyPlanOptions, type WeeklyPlanSlot, type WeeklyPlanDraft } from "@/api/mealPlan";
 import { localDate } from "@/api/household";
 import { assetUrl } from "@/api/client";
@@ -91,11 +92,11 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
     } catch(e){setError(e instanceof Error?e.message:"Couldn't save the week.");}
     finally{setBusy(false);}
   }
-  return <section className="nook-card mb-4 p-4">
+  return <section className="nook-card mb-3 px-4 py-1.5">
     <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} className="flex min-h-11 w-full items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300"><Sparkles size={20}/> Auto-plan a week</button>
     {success&&<p role="status" className="mt-2 text-sm text-emerald-700 dark:text-emerald-300">{success}</p>}
-    {open&&<form onSubmit={e=>{e.preventDefault();void generate();}} className="mt-4 space-y-4">
-      <p className="text-sm text-stone-500 dark:text-stone-400">Build a seven-day draft around the main ingredients you already have, prioritising expiry and keeping existing meals. Review before saving; pantry stock is not deducted.</p>
+    {open&&<form onSubmit={e=>{e.preventDefault();void generate();}} className="space-y-4 pb-3 pt-1">
+      <p className="text-sm text-stone-500 dark:text-stone-400">Drafts meals from what you already have. You review them before anything is saved.</p>
       <fieldset disabled={busy} className="space-y-4">
         <label className="block text-sm">Week starting<input type="date" required min={today} max={addDays(today,84)} value={start} onChange={e=>{setStart(e.target.value);setSkipDates([]);update();}} className={field}/></label>
         <div><p className="mb-2 text-sm font-medium">Meals to plan</p><div className="flex flex-wrap gap-2">
@@ -104,9 +105,10 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
         <div><p className="mb-2 text-sm font-medium">Days to include</p><div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {days.map(date=><button key={date} type="button" aria-pressed={!skipDates.includes(date)} onClick={()=>{setSkipDates(old=>old.includes(date)?old.filter(x=>x!==date):[...old,date]);update();}} className={(skipDates.includes(date)?secondary:button)+" !rounded-xl !px-1 py-1.5 leading-tight"}>{dateLabel(date)}{dutyDates.includes(date)&&<span className="block text-[10px]">Duty</span>}</button>)}
         </div></div>
+        <label className="block text-sm">Servings per meal<input type="number" min={1} max={12} required value={servings} onChange={e=>{setServings(Number(e.target.value));update();}} className={field}/></label>
+        <MoreOptions>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={includeOnline} onChange={e=>{setIncludeOnline(e.target.checked);update();}}/><span>Include new recipes <span className="block text-xs text-stone-500 dark:text-stone-400">Search Nook Everyday and complete recipes from licensed online catalogues. Approved new recipes are saved to your library.</span></span></label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm">Servings per meal<input type="number" min={1} max={12} required value={servings} onChange={e=>{setServings(Number(e.target.value));update();}} className={field}/></label>
           <label className="text-sm">Recipe discovery<select value={discoveryLevel} onChange={e=>{setDiscoveryLevel(e.target.value as WeeklyPlanOptions["discoveryLevel"]);update();}} className={field}><option value="familiar">Familiar — everyday and saved dishes</option><option value="balanced">Balanced — mostly familiar, some exploration</option><option value="adventurous">Adventurous — all cuisines</option></select></label>
           <label className="text-sm">{preferMissingLimit?"Preferred":"Maximum"} missing / unverified ingredients<select value={maxMissing} onChange={e=>{setMaxMissing(Number(e.target.value));update();}} className={field}><option value={0}>None</option><option value={2}>2</option><option value={5}>5</option><option value={100}>Any (shopping is OK)</option></select></label>
           <label className="text-sm">Maximum total cooking time (min)<input type="number" min={5} max={1440} placeholder="No limit" value={maxMinutes??""} onChange={e=>{setMaxMinutes(optionalNumber(e.target.value));update();}} className={field}/></label>
@@ -121,6 +123,7 @@ export default function AutoWeeklyPlanner({ events, startDate, onSaved }: {
         <p className="text-xs text-stone-500 dark:text-stone-400">{dutyDates.length?dutyDates.length+" known duty day(s) in this week.":"No known duty days in this week."} Calendar availability depends on the configured calendar's upcoming-event coverage.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={assumeStaples} onChange={e=>{setAssumeStaples(e.target.checked);update();}}/> Assume untracked water, salt, olive oil and black pepper</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="nook-switch" checked={allowRepeats} onChange={e=>{setAllowRepeats(e.target.checked);update();}}/> Allow repeated recipes when needed</label>
+        </MoreOptions>
       </fieldset>
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={button} disabled={busy||!mealTypes.length||!start||days.every(d=>skipDates.includes(d))||!!visible&&!replaceable}>{busy?"Working…":visible?`Regenerate ${replaceable} remaining meal${replaceable===1?"":"s"}`:"Generate week"}</button>

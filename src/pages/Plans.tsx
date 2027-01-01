@@ -48,13 +48,9 @@ function PlansPage() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-5xl lg:max-w-none px-4 pb-28 pt-6 text-stone-900 transition-colors dark:text-stone-100 sm:px-6 lg:px-8 sm:pt-10">
-      <PageHeader title="Plans" subtitle={loading ? "Loading…" : calendarError ? undefined : `${events.length} upcoming ${events.length === 1 ? "event" : "events"}`} />
+      <PageHeader title="Calendar" back={{ label: "House", to: "/house" }} subtitle={loading ? "Loading…" : calendarError ? undefined : `${events.length} upcoming ${events.length === 1 ? "event" : "events"}`} />
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-stone-900 dark:text-stone-100">
-          Upcoming
-        </h2>
-
         <div className="nook-card overflow-hidden rounded-3xl">
           {loading && (
             <div className="p-5 text-sm text-stone-500 dark:text-stone-400">
